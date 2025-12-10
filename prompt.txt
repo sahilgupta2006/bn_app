@@ -1,0 +1,68 @@
+💻 Prototype Prompt for Vibe Coding Agent
+🎯 Project Goal & Scope
+
+Create a Minimum Viable Prototype (MVP) for a Cattle Health Management App focusing on two user roles: Cattle Owners (Farmers) and Doctors (Vets/AIs).
+
+Tech Stack Requirements:
+
+    Backend: Node.js/Express (using pg for database connection).
+
+    Database: PostgreSQL (with PostGIS for location).
+
+    Frontend: React Native (for both iOS/Android compatibility).
+
+🔑 Core Functionality (High Priority)
+
+The prototype must demonstrate these three primary, scalable features:
+
+    Multilingual Onboarding: The app must allow language selection (en, hi, kn for the prototype) upon login. Use a Context API in React Native to manage translations.
+
+    Daily Feed Logging: Allow a Cattle Owner to input feed details (Dry, Green, Concentrate) for a specific cow, twice daily (Morning/Evening). This must be fast and data-efficient.
+
+    Nearby Doctor Map & Consultation Handshake:
+
+        Display verified Doctors on a map within a 5km radius of the Owner's current location (using PostGIS query logic).
+
+        When the Owner taps a Doctor and confirms, the app must execute the Consultation Handshake (i.e., log a new entry in the med_logs table, granting the Doctor temporary view access to that cow's history).
+
+🧱 Database Schema Reference
+
+Use the following final, validated PostgreSQL schema for the backend logic and data modeling.
+
+    Tables: owners, doctor_licenses, doctors, cattle, feeding_logs, med_logs, preg_logs.
+
+    Key Fields:
+
+        Owners/Doctors: Use location (GEOGRAPHY point) for map rendering.
+
+        Doctors: Only display doctors where the doctor_licenses.verification_status is 'VERIFIED' (assume this status is set via dummy data for the prototype).
+
+        Feeding: Use log_date and slot (MORNING/EVENING) as primary identifiers for quick logging.
+
+🧪 Prototype Deliverables (What to Code)
+
+The final code should include a runnable example for these components:
+
+    Backend:
+
+        The PostgreSQL connection logic.
+
+        The GET /api/doctors/nearby endpoint using the PostGIS distance calculation.
+
+        The POST /api/feeding endpoint.
+
+    Frontend (React Native):
+
+        A Language Selector component that sets the global app language.
+
+        A simple Daily Feeding Input Form (using the log_date, slot, and feed quantities).
+
+        A basic Map Screen that displays the fetched nearby doctors as markers.
+
+🛑 Constraints & Assumptions
+
+    Skip Authentication: Use static user IDs for the Owner and Cattle for speed; skip the full OTP login flow.
+
+    Skip Cloud Storage: Use placeholder URLs for prescription_url and license_photo_url.
+
+    Use Dummy Data: Assume the database is pre-populated with 1 verified Owner (at specific coordinates) and 10 verified Doctors nearby.

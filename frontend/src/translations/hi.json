@@ -1,0 +1,70 @@
+{
+  "welcome": "स्वागत है",
+  "select_language": "भाषा चुनें",
+  "english": "अंग्रेज़ी",
+  "hindi": "हिन्दी",
+  "kannada": "कन्नड़",
+
+  "home": "होम",
+  "map": "मानचित्र",
+  "profile": "प्रोफ़ाइल",
+
+  "language": "भाषा",
+  "select_slot": "समय",
+
+  "morning": "सुबह",
+  "evening": "शाम",
+
+  "feeding": "चारा (किग्रा)",
+  "milk_output": "दूध (लीटर)",
+  "feeding_trend": "पिछले 7 दिनों का चारा और दूध रुझान",
+
+  "dry_fodder": "सूखा चारा (किग्रा)",
+  "green_fodder": "हरा चारा (किग्रा)",
+  "concentrates": "सांद्रण (ग्राम)",
+  "submit": "जमा करें",
+
+  "apply_all_cattle": "सभी मवेशियों पर लागू करें",
+  "apply_single_cattle": "केवल एक मवेशी पर लागू करें",
+  "select_cattle": "मवेशी चुनें",
+  "cattle_label": "मवेशी",
+
+  "doctors_nearby": "आस-पास के डॉक्टर",
+  "consult_doctor": "डॉक्टर से सलाह लें",
+  "doctor_name": "डॉक्टर का नाम",
+  "call": "कॉल करें",
+  "loading_location": "स्थान लोड हो रहा है...",
+
+  "owner_id": "मालिक आईडी",
+  "cattle_id": "मवेशी आईडी",
+
+  "log_feeding": "चारा लॉग करें",
+  "feed_recorded": "चारा सफलतापूर्वक दर्ज किया गया!",
+  "feed_recorded_all": "सभी मवेशियों के लिए चारा दर्ज किया गया।",
+  "error_logging_feed": "चारा दर्ज करने में त्रुटि हुई।",
+  "enter_some_feed": "कृपया कम से कम एक चारे का मान दर्ज करें।",
+
+  "select_date": "तारीख चुनें",
+
+  "map_placeholder": "यहाँ पास के डॉक्टर दिखेंगे।",
+  "profile_placeholder": "यह प्रोटोटाइप है। प्रोफ़ाइल संपादन बाद में जोड़ा जाएगा।",
+
+  "close": "बंद करें",
+  "success": "सफलता",
+  "error": "त्रुटि",
+
+  "profile_title": "किसान प्रोफ़ाइल",
+  "profile_subtitle": "मूल खाते की जानकारी",
+  "farmer_name": "किसान का नाम",
+  "phone_number": "फ़ोन नंबर",
+  "village": "गाँव",
+  "current_language": "ऐप की भाषा",
+  "herd_summary": "पशुधन सारांश",
+  "herd_subtitle": "आपके मवेशियों की त्वरित झलक",
+  "total_cattle": "कुल मवेशी",
+  "in_milk": "दूध देने वाले",
+  "dry_cattle": "सूखे मवेशी",
+  "avg_milk_output": "औसत दूध / दिन",
+  "profile_settings": "खाता व सेटिंग्स",
+  "profile_settings_hint": "भविष्य के संस्करणों में विवरण, भाषा और ऐप पसंद बदले जा सकेंगे।"
+}
