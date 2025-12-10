@@ -1,8 +1,17 @@
 CREATE DATABASE bn_app;
 
 -- this postgresql extension (like the chrome extensions) gonna help us for plotting the doctors on the map 
+DROP TABLE IF EXISTS preg_logs CASCADE;
+DROP TABLE IF EXISTS med_logs CASCADE;
+DROP TABLE IF EXISTS feeding_logs CASCADE;
+DROP TABLE IF EXISTS cattle CASCADE;
+DROP TABLE IF EXISTS doctors CASCADE;
+DROP TABLE IF EXISTS doctor_licenses CASCADE;
+DROP TABLE IF EXISTS owners CASCADE;
+
 CREATE EXTENSION IF NOT EXISTS postgis;
 
+DROP TYPE IF EXISTS feed_slot CASCADE;
 CREATE TYPE feed_slot AS ENUM ('MORNING', 'EVENING');
 
 -- this table stores the info of the owners (cattle_owners) in the app
