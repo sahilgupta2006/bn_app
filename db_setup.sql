@@ -1,97 +1,126 @@
 CREATE DATABASE bn_app;
 
-DROP TABLE IF EXISTS preg_logs CASCADE;
-DROP TABLE IF EXISTS med_logs CASCADE;
-DROP TABLE IF EXISTS feeding_logs CASCADE;
-DROP TABLE IF EXISTS cattle CASCADE;
-DROP TABLE IF EXISTS doctors CASCADE;
-DROP TABLE IF EXISTS doctor_licenses CASCADE;
-DROP TABLE IF EXISTS owners CASCADE;
+\c bn_app;
 
--- this postgresql extension (like the chrome extensions) gonna help us for plotting the doctors on the map 
+-- 1. EXTENSION AND ENUM
 CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
-DROP TYPE IF EXISTS feed_slot CASCADE;
+-- Define the ENUM type for feeding slot
 CREATE TYPE feed_slot AS ENUM ('MORNING', 'EVENING');
 
--- this table stores the info of the owners (cattle_owners) in the app
-CREATE TABLE owners (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    full_name VARCHAR(255) NOT NULL,
-    phone_number VARCHAR(15) UNIQUE NOT NULL,
-    language_pref VARCHAR(2) DEFAULT 'en',
-    location GEOGRAPHY(Point, 4326), -- Longitude, Latitude
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+-- Define the ENUM type for pregnancy status
+CREATE TYPE preg_status AS ENUM ('INSEMINATED', 'CONFIRMED', 'CALVED', 'FAILED');
+
+--- 2. CORE ENTITY TABLES (Owners, Doctors, Licenses)
+
+CREATE TABLE IF NOT EXISTS "owners" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "full_name" VARCHAR(255) NOT NULL,
+    "phone_number" VARCHAR(15) UNIQUE NOT NULL, -- Added UNIQUE constraint
+    "dob" DATE,
+    "sex" VARCHAR(15),
+    "language_pref" VARCHAR(2) NOT NULL DEFAULT 'en',
+    -- Use GEOGRAPHY for accurate distance calculations
+    "location" GEOGRAPHY(Point, 4326), 
+    "total_cattles" INTEGER NOT NULL DEFAULT 0,
+    "in_milk" INTEGER NOT NULL DEFAULT 0,
+    "village" TEXT,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- this table stores the doctors licenses information
-CREATE TABLE doctor_licenses (
-    id TEXT PRIMARY KEY, -- govt registration number/licenses
-    license_photo_url TEXT, -- amazon s3/cloud
-    verification_status VARCHAR(10) DEFAULT 'PENDING', -- can be 'VERIFIED', 'PENDING' 
-    verified_by UUID -- verified by admin of the app (admin_uid here)
+CREATE TABLE IF NOT EXISTS "doctors" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "full_name" VARCHAR(255) NOT NULL,
+    "phone_number" VARCHAR(15) UNIQUE,
+    "dob" DATE,
+    "sex" VARCHAR(15),
+    -- TRUE if licensed as a Veterinary Practitioner
+    "is_vp" BOOLEAN NOT NULL DEFAULT FALSE, 
+    -- TRUE if licensed as an Artificial Inseminator
+    "is_ai" BOOLEAN NOT NULL DEFAULT FALSE, 
+    "rating" DECIMAL(2,1) NOT NULL DEFAULT 0.0,
+    "language_pref" VARCHAR(2) NOT NULL DEFAULT 'en',
+    "location" GEOGRAPHY(Point, 4326),
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- this table stores the info of the doctors in the app
-CREATE TABLE doctors (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    full_name VARCHAR(255) NOT NULL,
-    phone_number VARCHAR(15) UNIQUE NOT NULL,
-    is_vp BOOLEAN DEFAULT false, -- Vet Practitioner
-    is_ai BOOLEAN DEFAULT false, -- Artificial Inseminator
-    license_number TEXT REFERENCES doctor_licenses(id) ON DELETE CASCADE, -- refers to the license entry in doctor_licenses table.
-    language_pref VARCHAR(2) DEFAULT 'en',
-    location GEOGRAPHY(Point, 4326),
-    rating DECIMAL(2,1) DEFAULT 0.0,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+COMMENT ON COLUMN "doctors"."is_vp" IS 'Boolean flag: TRUE if the doctor is a Veterinary Practitioner.';
+COMMENT ON COLUMN "doctors"."is_ai" IS 'Boolean flag: TRUE if the doctor is an Artificial Inseminator.';
+
+-- Index for fast map search
+CREATE INDEX "idx_doctor_location" ON "doctors" USING GIST ("location");
+
+CREATE TABLE IF NOT EXISTS "doctors_licenses" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    -- The actual government-issued license number is used for integrity check
+    "license_id" VARCHAR(255) NOT NULL UNIQUE, 
+    "license_photo" TEXT, 
+    -- Values are restricted to 'PENDING', 'VERIFIED', 'REJECTED'
+    "verification_status" VARCHAR(20) NOT NULL DEFAULT 'PENDING', 
+    "verified_by" UUID, -- UID of admin who verified it
+    "verified_on" TIMESTAMPTZ,
+    -- Values are restricted to 'VP', 'AI', or 'VP_AI'
+    "type" VARCHAR(5) NOT NULL,
+    "doctor_id" UUID NOT NULL REFERENCES "doctors"("id") ON DELETE CASCADE 
 );
 
--- Index for map search performance
-CREATE INDEX idx_doctor_location ON doctors USING GIST (location);
+COMMENT ON COLUMN "doctors_licenses"."verification_status" IS 'Restricted values: PENDING, VERIFIED, REJECTED.';
+COMMENT ON COLUMN "doctors_licenses"."type" IS 'Restricted values: VP (Vet Practitioner), AI (Artificial Inseminator), or VP_AI (Both).';
 
-CREATE TABLE cattle (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    owner_id UUID REFERENCES owners(id) ON DELETE CASCADE,
-    tag_id VARCHAR(50) UNIQUE, -- The physical ear tag ID
-    breed VARCHAR(100),
-    dob DATE,
-    gender VARCHAR(10) DEFAULT 'Female',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+CREATE TABLE IF NOT EXISTS "cattles" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "owner_id" UUID NOT NULL REFERENCES "owners"("id") ON DELETE CASCADE, 
+    "tag_id" TEXT NOT NULL UNIQUE,
+    "age" INTEGER,
+    "sex" VARCHAR(15),
+    "breed" VARCHAR(100), 
+    "in_milk" BOOLEAN NOT NULL DEFAULT FALSE,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- this table stores the info of cattle feeding in the app
-CREATE TABLE feeding_logs (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    cattle_id UUID REFERENCES cattle(id) ON DELETE CASCADE,
-    log_date DATE NOT NULL,
-    slot feed_slot NOT NULL,
-    dry_fodder_kg DECIMAL(5,2),
-    green_fodder_kg DECIMAL(5,2),
-    concentrates_g INTEGER,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
 
--- Index for performance: Filtering by date for specific cattle
-CREATE INDEX idx_feeding_cattle_date ON feeding_logs (cattle_id, log_date DESC);
+--- 3. LOG TABLES (Children tables)
 
-CREATE TABLE med_logs (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    cattle_id UUID REFERENCES cattle(id) ON DELETE CASCADE,
-    doctor_id UUID REFERENCES doctors(id), -- Nullable if self-recorded
-    consultation_date TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    symptoms TEXT,
-    diagnosis TEXT,
-    prescription_url TEXT, -- Link to image in S3/Cloud Storage
-    treatment_type VARCHAR(100) -- e.g., 'Vaccination', 'Injury', 'Fever'
+CREATE TABLE IF NOT EXISTS "feeding_logs" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "cattle_id" UUID NOT NULL REFERENCES "cattles"("id") ON DELETE CASCADE, 
+    "log_date" DATE NOT NULL,
+    -- Uses feed_slot ENUM (MORNING, EVENING)
+    "feed_slot" feed_slot NOT NULL, 
+    "green_fodder_kg" DECIMAL(5,2) NOT NULL DEFAULT 0.0,
+    "dry_fodder_kg" DECIMAL(5,2) NOT NULL DEFAULT 0.0,
+    "concentrates_g" DECIMAL(5,2) NOT NULL DEFAULT 0.0, 
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+COMMENT ON COLUMN "feeding_logs"."feed_slot" IS 'Restricted values from feed_slot ENUM: MORNING, EVENING.';
 
-CREATE TABLE preg_logs (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    cattle_id UUID REFERENCES cattle(id) ON DELETE CASCADE,
-    ai_tech_id UUID REFERENCES doctors(id), -- The AI doctor
-    insemination_date DATE,
-    bull_id VARCHAR(100), -- Track the semen straw source
-    pregnancy_check_date DATE,
-    status VARCHAR(50) DEFAULT 'INSEMINATED', -- 'CONFIRMED', 'CALVED', 'FAILED'
-    expected_calving_date DATE
+-- Index for fast daily lookups
+CREATE INDEX "idx_feeding_cattle" ON "feeding_logs" ("log_date" DESC, "cattle_id");
+
+CREATE TABLE IF NOT EXISTS "med_logs" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "cattle_id" UUID NOT NULL REFERENCES "cattles"("id") ON DELETE CASCADE, 
+    "doctor_id" UUID NOT NULL REFERENCES "doctors"("id") ON DELETE RESTRICT, 
+    "symptoms" TEXT,
+    "diagnosis" TEXT,
+    "prescription_url" TEXT,
+    -- Example values: 'Vaccination', 'Injury', 'Fever', 'Routine Check'
+    "treatment_type" VARCHAR(100),
+    "consultation_date" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+COMMENT ON COLUMN "med_logs"."treatment_type" IS 'Example values: Vaccination, Injury, Fever, Routine Check.';
+
+CREATE TABLE IF NOT EXISTS "preg_logs" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "cattle_id" UUID NOT NULL REFERENCES "cattles"("id") ON DELETE CASCADE, 
+    "ai_tech_id" UUID NOT NULL REFERENCES "doctors"("id") ON DELETE RESTRICT, 
+    "bull_id" UUID NOT NULL REFERENCES "cattles"("id") ON DELETE RESTRICT,
+    -- Uses preg_status ENUM (INSEMINATED, CONFIRMED, CALVED, FAILED)
+    "status" preg_status NOT NULL, 
+    "insemination_date" DATE,
+    "pregnancy_check_date" DATE,
+    "expected_calving_date" DATE,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+COMMENT ON COLUMN "preg_logs"."status" IS 'Restricted values from preg_status ENUM: INSEMINATED, CONFIRMED, CALVED, FAILED.';
