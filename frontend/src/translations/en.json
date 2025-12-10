@@ -1,0 +1,70 @@
+{
+  "welcome": "Welcome",
+  "select_language": "Select Language",
+  "english": "English",
+  "hindi": "Hindi",
+  "kannada": "Kannada",
+
+  "home": "Home",
+  "map": "Map",
+  "profile": "Profile",
+
+  "language": "Language",
+  "select_slot": "Slot",
+
+  "morning": "Morning",
+  "evening": "Evening",
+
+  "feeding": "Feeding (kg)",
+  "milk_output": "Milk (L)",
+  "feeding_trend": "Feeding & Milk Trend (Last 7 Days)",
+
+  "dry_fodder": "Dry Fodder (kg)",
+  "green_fodder": "Green Fodder (kg)",
+  "concentrates": "Concentrates (g)",
+  "submit": "Submit",
+
+  "apply_all_cattle": "Apply for all cattle",
+  "apply_single_cattle": "Apply for one cattle",
+  "select_cattle": "Select cattle",
+  "cattle_label": "Cattle",
+
+  "doctors_nearby": "Doctors Nearby",
+  "consult_doctor": "Consult Doctor",
+  "doctor_name": "Doctor Name",
+  "call": "Call",
+  "loading_location": "Loading location...",
+
+  "owner_id": "Owner ID",
+  "cattle_id": "Cattle ID",
+
+  "log_feeding": "Log Feeding",
+  "feed_recorded": "Feed recorded successfully!",
+  "feed_recorded_all": "Feed recorded for all cattle.",
+  "error_logging_feed": "Error recording feed.",
+  "enter_some_feed": "Please enter at least one feed value.",
+
+  "select_date": "Select Date",
+
+  "map_placeholder": "Nearby doctors will be shown here.",
+  "profile_placeholder": "This is a prototype. Profile editing will be added later.",
+
+  "close": "Close",
+  "success": "Success",
+  "error": "Error",
+
+  "profile_title": "Farmer profile",
+  "profile_subtitle": "Basic account details",
+  "farmer_name": "Farmer name",
+  "phone_number": "Phone number",
+  "village": "Village",
+  "current_language": "App language",
+  "herd_summary": "Herd summary",
+  "herd_subtitle": "Quick overview of your cattle",
+  "total_cattle": "Total cattle",
+  "in_milk": "In milk",
+  "dry_cattle": "Dry cattle",
+  "avg_milk_output": "Avg milk / day",
+  "profile_settings": "Account & settings",
+  "profile_settings_hint": "Edit details, language and app preferences in future versions."
+}

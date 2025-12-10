@@ -1,0 +1,70 @@
+{
+  "welcome": "ಸ್ವಾಗತ",
+  "select_language": "ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ",
+  "english": "ಇಂಗ್ಲಿಷ್",
+  "hindi": "ಹಿಂದಿ",
+  "kannada": "ಕನ್ನಡ",
+
+  "home": "ಹೋಮ್",
+  "map": "ನಕ್ಷೆ",
+  "profile": "ಪ್ರೊಫೈಲ್",
+
+  "language": "ಭಾಷೆ",
+  "select_slot": "ಸಮಯ",
+
+  "morning": "ಬೆಳಿಗ್ಗೆ",
+  "evening": "ಸಂಜೆ",
+
+  "feeding": "ಆಹಾರ (ಕೆಜಿ)",
+  "milk_output": "ಹಾಲು (ಲೀಟರ್)",
+  "feeding_trend": "ಕಳೆದ 7 ದಿನಗಳ ಆಹಾರ ಮತ್ತು ಹಾಲಿನ ಪ್ರವೃತ್ತಿ",
+
+  "dry_fodder": "ಒಣ ಮೇವು (ಕೆಜಿ)",
+  "green_fodder": "ಹಸಿರು ಮೇವು (ಕೆಜಿ)",
+  "concentrates": "ಸಾಂದ್ರತೆಗಳು (ಗ್ರಾಂ)",
+  "submit": "ಸಲ್ಲಿಸಿ",
+
+  "apply_all_cattle": "ಎಲ್ಲ ದನಗಳಿಗೆ ಅನ್ವಯಿಸಿ",
+  "apply_single_cattle": "ಒಂದು ದನಕ್ಕೆ ಮಾತ್ರ ಅನ್ವಯಿಸಿ",
+  "select_cattle": "ದನವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+  "cattle_label": "ದನ",
+
+  "doctors_nearby": "ಹತ್ತಿರದ ವೈದ್ಯರು",
+  "consult_doctor": "ವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಿ",
+  "doctor_name": "ವೈದ್ಯರ ಹೆಸರು",
+  "call": "ಕರೆ",
+  "loading_location": "ಸ್ಥಳ ಲೋಡ್ ಆಗುತ್ತಿದೆ...",
+
+  "owner_id": "ಮಾಲೀಕರ ID",
+  "cattle_id": "ದನಗಳ ID",
+
+  "log_feeding": "ಆಹಾರವನ್ನು ಲಾಗ್ ಮಾಡಿ",
+  "feed_recorded": "ಆಹಾರವನ್ನು ಯಶಸ್ವಿಯಾಗಿ ದಾಖಲಿಸಲಾಗಿದೆ!",
+  "feed_recorded_all": "ಎಲ್ಲ ದನಗಳಿಗೂ ಆಹಾರವನ್ನು ದಾಖಲಿಸಲಾಗಿದೆ.",
+  "error_logging_feed": "ಆಹಾರವನ್ನು ದಾಖಲಿಸುವಲ್ಲಿ ದೋಷ.",
+  "enter_some_feed": "ದಯವಿಟ್ಟು ಕನಿಷ್ಠ ಒಂದು ಆಹಾರ ಮೌಲ್ಯ ನಮೂದಿಸಿ.",
+
+  "select_date": "ದಿನಾಂಕ ಆಯ್ಕೆಮಾಡಿ",
+
+  "map_placeholder": "ಇಲ್ಲಿ ಹತ್ತಿರದ ವೈದ್ಯರು ತೋರಿಸಲಾಗುತ್ತದೆ.",
+  "profile_placeholder": "ಇದು ಪ್ರೋಟೋಟೈಪ್. ಪ್ರೊಫೈಲ್ ಸಂಪಾದನೆ ನಂತರ ಸೇರಿಸಲಾಗುತ್ತದೆ.",
+
+  "close": "ಮುಚ್ಚಿ",
+  "success": "ಯಶಸ್ಸು",
+  "error": "ದೋಷ",
+
+  "profile_title": "ರೈತರ ಪ್ರೊಫೈಲ್",
+  "profile_subtitle": "ಮೂಲ ಖಾತೆ ವಿವರಗಳು",
+  "farmer_name": "ರೈತನ ಹೆಸರು",
+  "phone_number": "ಫೋನ್ ಸಂಖ್ಯೆ",
+  "village": "ಗ್ರಾಮ",
+  "current_language": "ಆಪ್ ಭಾಷೆ",
+  "herd_summary": "ಕಾಲುಜೀವಿಗಳ ಸಾರಾಂಶ",
+  "herd_subtitle": "ನಿಮ್ಮ ದನಗಳ ತ್ವರಿತ ಮಾಹಿತಿ",
+  "total_cattle": "ಒಟ್ಟು ದನಗಳು",
+  "in_milk": "ಹಾಲು ಕೊಡುವ ದನಗಳು",
+  "dry_cattle": "ಹೊಡದ ದನಗಳು",
+  "avg_milk_output": "ಸರಾಸರಿ ಹಾಲು / ದಿನ",
+  "profile_settings": "ಖಾತೆ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+  "profile_settings_hint": "ಭವಿಷ್ಯದ ಆವೃತ್ತಿಗಳಲ್ಲಿ ವಿವರಗಳು, ಭಾಷೆ ಮತ್ತು ಆಪ್ ಆಯ್ಕೆಗಳು ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಾಗುತ್ತದೆ."
+}
