@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Firebase OTP Test</title>
+</head>
+<body>
+
+<h3>Firebase Phone Auth Test</h3>
+
+<input id="phone" placeholder="+911234567890" />
+<button onclick="sendOtp()">Send OTP</button>
+
+<br /><br />
+
+<input id="otp" placeholder="123456" />
+<button onclick="verifyOtp()">Verify OTP</button>
+
+<!-- REQUIRED: empty container -->
+<div id="recaptcha-container"></div>
+
+<!-- Firebase v9 COMPAT (important) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "REDACTED_GOOGLE_API_KEY",
+    authDomain: "bn-app-bbcdc.firebaseapp.com",
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+
+  let confirmationResult;
+  let recaptchaVerifier;
+
+  function sendOtp() {
+    const phone = document.getElementById("phone").value;
+
+    if (!phone) {
+      alert("Enter phone number");
+      return;
+    }
+
+    if (!recaptchaVerifier) {
+      recaptchaVerifier = new firebase.auth.RecaptchaVerifier(
+        "recaptcha-container",
+        { size: "invisible" }
+      );
+    }
+
+    auth.signInWithPhoneNumber(phone, recaptchaVerifier)
+      .then(result => {
+        confirmationResult = result;
+        alert("OTP sent (test mode)");
+      })
+      .catch(err => {
+        console.error("OTP send error:", err);
+        alert(err.message);
+      });
+  }
+
+  function verifyOtp() {
+    const otp = document.getElementById("otp").value;
+
+    if (!confirmationResult) {
+      alert("Send OTP first");
+      return;
+    }
+
+    confirmationResult.confirm(otp)
+      .then(async result => {
+        const token = await result.user.getIdToken(true);
+        console.log("🔥 FIREBASE ID TOKEN ↓↓↓");
+        console.log(token);
+        alert("JWT printed in console");
+      })
+      .catch(err => {
+        console.error("OTP verify error:", err);
+        alert("Invalid OTP");
+      });
+  }
+</script>
+
+</body>
+</html>
