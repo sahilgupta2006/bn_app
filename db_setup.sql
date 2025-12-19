@@ -18,6 +18,8 @@ CREATE TYPE doctor_types AS ENUM ('AIT', 'VP', 'VD');
 
 CREATE TYPE doctor_license_status AS ENUM ('VERIFIED', 'PENDING', 'REJECTED');
 
+CREATE TYPE cattle_type AS ENUM ('COW', 'BUFFALO', 'BULL');
+
 --- 2. CORE ENTITY TABLES (Owners, Doctors, Licenses)
 
 CREATE TABLE IF NOT EXISTS "owners" (
@@ -112,6 +114,7 @@ CREATE TABLE IF NOT EXISTS "cattles" (
     "owner_id" UUID REFERENCES "owners"("id") ON DELETE SET NULL, 
     "photo" TEXT NOT NULL,
     "tag_id" TEXT NOT NULL UNIQUE,
+    "type" cattle_type NOT NULL,
     "dob" DATE NOT NULL,  
     "sex" VARCHAR(15) NOT NULL,
     "breed" VARCHAR(100) NOT NULL, 
@@ -119,6 +122,7 @@ CREATE TABLE IF NOT EXISTS "cattles" (
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE INDEX "idx_cattle_type" ON "cattles" ("type");
 
 --- 3. LOG TABLES (Children tables)
 

@@ -16,6 +16,7 @@ module.exports = function authRouter(app) {
    */
   app.post("/api/auth/login", firebaseAuth, async (req, res) => {
     const firebaseUid = req.firebaseUid;
+    console.log("someone tryna log in");
 
     try {
       const roles = [];
@@ -67,8 +68,9 @@ module.exports = function authRouter(app) {
   /**
    * SIGNUP
    */
-  app.post("/api/auth/signup/:role", firebaseAuth, getPlaceName, async (req, res) => {
-    const firebaseUid = req.firebaseUid;
+  app.post("/api/auth/signup/:role", firebaseAuth, async (req, res) => {
+    const firebaseUid = req.firebaseUid; 
+    console.log("Someone tryna sign up");
 
     const phoneNumber = req.phoneNumber;
     const profilePhoto = req.body.profile_photo;
