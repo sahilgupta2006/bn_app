@@ -12,7 +12,7 @@ import {
   Alert,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-import { doctorApi } from "../../api/doctors";
+import { doctorApi } from "../../../api/doctors";
 
 export default function EditDoctorProfileScreen() {
   const navigation = useNavigation();

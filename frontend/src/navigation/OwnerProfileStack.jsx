@@ -1,8 +1,8 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
-import OwnerProfileScreen from "../screens/owner/OwnerProfileScreen";
-import EditOwnerProfileScreen from "../screens/owner/EditOwnerProfileScreen";
+import OwnerProfileScreen from "../screens/owner/profile/OwnerProfileScreen";
+import EditOwnerProfileScreen from "../screens/owner/profile/EditOwnerProfileScreen";
 
 const Stack = createNativeStackNavigator();
 

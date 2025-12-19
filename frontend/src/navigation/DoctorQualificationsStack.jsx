@@ -1,9 +1,9 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
-import DoctorQualificationsScreen from "../screens/doctor/DoctorQualificationsListScreen";
-import AddDoctorQualificationScreen from "../screens/doctor/AddDoctorQualificationScreen";
-import EditDoctorQualificationScreen from "../screens/doctor/EditDoctorQualificationScreen";
+import DoctorQualificationsScreen from "../screens/doctor/qualifications/DoctorQualificationsListScreen";
+import AddDoctorQualificationScreen from "../screens/doctor/qualifications/AddDoctorQualificationScreen";
+import EditDoctorQualificationScreen from "../screens/doctor/qualifications/EditDoctorQualificationScreen";
 
 const Stack = createNativeStackNavigator();
 

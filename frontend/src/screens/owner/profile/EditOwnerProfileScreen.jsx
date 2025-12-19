@@ -9,7 +9,7 @@ import {
   Alert,
   ScrollView,
 } from "react-native";
-import { ownerApi } from "../../api/owners";
+import { ownerApi } from "../../../api/owners";
 import { useNavigation } from "@react-navigation/native";
 
 export default function EditOwnerProfileScreen() {

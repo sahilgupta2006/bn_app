@@ -9,12 +9,12 @@ import {
   Alert,
   ScrollView,
 } from "react-native";
-import { cattleApi } from "../../api/cattles";
+import { cattleApi } from "../../../api/cattles";
 import {
   CATTLE_TYPES,
   COW_BREEDS,
   BUFFALO_BREEDS,
-} from "../../constants/cattleBreeds";
+} from "../../../constants/cattleBreeds";
 
 const CATTLE_SEX = {
   MALE: "MALE",

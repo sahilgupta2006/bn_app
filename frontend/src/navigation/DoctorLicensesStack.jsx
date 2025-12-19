@@ -1,9 +1,9 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
-import DoctorLicensesScreen from "../screens/doctor/DoctorLicensesListScreen";
-import AddDoctorLicenseScreen from "../screens/doctor/AddDoctorLicenseScreen";
-import EditDoctorLicenseScreen from "../screens/doctor/EditDoctorLicenseScreen";
+import DoctorLicensesScreen from "../screens/doctor/licenses/DoctorLicensesListScreen";
+import AddDoctorLicenseScreen from "../screens/doctor/licenses/AddDoctorLicenseScreen";
+import EditDoctorLicenseScreen from "../screens/doctor/licenses/EditDoctorLicenseScreen";
 
 const Stack = createNativeStackNavigator();
 
