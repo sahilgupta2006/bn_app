@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   Alert,
 } from "react-native";
-import { cattleApi } from "../../api/cattles";
+import { cattleApi } from "../../../api/cattles";
 
 export default function CattleDetailScreen({ route, navigation }) {
   const { tag_id } = route.params;

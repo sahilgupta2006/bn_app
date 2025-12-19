@@ -1,48 +1,52 @@
 import React, { useState } from "react";
 import {
   View,
-  Text,
   TextInput,
   StyleSheet,
   TouchableOpacity,
+  Text,
   Alert,
 } from "react-native";
-import { doctorLicensesApi } from "../../api/doctorLicensesApi";
+import { doctorQualificationsApi } from "../../../api/doctorQualificationsApi";
 
-export default function AddDoctorLicenseScreen({ navigation }) {
+export default function AddDoctorQualificationScreen({ navigation }) {
   const [form, setForm] = useState({
-    license_id: "",
-    license_photo: "",
-    type: "VD",
+    degree_qualification: "",
+    institution: "",
+    proof_document: "",
   });
 
   const submit = async () => {
     try {
-      await doctorLicensesApi.create(form);
+      await doctorQualificationsApi.create(form);
       navigation.goBack();
     } catch (err) {
-      Alert.alert("Error", err?.error || "Failed to add license");
+      Alert.alert("Error", err?.error || "Failed");
     }
   };
 
   return (
     <View style={styles.container}>
       <TextInput
-        placeholder="License ID"
+        placeholder="Degree"
         style={styles.input}
-        onChangeText={(v) => setForm({ ...form, license_id: v })}
+        onChangeText={(v) =>
+          setForm({ ...form, degree_qualification: v })
+        }
       />
 
       <TextInput
-        placeholder="License Photo URL"
+        placeholder="Institution"
         style={styles.input}
-        onChangeText={(v) => setForm({ ...form, license_photo: v })}
+        onChangeText={(v) => setForm({ ...form, institution: v })}
       />
 
       <TextInput
-        placeholder="Type (VD / AIT / VP)"
+        placeholder="Proof Document URL"
         style={styles.input}
-        onChangeText={(v) => setForm({ ...form, type: v })}
+        onChangeText={(v) =>
+          setForm({ ...form, proof_document: v })
+        }
       />
 
       <TouchableOpacity style={styles.btn} onPress={submit}>
@@ -54,11 +58,7 @@ export default function AddDoctorLicenseScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { padding: 20 },
-  input: {
-    borderBottomWidth: 1,
-    marginBottom: 20,
-    fontSize: 16,
-  },
+  input: { borderBottomWidth: 1, marginBottom: 20 },
   btn: {
     backgroundColor: "#1A1C1E",
     padding: 16,

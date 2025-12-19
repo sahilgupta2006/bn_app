@@ -1,11 +1,11 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import OwnerHomeScreen from "../screens/owner/OwnerHomeScreen";
-import HerdStatusScreen from "../screens/owner/HerdStatusScreen";
-import AddCattleScreen from "../screens/owner/AddCattleScreen";
+import HerdStatusScreen from "../screens/owner/cattles/HerdStatusScreen";
+import AddCattleScreen from "../screens/owner/cattles/AddCattleScreen";
 
-import EditCattleScreen from "../screens/owner/EditCattleScreen";
-import CattleDetailScreen from "../screens/owner/CattleDetailScreen";
+import EditCattleScreen from "../screens/owner/cattles/EditCattleScreen";
+import CattleDetailScreen from "../screens/owner/cattles/CattleDetailScreen";
 
 const Stack = createNativeStackNavigator();
 

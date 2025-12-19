@@ -11,8 +11,8 @@ import {
   Alert,
 } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { doctorApi } from "../../api/doctors";
-import { useAuth } from "../../context/AuthContext";
+import { doctorApi } from "../../../api/doctors";
+import { useAuth } from "../../../context/AuthContext";
 
 /* -------- PROFILE COMPLETION -------- */
 const calculateCompletion = (doctor) => {

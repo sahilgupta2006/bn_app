@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   Alert,
 } from "react-native";
-import { doctorQualificationsApi } from "../../api/doctorQualificationsApi";
+import { doctorQualificationsApi } from "../../../api/doctorQualificationsApi";
 
 export default function EditDoctorQualificationScreen({ route, navigation }) {
   const { qualification } = route.params;

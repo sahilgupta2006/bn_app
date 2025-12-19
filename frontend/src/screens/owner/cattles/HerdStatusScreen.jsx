@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from "react-native";
-import { cattleApi } from "../../api/cattles";
+import { cattleApi } from "../../../api/cattles";
 import { useFocusEffect } from "@react-navigation/native";
 
 export default function HerdStatusScreen({ navigation }) {

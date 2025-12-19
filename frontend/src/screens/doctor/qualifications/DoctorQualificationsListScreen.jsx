@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
   Alert,
 } from "react-native";
-import { doctorQualificationsApi } from "../../api/doctorQualificationsApi";
+import { doctorQualificationsApi } from "../../../api/doctorQualificationsApi";
 
 export default function DoctorQualificationsListScreen({ navigation }) {
   const [items, setItems] = useState([]);

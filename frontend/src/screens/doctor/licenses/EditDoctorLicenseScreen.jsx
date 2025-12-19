@@ -7,7 +7,7 @@ import {
   Text,
   Alert,
 } from "react-native";
-import { doctorLicensesApi } from "../../api/doctorLicensesApi";
+import { doctorLicensesApi } from "../../../api/doctorLicensesApi";
 
 export default function EditDoctorLicenseScreen({ route, navigation }) {
   const { license } = route.params;

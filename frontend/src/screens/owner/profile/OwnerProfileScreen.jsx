@@ -8,10 +8,10 @@ import {
   ActivityIndicator,
   Alert,
 } from "react-native";
-import { ownerApi } from "../../api/owners";
+import { ownerApi } from "../../../api/owners";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../../context/AuthContext";
 
 /* ---------------- PROFILE COMPLETION ---------------- */
 const calculateProfileCompletion = (owner) => {

@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { authService } from "../../api/authService";
 import { useAuth } from "../../context/AuthContext";
-
+ 
 export default function SignupScreen({ route }) {
   const { role } = route.params;
   const { login } = useAuth();
