@@ -12,6 +12,10 @@ require("./routes/licenses")(app);
 require("./routes/cattles")(app);
 require("./routes/qualifications")(app);
 
-app.listen(port, () => {
+app.get("/", (req, res) => {
+    console.log("someone");
+});
+
+app.listen(port, '0.0.0.0', () => {
     console.log(`Server listening at http://localhost:${port}`);
 });

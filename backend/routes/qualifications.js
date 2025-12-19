@@ -64,6 +64,7 @@ module.exports = function doctorQualificationsRoute(app) {
 
     app.get("/api/doctors-qualifications", firebaseAuth, async (req, res) => {
         const firebaseUid = req.firebaseUid;
+        console.log("someone tryna fetch qualifications.");
 
         try {
             const doctorRes = await db.query(
