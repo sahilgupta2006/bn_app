@@ -2,6 +2,7 @@
 const admin = require("../firebase");
 
 async function firebaseAuth(req, res, next) {
+    console.log("new user tryna log in");
     const authHeader = req.headers.authorization;
 
     if (!authHeader) {

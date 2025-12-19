@@ -190,6 +190,7 @@ module.exports = function cattlesRoute(app) {
     app.post("/api/own-cattles/:tag_id", firebaseAuth, async (req, res) => {
         const firebaseUid = req.firebaseUid;
         const tag_id = req.params.tag_id;
+        console.log("someowne tryna own cattle");
 
         if (!tag_id || typeof tag_id !== "string") {
             return res.status(400).json({ error: "BAD_TAG_ID" });
@@ -232,7 +233,7 @@ module.exports = function cattlesRoute(app) {
 
             if (cattleRes.rows.length === 0) {
                 // --- CREATE NEW CATTLE ---
-                const { photo, dob, sex, breed, in_milk = false } = req.body;
+                const { photo, dob, sex, breed, in_milk = false , type } = req.body;
 
                 if (!photo || !dob || !sex || !breed) {
                     await client.query("ROLLBACK");
@@ -244,11 +245,11 @@ module.exports = function cattlesRoute(app) {
                 const insertRes = await client.query(
                     `
                     INSERT INTO cattles
-                    (owner_id, photo, tag_id, dob, sex, breed, in_milk)
-                    VALUES ($1, $2, $3, $4, $5, $6, $7)
+                    (owner_id, photo, tag_id, dob, sex, breed, in_milk, type)
+                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
                     RETURNING *
                     `,
-                    [owner_id, photo, tag_id, dob, sex, breed, in_milk]
+                    [owner_id, photo, tag_id, dob, sex, breed, in_milk, type]
                 );
 
                 cattle = insertRes.rows[0];

@@ -1,0 +1,140 @@
+import React, { useState } from 'react';
+import { 
+  View, Text, TextInput, TouchableOpacity, StyleSheet, 
+  KeyboardAvoidingView, Platform, ActivityIndicator, Alert 
+} from 'react-native';
+import auth from '@react-native-firebase/auth';
+import { authService } from '../../api/authService';
+import { useAuth } from "../../context/AuthContext";
+
+export default function LoginScreen({ route, navigation }) {
+  const { role } = route.params;
+  const { login } = useAuth();
+
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [code, setCode] = useState('');
+  const [confirm, setConfirm] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  async function handleSendOTP() {
+    if (!phoneNumber.startsWith('+')) {
+      return Alert.alert("Format Error", "Please include country code (e.g., +91)");
+    }
+    setLoading(true);
+    try {
+      const confirmation = await auth().signInWithPhoneNumber(phoneNumber);
+      setConfirm(confirmation);
+    } catch (e) {
+      Alert.alert("SMS Failed", e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleVerifyOTP() {
+    setLoading(true);
+
+    try {
+      // 1. Verify OTP
+      const result = await confirm.confirm(code);
+
+      // 2. Force token sync (CRITICAL)
+      await result.user.getIdToken(true);
+
+      // 3. Try backend login
+      const data = await authService.login();
+
+      if (data.roles?.includes(role)) {
+        await login(role);
+      } else {
+        navigation.navigate("Signup", { role });
+      }
+
+    } catch (err) {
+      if (err.status === 404 && err.error === "USER_NOT_REGISTERED") {
+        navigation.navigate("Signup", { role });
+        return;
+      }
+
+      Alert.alert("Login Failed", err.error);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+
+  return (
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={styles.container}
+    >
+      <View style={styles.inner}>
+        <View style={styles.header}>
+          <Text style={styles.emoji}>{!confirm ? "📱" : "🔐"}</Text>
+          <Text style={styles.title}>{!confirm ? "Verification" : "Enter Code"}</Text>
+          <Text style={styles.subtitle}>
+            {!confirm 
+              ? `Entering as ${role === 'owner' ? 'Cattle Owner' : 'Doctor'}`
+              : `Code sent to ${phoneNumber}`}
+          </Text>
+        </View>
+
+        <View style={styles.inputCard}>
+          <Text style={styles.label}>{!confirm ? "Phone Number" : "OTP Code"}</Text>
+          <TextInput 
+            placeholder={!confirm ? "+91 98765 43210" : "123456"} 
+            placeholderTextColor="#A0A5AB"
+            keyboardType="phone-pad"
+            onChangeText={!confirm ? setPhoneNumber : setCode} 
+            style={styles.input}
+            autoFocus={true}
+          />
+        </View>
+
+        <TouchableOpacity 
+          onPress={!confirm ? handleSendOTP : handleVerifyOTP} 
+          style={[styles.button, loading && styles.buttonDisabled]}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color="#FFF" />
+          ) : (
+            <Text style={styles.buttonText}>
+              {!confirm ? "Send OTP" : "Verify & Login"}
+            </Text>
+          )}
+        </TouchableOpacity>
+
+        {confirm && (
+          <TouchableOpacity onPress={() => setConfirm(null)} style={styles.secondaryBtn}>
+            <Text style={styles.secondaryBtnText}>Change Number</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#F5F7FA" },
+  inner: { flex: 1, paddingHorizontal: 30, justifyContent: "center" },
+  header: { marginBottom: 40, alignItems: "center" },
+  emoji: { fontSize: 50, marginBottom: 10 },
+  title: { fontSize: 28, fontWeight: "800", color: "#1A1C1E" },
+  subtitle: { fontSize: 16, color: "#6C727A", marginTop: 8, textAlign: "center" },
+  inputCard: { 
+    backgroundColor: "#FFF", padding: 18, borderRadius: 16, 
+    elevation: 4, shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 10,
+    marginBottom: 25 
+  },
+  label: { fontSize: 12, fontWeight: "700", color: "#2196F3", textTransform: "uppercase", marginBottom: 5 },
+  input: { fontSize: 20, color: "#1A1C1E", fontWeight: "600" },
+  button: { 
+    backgroundColor: "#2196F3", paddingVertical: 18, borderRadius: 16, 
+    alignItems: "center", elevation: 6 
+  },
+  buttonDisabled: { backgroundColor: "#A0A5AB" },
+  buttonText: { color: "#FFF", fontSize: 18, fontWeight: "700" },
+  secondaryBtn: { marginTop: 20, alignItems: "center" },
+  secondaryBtnText: { color: "#6C727A", fontWeight: "600" }
+});
