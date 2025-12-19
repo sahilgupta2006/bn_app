@@ -1,6 +1,10 @@
-
 function buildUpdateQuery(table, idColumn, idValue, payload, allowedFields) {
-    const keys = Object.keys(payload).filter(k => allowedFields.has(k));
+    // Keep keys that:
+    // - are allowed
+    // - are explicitly present (even if null)
+    const keys = Object.keys(payload).filter(
+        (k) => allowedFields.has(k) && payload[k] !== undefined
+    );
 
     if (keys.length === 0) {
         throw Error("NO_VALID_FIELDS");
@@ -9,15 +13,29 @@ function buildUpdateQuery(table, idColumn, idValue, payload, allowedFields) {
     const values = [];
     const sets = [];
 
-    keys.forEach((key, i) => {
+    keys.forEach((key) => {
+        // Special handling for location
         if (key === "location") {
-            sets.push(
-                `location = ST_SetSRID(ST_MakePoint($${values.length+1}, $${values.length+2}), 4326)::geography`
-            );
-            values.push(payload.location.lat, payload.location.lng);
+            if (payload.location === null) {
+                // Explicitly clear location
+                sets.push(`location = NULL`);
+            } else {
+                if (
+                    typeof payload.location !== "object" ||
+                    payload.location.lat == null ||
+                    payload.location.lng == null
+                ) {
+                    throw Error("INVALID_LOCATION");
+                }
+
+                sets.push(
+                    `location = ST_SetSRID(ST_MakePoint($${values.length + 1}, $${values.length + 2}), 4326)::geography`
+                );
+                values.push(payload.location.lat, payload.location.lng);
+            }
         } else {
             sets.push(`${key} = $${values.length + 1}`);
-            values.push(payload[key]);
+            values.push(payload[key]); // can be null
         }
     });
 
@@ -32,6 +50,6 @@ function buildUpdateQuery(table, idColumn, idValue, payload, allowedFields) {
         `,
         values
     };
-};
+}
 
 module.exports = buildUpdateQuery;

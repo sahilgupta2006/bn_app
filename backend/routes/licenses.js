@@ -87,6 +87,8 @@ module.exports = function licensesRouter(app) {
     const firebaseUid = req.firebaseUid;
     let { types, status } = req.query;
 
+    console.log("someone tryna fetch licenses.");
+
     if (typeof types === "string") {
       types = types.split(",").map(t => t.trim());
     }
