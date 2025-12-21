@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -7,8 +7,11 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  Linking,
 } from "react-native";
 import { doctorLicensesApi } from "../../../api/doctorLicensesApi";
+
+import { useFocusEffect } from "@react-navigation/native";
 
 export default function DoctorLicensesListScreen({ navigation }) {
   const [items, setItems] = useState([]);
@@ -25,22 +28,49 @@ export default function DoctorLicensesListScreen({ navigation }) {
     }
   };
 
-  useEffect(() => {
-    fetchLicenses();
-  }, []);
+ // Correct implementation
+  useFocusEffect(
+    useCallback(() => {
+      fetchLicenses();
+      
+      // Optional: Return a cleanup function if needed
+      return () => {
+        // code to run when screen loses focus
+      };
+    }, []) // Add dependencies here if fetchLicenses depends on props/state
+  );
 
   const deleteLicense = async (type) => {
     Alert.alert("Delete License", "Are you sure?", [
-      { text: "Cancel" },
+      { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
         style: "destructive",
         onPress: async () => {
-          await doctorLicensesApi.delete(type);
-          fetchLicenses();
+          try {
+            await doctorLicensesApi.delete(type);
+            fetchLicenses();
+          } catch (err) {
+            Alert.alert("Error", err?.error || "Failed to delete license");
+          }
         },
       },
     ]);
+  };
+
+  const openPdf = async (url) => {
+    if (!url) {
+      Alert.alert("Error", "No document available");
+      return;
+    }
+
+    const supported = await Linking.canOpenURL(url);
+    if (!supported) {
+      Alert.alert("Error", "Cannot open document");
+      return;
+    }
+
+    Linking.openURL(url);
   };
 
   if (loading) {
@@ -66,15 +96,30 @@ export default function DoctorLicensesListScreen({ navigation }) {
       }
       renderItem={({ item }) => (
         <View style={styles.card}>
-          <View>
+          {/* LEFT */}
+          <View style={{ flex: 1 }}>
             <Text style={styles.title}>{item.type}</Text>
-            <Text >Status: {item.verification_status}</Text>
+            <Text style={styles.status}>
+              Status: {item.verification_status}
+            </Text>
+
+            {/* PDF PREVIEW */}
+            <TouchableOpacity
+              style={styles.pdfBox}
+              onPress={() => openPdf(item.license_photo)}
+            >
+              <Text style={styles.pdfIcon}>📄</Text>
+              <Text style={styles.pdfText}>View License Document</Text>
+            </TouchableOpacity>
           </View>
 
+          {/* RIGHT ACTIONS */}
           <View style={styles.row}>
             <TouchableOpacity
               onPress={() =>
-                navigation.navigate("EditDoctorLicense", { license: item })
+                navigation.navigate("EditDoctorLicense", {
+                  license: item,
+                })
               }
             >
               <Text style={styles.edit}>Edit</Text>
@@ -86,12 +131,17 @@ export default function DoctorLicensesListScreen({ navigation }) {
           </View>
         </View>
       )}
+      ListEmptyComponent={
+        <Text style={styles.empty}>No licenses added yet</Text>
+      }
     />
   );
 }
 
+/* ---------------- STYLES ---------------- */
 const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
+
   addBtn: {
     backgroundColor: "#1A1C1E",
     padding: 16,
@@ -100,6 +150,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   addText: { color: "#FFF", fontWeight: "700" },
+
   card: {
     backgroundColor: "#FFF",
     padding: 16,
@@ -108,8 +159,33 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
   },
+
   title: { fontWeight: "800", fontSize: 15 },
-  row: { flexDirection: "row", gap: 12 },
-  edit: { color: "#2563EB", fontWeight: "700" },
+  status: { marginTop: 4, color: "#6C727A", fontSize: 12 },
+
+  pdfBox: {
+    marginTop: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F1F5F9",
+    padding: 10,
+    borderRadius: 10,
+  },
+  pdfIcon: { fontSize: 18, marginRight: 8 },
+  pdfText: { fontSize: 13, fontWeight: "600" },
+
+  row: {
+    justifyContent: "space-between",
+    alignItems: "flex-end",
+    marginLeft: 12,
+  },
+
+  edit: { color: "#2563EB", fontWeight: "700", marginBottom: 6 },
   delete: { color: "#EF4444", fontWeight: "700" },
+
+  empty: {
+    textAlign: "center",
+    marginTop: 40,
+    color: "#6C727A",
+  },
 });

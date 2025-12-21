@@ -7,6 +7,7 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
+  Image,
 } from "react-native";
 import { cattleApi } from "../../../api/cattles";
 
@@ -15,6 +16,7 @@ export default function CattleDetailScreen({ route, navigation }) {
 
   const [loading, setLoading] = useState(true);
   const [cattle, setCattle] = useState(null);
+  const [imageError, setImageError] = useState(false);
 
   useEffect(() => {
     fetchCattle();
@@ -29,6 +31,11 @@ export default function CattleDetailScreen({ route, navigation }) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const formatDate = (dateStr) => {
+    if (!dateStr) return "-";
+    return dateStr.split("T")[0]; // YYYY-MM-DD
   };
 
   if (loading) {
@@ -49,9 +56,22 @@ export default function CattleDetailScreen({ route, navigation }) {
 
   return (
     <ScrollView style={styles.container}>
+      {/* IMAGE */}
+      <View style={styles.imageWrapper}>
+        <Image
+          source={
+            !imageError && cattle.photo
+              ? { uri: cattle.photo }
+              : require("../../../assets/photo_not_loaded_placeholder.png")
+          }
+          style={styles.image}
+          onError={() => setImageError(true)}
+        />
+      </View>
+
       {/* HEADER */}
       <View style={styles.header}>
-        <Text style={styles.tag}>{cattle.tag_id}</Text>
+        <Text style={styles.tag}>TAG: {cattle.tag_id}</Text>
         <Text style={styles.sub}>
           {cattle.type} · {cattle.breed}
         </Text>
@@ -61,15 +81,18 @@ export default function CattleDetailScreen({ route, navigation }) {
       <View style={styles.card}>
         <Detail label="Sex" value={cattle.sex} />
         <Detail label="In Milk" value={cattle.in_milk ? "Yes" : "No"} />
-        <Detail label="Date of Birth" value={cattle.dob} />
-        <Detail label="Created At" value={cattle.created_at?.split("T")[0]} />
+        <Detail label="Date of Birth" value={formatDate(cattle.dob)} />
+        <Detail label="Created At" value={formatDate(cattle.created_at)} />
       </View>
 
       {/* ACTIONS */}
       <TouchableOpacity
         style={styles.editBtn}
         onPress={() =>
-          navigation.navigate("EditCattle", { tag_id: cattle.tag_id , cattle: cattle })
+          navigation.navigate("EditCattle", {
+            tag_id: cattle.tag_id,
+            cattle: cattle,
+          })
         }
       >
         <Text style={styles.editText}>Edit Cattle</Text>
@@ -116,6 +139,20 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#F5F7FA", padding: 20 },
 
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
+
+  imageWrapper: {
+    width: "100%",
+    aspectRatio: 4 / 3,
+    borderRadius: 16,
+    overflow: "hidden",
+    backgroundColor: "#E2E8F0",
+    marginBottom: 20,
+  },
+
+  image: {
+    width: "100%",
+    height: "100%",
+  },
 
   header: { marginBottom: 20 },
   tag: { fontSize: 24, fontWeight: "800" },

@@ -6,6 +6,7 @@ import {
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
+  Image,
   Alert,
   ScrollView,
 } from "react-native";
@@ -16,6 +17,11 @@ import {
   BUFFALO_BREEDS,
 } from "../../../constants/cattleBreeds";
 
+import { launchImageLibrary } from "react-native-image-picker";
+import { uploadApi } from "../../../api/uploadApi";
+
+import DateTimePicker from "@react-native-community/datetimepicker";
+
 const CATTLE_SEX = {
   MALE: "MALE",
   FEMALE: "FEMALE",
@@ -25,6 +31,9 @@ export default function AddCattleScreen({ navigation }) {
   const [step, setStep] = useState("TAG"); // TAG | CREATE
   const [saving, setSaving] = useState(false);
 
+  const [showDatePicker, setShowDatePicker] = useState(false);
+
+  const [imageMeta, setImageMeta] = useState(null);
   const [tagId, setTagId] = useState("");
 
   const [form, setForm] = useState({
@@ -33,9 +42,38 @@ export default function AddCattleScreen({ navigation }) {
     in_milk: false,
     breed: "",
     dob: "",
-    photo: "",
   });
 
+  const loadImage = async () => {
+    const options = {
+      quality: 1,
+      mediaType: 'photo'
+    };
+
+    const response = await launchImageLibrary(options);
+
+    if (response.error) {
+      Alert.alert("Error while picking the image", response.error);
+    } else if (!response.didCancel) {
+      const meta = response.assets?.[0];
+      setImageMeta(meta);
+    }
+  };
+
+  const uploadImage = async () => {
+    if (!imageMeta) Alert.alert("Image not selected for upload");
+
+    try {
+      const result = await uploadApi.uploadCattlePhoto(imageMeta);
+      
+      return result.photo_url;
+    } catch (error) {
+      return Alert.alert("Error uploading the picture", error.error || "UNKNOWN_ERROR");
+    }
+
+
+  };
+ 
   const breeds =
     form.type === "COW" ? COW_BREEDS : BUFFALO_BREEDS;
 
@@ -66,10 +104,42 @@ export default function AddCattleScreen({ navigation }) {
     }
   };
 
+  const formatDate = (date) => {
+    const yyyy = date.getFullYear();
+    const mm = String(date.getMonth() + 1).padStart(2, "0");
+    const dd = String(date.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  };
+
+
+  const onDateChange = (_, selectedDate) => {
+    setShowDatePicker(false);
+
+    if (!selectedDate) return;
+
+    setForm({
+      ...form,
+      dob: formatDate(selectedDate),
+    });
+  };
+
+
   /* ---------------- STEP 2: CREATE & OWN ---------------- */
 
   const createCattle = async () => {
-    const { type, sex, breed, dob, photo, in_milk } = form;
+    try {
+      const photo = await uploadImage();
+
+      if (!photo) throw Error("IMAGE_NOT_UPLOADED");
+    } catch (error) {
+      Alert.alert("Error creating cattle record", (typeof error === "string" && error) || 
+      (typeof error.message === "string" && error.message) || 
+      (typeof error.error === "string" && error.error) || 
+        "UNKOWN_ERROR");
+    }
+    
+
+    const { type, sex, breed, dob, in_milk } = form;
 
     if (!photo || !dob || !sex || !breed || !type) {
       return Alert.alert(
@@ -92,7 +162,7 @@ export default function AddCattleScreen({ navigation }) {
       Alert.alert("Success", "Cattle created & added to your herd");
       navigation.goBack();
     } catch (err) {
-      Alert.alert("Error", err.error || "Failed to create cattle");
+      Alert.alert("Error", err || err.error || "Failed to create cattle");
     } finally {
       setSaving(false);
     }
@@ -146,13 +216,14 @@ export default function AddCattleScreen({ navigation }) {
 
           {/* PHOTO */}
           <Text style={styles.label}>Photo URL *</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="https://..."
-            placeholderTextColor="#94A3B8"
-            value={form.photo}
-            onChangeText={(v) => setForm({ ...form, photo: v })}
-          />
+          
+          <TouchableOpacity 
+          style={styles.imageWrapper}
+          onPress={() => loadImage()}
+          >
+            {imageMeta && imageMeta.uri ? (<Image source={{uri: imageMeta.uri}} style={styles.image}/>): 
+            (<Image source={require("../../../assets/photo_not_loaded_placeholder.png")} style={styles.image}/>)}
+          </TouchableOpacity>
 
           {/* TYPE */}
           <Text style={styles.label}>Type *</Text>
@@ -215,13 +286,19 @@ export default function AddCattleScreen({ navigation }) {
 
           {/* DOB */}
           <Text style={styles.label}>Date of Birth *</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="YYYY-MM-DD"
-            placeholderTextColor="#94A3B8"
-            value={form.dob}
-            onChangeText={(v) => setForm({ ...form, dob: v })}
-          />
+          <TouchableOpacity
+            style={styles.dateInput}
+            onPress={() => setShowDatePicker(true)}
+          >
+            <Text
+              style={[
+                styles.dateText,
+                !form.dob && { color: "#94A3B8" },
+              ]}
+            >
+              {form.dob || "Select date"}
+            </Text>
+          </TouchableOpacity>
 
           {/* BREED */}
           <Text style={styles.label}>Breed *</Text>
@@ -252,6 +329,17 @@ export default function AddCattleScreen({ navigation }) {
           </TouchableOpacity>
         </>
       )}
+
+      {showDatePicker && (
+        <DateTimePicker
+          value={form.dob ? new Date(form.dob) : new Date()}
+          mode="date"
+          display="default"
+          maximumDate={new Date()}
+          onChange={onDateChange}
+        />
+      )}
+
     </ScrollView>
   );
 }
@@ -333,4 +421,31 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
   },
+
+  imageWrapper: {
+    width: "100%",
+    aspectRatio: 4 / 3,   // 👈 controls height safely
+    borderRadius: 12,
+    overflow: "hidden",
+    backgroundColor: "#E2E8F0",
+    marginTop: 10,
+  },
+
+  image: {
+    width: "100%",
+    height: "100%",
+  },
+
+  dateInput: {
+    borderBottomWidth: 1,
+    borderColor: "#E2E8F0",
+    paddingVertical: 12,
+  },
+
+  dateText: {
+    fontSize: 16,
+    color: "#1A1C1E",
+  },
+
+
 });

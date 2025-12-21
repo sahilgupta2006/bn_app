@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import RoleSelectScreen from "../screens/auth/RoleSelectScreen";
 import LoginScreen from "../screens/auth/LoginScreen";
 import SignupScreen from "../screens/auth/SignupScreen";
+import EnterPhoneScreen from "../screens/auth/EnterPhoneScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -14,6 +15,7 @@ export default function AuthStack() {
           title: `Login as ${route.params?.role === 'owner' ? 'Cattle Owner' : 'Doctor'}` 
         })}/>
       <Stack.Screen name="Signup" component={SignupScreen} options={{ title: "Sign Up" }}/>
+      <Stack.Screen name="EnterPhone" component={EnterPhoneScreen}></Stack.Screen>
     </Stack.Navigator>
   );
 }
