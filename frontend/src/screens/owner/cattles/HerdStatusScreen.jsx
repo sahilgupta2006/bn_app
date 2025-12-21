@@ -6,11 +6,66 @@ import {
   FlatList,
   TouchableOpacity,
   Alert,
+  Image,
   ActivityIndicator,
   RefreshControl,
 } from "react-native";
 import { cattleApi } from "../../../api/cattles";
 import { useFocusEffect } from "@react-navigation/native";
+
+const CattleCard = ({ item, navigation, onDisown }) => {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  const imageSource =
+    !imageFailed && item.photo
+      ? { uri: item.photo }
+      : require("../../../assets/photo_not_loaded_placeholder.png");
+
+  return (
+    <TouchableOpacity
+      style={styles.card}
+      onPress={() =>
+        navigation.navigate("CattleDetail", {
+          tag_id: item.tag_id,
+        })
+      }
+    >
+      {/* LEFT: IMAGE */}
+      <Image
+        source={imageSource}
+        style={styles.cattleImage}
+        onError={() => setImageFailed(true)}
+      />
+
+      {/* MIDDLE: INFO */}
+      <View style={{ flex: 1, marginLeft: 12 }}>
+        <Text style={styles.tag}>TAG: {item.tag_id}</Text>
+        <Text style={styles.meta}>
+          {item.breed} · {item.sex}
+        </Text>
+      </View>
+
+      {/* RIGHT: ACTIONS */}
+      <View style={{ alignItems: "flex-end" }}>
+        <TouchableOpacity
+          onPress={() =>
+            navigation.navigate("EditCattle", {
+              tag_id: item.tag_id,
+              cattle: item,
+            })
+          }
+        >
+          <Text style={styles.edit}>Edit</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity onPress={() => onDisown(item.tag_id)}>
+          <Text style={styles.remove}>Disown</Text>
+        </TouchableOpacity>
+      </View>
+    </TouchableOpacity>
+  );
+};
+
 
 export default function HerdStatusScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
@@ -90,40 +145,11 @@ export default function HerdStatusScreen({ navigation }) {
       }
       renderItem={({ item }) => (
         // inside renderItem
-
-        <TouchableOpacity
-            style={styles.card}
-            onPress={() =>
-            navigation.navigate("CattleDetail", {
-                tag_id: item.tag_id,
-            })
-            }
-        >
-        <View>
-            <Text style={styles.tag}>{item.tag_id}</Text>
-            <Text style={styles.meta}>
-            {item.breed} · {item.sex}
-            </Text>
-        </View>
-
-        <View style={{ flexDirection: "row", gap: 12 }}>
-            <TouchableOpacity
-            onPress={() =>
-                navigation.navigate("EditCattle", {
-                tag_id: item.tag_id,
-                cattle: item,
-                })
-            }
-            >
-            <Text style={styles.edit}>Edit</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity onPress={() => disownCattle(item.tag_id)}>
-            <Text style={styles.remove}>Disown</Text>
-            </TouchableOpacity>
-        </View>
-        </TouchableOpacity>
-
+        <CattleCard
+        item={item}
+        navigation={navigation}
+        onDisown={disownCattle}
+      />
       )}
       ListEmptyComponent={
         <Text style={styles.empty}>No cattle registered yet</Text>
@@ -158,4 +184,12 @@ const styles = StyleSheet.create({
   remove: { color: "#FF5252", fontWeight: "700" },
 
   empty: { textAlign: "center", marginTop: 40, color: "#6C727A" },
+
+  cattleImage: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    backgroundColor: "#E2E8F0",
+  },
+
 });

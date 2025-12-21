@@ -6,17 +6,67 @@ import {
   TouchableOpacity,
   Text,
   Alert,
+  ActivityIndicator,
+  Linking,
 } from "react-native";
+
+// 1. Updated Import
+import { pick, isCancel, types } from "@react-native-documents/picker"; 
 import { doctorQualificationsApi } from "../../../api/doctorQualificationsApi";
+import { uploadApi } from "../../../api/uploadApi";
 
 export default function AddDoctorQualificationScreen({ navigation }) {
   const [form, setForm] = useState({
     degree_qualification: "",
     institution: "",
-    proof_document: "",
+    proof_document: "", 
   });
 
+  const [uploading, setUploading] = useState(false);
+
+  /* ---------------- PICK & UPLOAD PDF ---------------- */
+
+  const pickAndUploadPdf = async () => {
+    try {
+      // 2. Use 'pick' instead of 'pickSingle'
+      // It returns an array, so we destructure the first element [doc]
+      const [doc] = await pick({
+        type: [types.pdf],
+      });
+
+      setUploading(true);
+
+      // 3. Upload exactly as before (the 'doc' object structure is compatible)
+      const res = await uploadApi.uploadQualificationDoc(doc);
+
+      setForm((prev) => ({
+        ...prev,
+        proof_document: res.doc_url,
+      }));
+    } catch (err) {
+      // 4. Updated cancel check
+      if (isCancel(err)) return;
+
+      Alert.alert(
+        "Upload failed",
+        err?.message || "Unable to upload document"
+      );
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  /* ---------------- SUBMIT (No changes needed) ---------------- */
   const submit = async () => {
+    const { degree_qualification, institution, proof_document } = form;
+
+    if (!degree_qualification || !institution || !proof_document) {
+      return Alert.alert(
+        "Missing Information",
+        "Please fill all fields and upload the document"
+      );
+    }
+
     try {
       await doctorQualificationsApi.create(form);
       navigation.goBack();
@@ -29,25 +79,41 @@ export default function AddDoctorQualificationScreen({ navigation }) {
     <View style={styles.container}>
       <TextInput
         placeholder="Degree"
+        placeholderTextColor={"gray"}
         style={styles.input}
-        onChangeText={(v) =>
-          setForm({ ...form, degree_qualification: v })
-        }
+        value={form.degree_qualification}
+        onChangeText={(v) => setForm({ ...form, degree_qualification: v })}
       />
 
       <TextInput
         placeholder="Institution"
+        placeholderTextColor={"gray"}
         style={styles.input}
+        value={form.institution}
         onChangeText={(v) => setForm({ ...form, institution: v })}
       />
 
-      <TextInput
-        placeholder="Proof Document URL"
-        style={styles.input}
-        onChangeText={(v) =>
-          setForm({ ...form, proof_document: v })
+      <Text style={styles.label}>Proof Document (PDF)</Text>
+
+      <TouchableOpacity
+        style={styles.docBox}
+        onPress={
+          form.proof_document
+            ? () => Linking.openURL(form.proof_document)
+            : pickAndUploadPdf
         }
-      />
+        disabled={uploading}
+      >
+        {uploading ? (
+          <ActivityIndicator />
+        ) : (
+          <Text style={styles.docText}>
+            {form.proof_document
+              ? "📄 View uploaded document"
+              : "📤 Upload PDF document"}
+          </Text>
+        )}
+      </TouchableOpacity>
 
       <TouchableOpacity style={styles.btn} onPress={submit}>
         <Text style={styles.btnText}>Save</Text>
@@ -56,14 +122,55 @@ export default function AddDoctorQualificationScreen({ navigation }) {
   );
 }
 
+/* ---------------- STYLES ---------------- */
+
 const styles = StyleSheet.create({
-  container: { padding: 20 },
-  input: { borderBottomWidth: 1, marginBottom: 20 },
+  container: {
+    padding: 20,
+    backgroundColor: "#F5F7FA",
+    flex: 1,
+  },
+
+  input: {
+    borderBottomWidth: 1,
+    borderColor: "#E2E8F0",
+    marginBottom: 20,
+    paddingVertical: 6,
+    fontSize: 16,
+  },
+
+  label: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#6C727A",
+    marginBottom: 6,
+  },
+
+  docBox: {
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    padding: 16,
+    borderRadius: 12,
+    backgroundColor: "#FFF",
+    marginBottom: 30,
+    alignItems: "center",
+  },
+
+  docText: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#1A1C1E",
+  },
+
   btn: {
     backgroundColor: "#1A1C1E",
     padding: 16,
     borderRadius: 14,
     alignItems: "center",
   },
-  btnText: { color: "#FFF", fontWeight: "700" },
+
+  btnText: {
+    color: "#FFF",
+    fontWeight: "700",
+  },
 });
