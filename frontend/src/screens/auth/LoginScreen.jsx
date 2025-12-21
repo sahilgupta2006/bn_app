@@ -38,7 +38,7 @@ export default function LoginScreen({ route, navigation }) {
       // 1. Verify OTP
       const result = await confirm.confirm(code);
 
-      // 2. Force token sync (CRITICAL)
+      // 2. Force token refresh
       await result.user.getIdToken(true);
 
       // 3. Try backend login
@@ -47,20 +47,41 @@ export default function LoginScreen({ route, navigation }) {
       if (data.roles?.includes(role)) {
         await login(role);
       } else {
-        navigation.navigate("Signup", { role });
+        Alert.alert(
+          "Account not found",
+          "No account exists for this phone number. Would you like to create a new account?",
+          [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: "Create Account",
+              onPress: () => navigation.navigate("Signup", { role }),
+            },
+          ]
+        );
       }
 
     } catch (err) {
       if (err.status === 404 && err.error === "USER_NOT_REGISTERED") {
-        navigation.navigate("Signup", { role });
+        Alert.alert(
+          "Account not found",
+          "No account exists for this phone number. Would you like to create a new account?",
+          [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: "Create Account",
+              onPress: () => navigation.navigate("Signup", { role }),
+            },
+          ]
+        );
         return;
       }
 
-      Alert.alert("Login Failed", err.error);
+      Alert.alert("Login Failed", err.error || "Something went wrong");
     } finally {
       setLoading(false);
     }
   }
+
 
 
   return (
@@ -83,6 +104,7 @@ export default function LoginScreen({ route, navigation }) {
           <Text style={styles.label}>{!confirm ? "Phone Number" : "OTP Code"}</Text>
           <TextInput 
             placeholder={!confirm ? "+91 98765 43210" : "123456"} 
+            value={!confirm? phoneNumber : code}
             placeholderTextColor="#A0A5AB"
             keyboardType="phone-pad"
             onChangeText={!confirm ? setPhoneNumber : setCode} 

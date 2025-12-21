@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -7,8 +7,11 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  Linking,
 } from "react-native";
 import { doctorQualificationsApi } from "../../../api/doctorQualificationsApi";
+
+import { useFocusEffect } from "@react-navigation/native";
 
 export default function DoctorQualificationsListScreen({ navigation }) {
   const [items, setItems] = useState([]);
@@ -25,13 +28,34 @@ export default function DoctorQualificationsListScreen({ navigation }) {
     }
   };
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  // Correct implementation
+  useFocusEffect(
+    useCallback(() => {
+      fetchData();
+      
+      // Optional: Return a cleanup function if needed
+      return () => {
+        // code to run when screen loses focus
+      };
+    }, []) // Add dependencies here if fetchLicenses depends on props/state
+  );
 
   const deleteItem = async (id) => {
-    await doctorQualificationsApi.delete(id);
-    fetchData();
+    Alert.alert(
+      "Delete Qualification",
+      "Are you sure?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            await doctorQualificationsApi.delete(id);
+            fetchData();
+          },
+        },
+      ]
+    );
   };
 
   if (loading) {
@@ -57,11 +81,28 @@ export default function DoctorQualificationsListScreen({ navigation }) {
       }
       renderItem={({ item }) => (
         <View style={styles.card}>
-          <View>
-            <Text style={styles.title}>{item.degree_qualification}</Text>
-            <Text>{item.institution}</Text>
+          {/* LEFT */}
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title}>
+              {item.degree_qualification}
+            </Text>
+            <Text style={styles.sub}>
+              {item.institution}
+            </Text>
+
+            {/* PDF PREVIEW */}
+            <TouchableOpacity
+              style={styles.pdfPreview}
+              onPress={() => Linking.openURL(item.proof_document)}
+            >
+              <Text style={styles.pdfIcon}>📄</Text>
+              <Text style={styles.pdfText}>
+                View uploaded document
+              </Text>
+            </TouchableOpacity>
           </View>
 
+          {/* RIGHT */}
           <TouchableOpacity onPress={() => deleteItem(item.id)}>
             <Text style={styles.delete}>Delete</Text>
           </TouchableOpacity>
@@ -71,8 +112,15 @@ export default function DoctorQualificationsListScreen({ navigation }) {
   );
 }
 
+/* ---------------- STYLES ---------------- */
+
 const styles = StyleSheet.create({
-  center: { flex: 1, justifyContent: "center", alignItems: "center" },
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
   addBtn: {
     backgroundColor: "#1A1C1E",
     padding: 16,
@@ -80,7 +128,12 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     alignItems: "center",
   },
-  addText: { color: "#FFF", fontWeight: "700" },
+
+  addText: {
+    color: "#FFF",
+    fontWeight: "700",
+  },
+
   card: {
     backgroundColor: "#FFF",
     padding: 16,
@@ -89,6 +142,38 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
   },
-  title: { fontWeight: "800" },
-  delete: { color: "#EF4444", fontWeight: "700" },
+
+  title: {
+    fontWeight: "800",
+    fontSize: 16,
+  },
+
+  sub: {
+    color: "#6C727A",
+    marginTop: 2,
+    marginBottom: 10,
+  },
+
+  pdfPreview: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: "#F1F5F9",
+  },
+
+  pdfIcon: {
+    fontSize: 20,
+    marginRight: 10,
+  },
+
+  pdfText: {
+    fontWeight: "600",
+    color: "#1A1C1E",
+  },
+
+  delete: {
+    color: "#EF4444",
+    fontWeight: "700",
+  },
 });

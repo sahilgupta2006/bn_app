@@ -7,13 +7,33 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  Image,
+  RefreshControl,
+  Modal
 } from "react-native";
 import { ownerApi } from "../../../api/owners";
+import { uploadApi } from "../../../api/uploadApi";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
-
 import { useAuth } from "../../../context/AuthContext";
 
-/* ---------------- PROFILE COMPLETION ---------------- */
+import { launchImageLibrary } from "react-native-image-picker";
+
+/* ---------------- HELPERS ---------------- */
+const formatDob = (dob) => {
+  if (!dob) return "—";
+  return dob.split("T")[0];
+};
+
+const getInitials = (name) => {
+  if (!name) return "";
+  return name
+    .trim()
+    .split(/\s+/)
+    .map((w) => w[0].toUpperCase())
+    .slice(0, 2)
+    .join("");
+};
+
 const calculateProfileCompletion = (owner) => {
   if (!owner) return 0;
 
@@ -38,15 +58,20 @@ const calculateProfileCompletion = (owner) => {
 
   return Math.round((filled / fields.length) * 100);
 };
-/* ---------------------------------------------------- */
+/* ----------------------------------------- */
 
 export default function OwnerProfileScreen() {
   const navigation = useNavigation();
-
   const { logout } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [owner, setOwner] = useState(null);
+  const [imageError, setImageError] = useState(false);
+
+  const [modalPhoto, setModalPhoto] = useState(null);
+  const [photoModalVisible, setPhotoModalVisible] = useState(false);
+
+  const [refreshing, setRefreshing] = useState(false);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -54,17 +79,64 @@ export default function OwnerProfileScreen() {
     }, [])
   );
 
+  const onRefresh = async () => {
+    fetchOwner();
+  };
+
   const fetchOwner = async () => {
     try {
       setLoading(true);
       const data = await ownerApi.getMe();
       setOwner(data);
+      setImageError(false);
     } catch (err) {
       Alert.alert("Error", err?.error || "Failed to load profile");
     } finally {
       setLoading(false);
     }
   };
+
+  const selectImageFromLibrary = async () => {
+      const options = {
+        mediaType: 'photo',
+        quality: 1
+      };
+  
+      const response = await launchImageLibrary(options);
+  
+      if (response.error) {
+        Alert.alert("Error while picking image", response.error);
+      } else if (!response.didCancel) {
+        const meta = response.assets?.[0];
+        setModalPhoto(meta);
+      }
+    };
+  
+    const updateProfilePhoto = async () => {
+      if (!modalPhoto.uri) {
+        return Alert.alert("Invalid Update Photo");
+      }
+  
+      try {
+        const uploadRes = await uploadApi.uploadProfilePhoto(modalPhoto);
+        Alert.alert("UPLOAD RESULT", uploadRes.photo_url);
+  
+  
+        const result = await ownerApi.updateMe({
+          profile_photo: uploadRes.photo_url
+        });
+  
+        Alert.alert("Profile photo updated successfully", "", ["OK", () => {setPhotoModalVisible(false)}]);
+      } catch (error) {
+        const msg =
+          error?.response?.data?.error ||   // backend error
+          error?.message ||                 // axios message
+          "Something went wrong";
+  
+        Alert.alert("Error updating the photo", msg);
+        // Alert.alert("Error updating the photo", error?.message || "Something went wrong");
+      }
+    }
 
   if (loading) {
     return (
@@ -83,14 +155,86 @@ export default function OwnerProfileScreen() {
   }
 
   const completionPercent = calculateProfileCompletion(owner);
+  const initials = getInitials(owner.full_name);
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={styles.container}
+    refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={["#2196F3"]}     // Android spinner color
+            tintColor="#2196F3"      // iOS spinner color
+          />}>
+      <Modal
+          visible={photoModalVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setPhotoModalVisible(false)}
+        >
+          <View style={styles.modalBackdrop}>
+            <View style={styles.modalCard}>
+  
+              <View style={styles.modalPhotoWrapper}>
+              {modalPhoto && modalPhoto.uri ? (
+                <Image
+                  source={{ uri: modalPhoto.uri }}
+                  style={styles.modalPhoto}
+                  resizeMode="cover"
+                />
+              ) : (
+                owner.profile_photo && !imageError ? 
+                (<Image
+                  source={{uri: owner.profile_photo }}
+                  style={styles.modalPhoto}
+                  resizeMode="cover"
+                ></Image>)
+                : (<View style={styles.modalPhotoFallback}>
+                  <Text style={styles.modalInitials}>{initials}</Text>
+                </View>)
+              )}
+            </View>
+  
+  
+              <TouchableOpacity
+                style={styles.modalPrimaryBtn}
+                onPress={modalPhoto ? updateProfilePhoto : selectImageFromLibrary}
+              >
+                <Text style={styles.modalPrimaryText}>
+                  {modalPhoto ? "Update With This Photo" : "Choose Photo"}
+                </Text>
+              </TouchableOpacity>
+  
+  
+              <TouchableOpacity
+                style={styles.modalSecondaryBtn}
+                onPress={() => {
+                  setModalPhoto(null);
+                  setPhotoModalVisible(false);
+                }}
+              >
+                <Text style={styles.modalSecondaryText}>Cancel</Text>
+              </TouchableOpacity>
+  
+            </View>
+          </View>
+        </Modal>
+
       {/* ---------------- HEADER ---------------- */}
       <View style={styles.header}>
-        <View style={styles.avatarPlaceholder}>
-          <Text style={styles.avatarEmoji}>👨‍🌾</Text>
-        </View>
+        <TouchableOpacity onPress={() => setPhotoModalVisible(true)}>
+          <View style={styles.avatarWrapper}>
+            {owner.profile_photo && !imageError ? (
+              <Image
+                source={{ uri: owner.profile_photo }}
+                style={styles.avatarImage}
+                onError={() => setImageError(true)}
+              />
+            ) : (
+              <Text style={styles.avatarInitials}>{initials}</Text>
+            )}
+          </View>
+        </TouchableOpacity>
 
         <Text style={styles.userName}>{owner.full_name}</Text>
 
@@ -101,12 +245,8 @@ export default function OwnerProfileScreen() {
         {/* -------- Profile Completion -------- */}
         <View style={styles.completionWrapper}>
           <View style={styles.completionHeader}>
-            <Text style={styles.completionText}>
-              Profile Completion
-            </Text>
-            <Text style={styles.completionPercent}>
-              {completionPercent}%
-            </Text>
+            <Text style={styles.completionText}>Profile Completion</Text>
+            <Text style={styles.completionPercent}>{completionPercent}%</Text>
           </View>
 
           <View style={styles.progressBarBg}>
@@ -119,7 +259,6 @@ export default function OwnerProfileScreen() {
           </View>
         </View>
 
-        {/* -------- Edit Button -------- */}
         <TouchableOpacity
           style={styles.editButton}
           onPress={() => navigation.navigate("EditOwnerProfile")}
@@ -131,7 +270,7 @@ export default function OwnerProfileScreen() {
       {/* ---------------- BASIC INFO ---------------- */}
       <View style={styles.infoSection}>
         <InfoRow label="Village" value={owner.village} />
-        <InfoRow label="Date of Birth" value={owner.dob} />
+        <InfoRow label="Date of Birth" value={formatDob(owner.dob)} />
         <InfoRow label="Sex" value={owner.sex} />
         <InfoRow label="Language" value={owner.language_pref} />
         <InfoRow label="Email" value={owner.email} />
@@ -176,7 +315,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFF",
   },
 
-  avatarPlaceholder: {
+  avatarWrapper: {
     width: 100,
     height: 100,
     borderRadius: 50,
@@ -184,9 +323,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 15,
+    overflow: "hidden",
   },
 
-  avatarEmoji: { fontSize: 50 },
+  avatarImage: {
+    width: "100%",
+    height: "100%",
+  },
+
+  avatarInitials: {
+    fontSize: 32,
+    fontWeight: "800",
+    color: "#1A1C1E",
+  },
 
   userName: {
     fontSize: 22,
@@ -223,22 +372,6 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: "#2196F3",
   },
-
-  logoutButton: {
-    margin: 20,
-    marginTop: 40,
-    backgroundColor: "#FFEBEB",
-    paddingVertical: 18,
-    borderRadius: 16,
-    alignItems: "center",
-  },
-
-  logoutText: {
-    color: "#FF5252",
-    fontSize: 16,
-    fontWeight: "700",
-  },
-
 
   progressBarBg: {
     height: 8,
@@ -287,4 +420,65 @@ const styles = StyleSheet.create({
     color: "#1A1C1E",
     marginTop: 2,
   },
+
+  logoutButton: {
+    margin: 20,
+    marginTop: 40,
+    backgroundColor: "#FFEBEB",
+    paddingVertical: 18,
+    borderRadius: 16,
+    alignItems: "center",
+  },
+
+  logoutText: {
+    color: "#FF5252",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+
+  modalBackdrop: {
+    flex: 1, backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "center", alignItems: "center",
+  },
+
+  modalCard: {
+    width: "85%", backgroundColor: "#FFF",
+    borderRadius: 24, padding: 28, alignItems: "center",
+  },
+
+  modalPhotoWrapper: {
+    width: "100%",
+    height: 260,
+    borderRadius: 18,
+    backgroundColor: "#E2E8F0",
+    overflow: "hidden",
+    marginBottom: 24,
+  },
+
+  modalPhoto: {
+    width: "100%",
+    height: "100%",
+  },
+
+  modalPhotoFallback: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  modalInitials: {
+    fontSize: 48,
+    fontWeight: "800",
+    color: "#1A1C1E",
+  },
+
+
+  modalPrimaryBtn: {
+    width: "100%", backgroundColor: "#2196F3",
+    paddingVertical: 16, borderRadius: 16,
+    alignItems: "center", marginBottom: 12,
+  },
+
+  modalPrimaryText: { color: "#FFF", fontWeight: "700" },
+  modalSecondaryText: { color: "#6C727A", fontWeight: "600" },
 });

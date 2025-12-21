@@ -43,7 +43,7 @@ export default function RoleSelectScreen({ navigation }) {
 
       {/* 3. Footer Section */}
       <TouchableOpacity 
-        onPress={() => navigation.navigate("Signup")}
+        onPress={() => navigation.navigate("EnterPhone")}
         style={styles.signupLink}
       >
         <Text style={styles.footerText}>

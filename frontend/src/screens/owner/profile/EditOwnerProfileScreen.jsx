@@ -1,85 +1,88 @@
+// screens/doctor/EditDoctorProfileScreen.jsx
+
 import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
-  TextInput,
   StyleSheet,
+  ScrollView,
+  TextInput,
   TouchableOpacity,
   ActivityIndicator,
   Alert,
-  ScrollView,
 } from "react-native";
-import { ownerApi } from "../../../api/owners";
 import { useNavigation } from "@react-navigation/native";
+import { ownerApi } from "../../../api/owners";
 
-export default function EditOwnerProfileScreen() {
+import DateTimePicker from "@react-native-community/datetimepicker";
+
+export default function EditDoctorProfileScreen() {
   const navigation = useNavigation();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState(null);
 
-  const [form, setForm] = useState({
-    full_name: "",
-    email: "",
-    village: "",
-    gstin: "",
-    facebook_id: "",
-    instagram_id: "",
-    language_pref: "en",
-  });
+  const [showDatePicker, setShowDatePicker] = useState(false);
 
-  useEffect(() => {
-    loadProfile();
-  }, []);
-
-  const loadProfile = async () => {
+  /* -------- FETCH CURRENT DOCTOR FROM DB -------- */
+  const fetchOwner = async () => {
     try {
-      const data = await ownerApi.getMe();
+      const owner = await ownerApi.getMe();
 
       setForm({
-        full_name: data.full_name || "",
-        email: data.email || "",
-        village: data.village || "",
-        gstin: data.gstin || "",
-        facebook_id: data.facebook_id || "",
-        instagram_id: data.instagram_id || "",
-        language_pref: data.language_pref || "en",
+        full_name: owner.full_name || "",
+        email: owner.email || "",
+        dob: owner.dob ? owner.dob.slice(0, 10) : "",
+        sex: owner.sex,
+        language_pref: owner.language_pref || "en",
+        aadhar: owner.aadhar || "",
+        facebook_id: owner.facebook_id || "",
+        instagram_id: owner.instagram_id || "",
+        village: owner.village || ""
       });
     } catch (err) {
-      Alert.alert("Error", err.error || "Failed to load profile");
+      Alert.alert("Error", err?.error || "Failed to load doctor profile");
     } finally {
       setLoading(false);
     }
   };
 
-  // converts "" → null so backend can clear fields
-  const normalizePayload = (obj) => {
-    const out = {};
-    Object.keys(obj).forEach((k) => {
-      out[k] = obj[k].trim() === "" ? null : obj[k];
+  const onDateChange = (_, selectedDate) => {
+    setShowDatePicker(false);
+
+    if (!selectedDate) return;
+
+    const yyyy = selectedDate.getFullYear();
+    const mm = String(selectedDate.getMonth()+1).padStart(2, "0");
+    const dd = String(selectedDate.getDate()).padStart(2, "0");
+
+    setForm({
+      ...form,
+      dob: `${yyyy}-${mm}-${dd}`
     });
-    return out;
   };
 
-  const handleSave = async () => {
-    if (!form.full_name.trim()) {
-      return Alert.alert("Error", "Full name is required");
-    }
+  useEffect(() => {
+    fetchOwner();
+  }, []);
 
+  /* -------- SAVE -------- */
+  const saveChanges = async () => {
     setSaving(true);
     try {
-      await ownerApi.updateMe(normalizePayload(form));
-
+      await ownerApi.updateMe(form);
       Alert.alert("Success", "Profile updated successfully");
       navigation.goBack();
     } catch (err) {
-      Alert.alert("Update failed", err.error || "Failed to update profile");
+      Alert.alert("Error", err?.error || "Failed to update profile");
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) {
+  /* -------- STATES -------- */
+  if (loading || !form) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" />
@@ -87,9 +90,10 @@ export default function EditOwnerProfileScreen() {
     );
   }
 
+  /* -------- UI -------- */
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <Text style={styles.sectionTitle}>Basic Information</Text>
+    <ScrollView style={styles.container}>
+      <Text style={styles.title}>Edit Owner Profile</Text>
 
       <Field
         label="Full Name"
@@ -100,24 +104,93 @@ export default function EditOwnerProfileScreen() {
       <Field
         label="Email"
         value={form.email}
-        keyboardType="email-address"
         onChange={(v) => setForm({ ...form, email: v })}
+      />
+
+      <Text style={styles.label}>Date of Birth</Text>
+
+      <TouchableOpacity
+        style={styles.dateInput}
+        onPress={() => setShowDatePicker(true)}
+      >
+        <Text
+          style={[
+            styles.dateText,
+            !form.dob && { color: "#94A3B8" },
+          ]}
+        >
+          {form.dob || "Select date"}
+        </Text>
+      </TouchableOpacity>
+
+      {showDatePicker && (
+        <DateTimePicker
+          value={form.dob ? new Date(form.dob) : new Date()}
+          mode="date"
+          display={Platform.OS === "ios" ? "spinner" : "default"}
+          onChange={onDateChange}
+          maximumDate={new Date()}
+        />
+      )}
+
+
+
+      <Text style={styles.label}>Sex</Text>
+
+      <View style={styles.toggleRow}>
+        <TouchableOpacity
+          style={[
+            styles.toggleBtn,
+            form.sex === "M" && styles.toggleActive,
+          ]}
+          onPress={() => setForm({ ...form, sex: "M" })}
+        >
+          <Text
+            style={[
+              styles.toggleText,
+              form.sex === "M" && styles.toggleTextActive,
+            ]}
+          >
+            Male
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.toggleBtn,
+            form.sex === "F" && styles.toggleActive,
+          ]}
+          onPress={() => setForm({ ...form, sex: "F" })}
+        >
+          <Text
+            style={[
+              styles.toggleText,
+              form.sex === "F" && styles.toggleTextActive,
+            ]}
+          >
+            Female
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+
+      <Field
+        label="Language Preference"
+        value={form.language_pref}
+        onChange={(v) => setForm({ ...form, language_pref: v })}
+      />
+
+      <Field
+        label="Aadhar"
+        value={form.aadhar}
+        onChange={(v) => setForm({ ...form, aadhar: v })}
       />
 
       <Field
         label="Village"
         value={form.village}
-        onChange={(v) => setForm({ ...form, village: v })}
+        onChange={(v) => setForm({ ...form, aadhar: v })}
       />
-
-      <Field
-        label="GSTIN (optional)"
-        value={form.gstin}
-        autoCapitalize="characters"
-        onChange={(v) => setForm({ ...form, gstin: v })}
-      />
-
-      <Text style={styles.sectionTitle}>Social</Text>
 
       <Field
         label="Facebook ID"
@@ -132,8 +205,8 @@ export default function EditOwnerProfileScreen() {
       />
 
       <TouchableOpacity
-        style={styles.saveButton}
-        onPress={handleSave}
+        style={styles.saveBtn}
+        onPress={saveChanges}
         disabled={saving}
       >
         {saving ? (
@@ -146,63 +219,38 @@ export default function EditOwnerProfileScreen() {
   );
 }
 
-/* ---------- Reusable Field ---------- */
+/* -------- SMALL COMPONENT -------- */
+const Field = ({ label, value, onChange }) => (
+  <>
+    <Text style={styles.label}>{label}</Text>
+    <TextInput
+      style={styles.input}
+      value={value}
+      onChangeText={onChange}
+      placeholder={label}
+      placeholderTextColor="#94A3B8"
+    />
+  </>
+);
 
-function Field({
-  label,
-  value,
-  onChange,
-  keyboardType = "default",
-  autoCapitalize = "sentences",
-}) {
-  return (
-    <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput
-        style={styles.input}
-        value={value}
-        onChangeText={onChange}
-        keyboardType={keyboardType}
-        autoCapitalize={autoCapitalize}
-        placeholderTextColor="#94A3B8"
-      />
-    </View>
-  );
-}
-
-/* ---------- Styles ---------- */
-
+/* -------- STYLES -------- */
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F5F7FA",
-    padding: 20,
-  },
+  container: { flex: 1, backgroundColor: "#F5F7FA", padding: 20 },
 
-  center: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
+  center: { flex: 1, justifyContent: "center", alignItems: "center" },
 
-  sectionTitle: {
-    fontSize: 14,
+  title: {
+    fontSize: 24,
     fontWeight: "800",
-    color: "#2196F3",
-    textTransform: "uppercase",
-    marginTop: 25,
-    marginBottom: 10,
-  },
-
-  field: {
     marginBottom: 20,
+    color: "#1A1C1E",
   },
 
   label: {
     fontSize: 12,
     fontWeight: "700",
     color: "#6C727A",
-    marginBottom: 6,
+    marginTop: 18,
   },
 
   input: {
@@ -213,13 +261,12 @@ const styles = StyleSheet.create({
     color: "#1A1C1E",
   },
 
-  saveButton: {
+  saveBtn: {
     backgroundColor: "#1A1C1E",
     padding: 18,
     borderRadius: 16,
     alignItems: "center",
     marginTop: 40,
-    marginBottom: 30,
   },
 
   saveText: {
@@ -227,4 +274,36 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
   },
+
+  toggleRow: {
+    flexDirection: "row",
+    marginTop: 10,
+    gap: 12,
+  },
+
+  toggleBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    paddingVertical: 12,
+    borderRadius: 14,
+    alignItems: "center",
+    backgroundColor: "#FFF",
+  },
+
+  toggleActive: {
+    backgroundColor: "#1A1C1E",
+    borderColor: "#1A1C1E",
+  },
+
+  toggleText: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#1A1C1E",
+  },
+
+  toggleTextActive: {
+    color: "#FFF",
+  },
+
 });

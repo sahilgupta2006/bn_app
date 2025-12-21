@@ -6,10 +6,14 @@ import {
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
+  Image,
   Alert,
   ScrollView,
 } from "react-native";
+
+import { launchImageLibrary } from "react-native-image-picker";
 import { cattleApi } from "../../../api/cattles";
+import { uploadApi } from "../../../api/uploadApi";
 import {
   COW_BREEDS,
   BUFFALO_BREEDS,
@@ -25,36 +29,87 @@ export default function EditCattleScreen({ route, navigation }) {
 
   const [saving, setSaving] = useState(false);
 
+  // 🔑 existing photo from backend
+  const [photoUrl, setPhotoUrl] = useState(cattle.photo || "");
+
+  // 🔑 new image picked by user (optional)
+  const [imageMeta, setImageMeta] = useState(null);
+
   const [form, setForm] = useState({
-    photo: cattle.photo || "",
-    dob: cattle.dob || "",
     sex: cattle.sex,
     breed: cattle.breed,
     in_milk: cattle.in_milk,
+    dob: cattle.dob || "",
   });
 
   const breeds =
     cattle.type === "BUFFALO" ? BUFFALO_BREEDS : COW_BREEDS;
 
+  /* ---------------- PICK IMAGE (NO UPLOAD) ---------------- */
+
+  const loadImage = async () => {
+    const res = await launchImageLibrary({
+      mediaType: "photo",
+      quality: 1,
+    });
+
+    if (res.didCancel) return;
+
+    if (res.errorCode) {
+      Alert.alert("Error", res.errorMessage);
+      return;
+    }
+
+    setImageMeta(res.assets[0]); // local preview only
+  };
+
+  /* ---------------- UPLOAD ONLY IF CHANGED ---------------- */
+
+  const uploadImageIfNeeded = async () => {
+    if (!imageMeta) {
+      // photo not changed
+      return photoUrl;
+    }
+
+    const result = await uploadApi.uploadCattlePhoto(imageMeta);
+    return result.photo_url;
+  };
+
+  /* ---------------- SAVE ---------------- */
+
   const saveChanges = async () => {
     setSaving(true);
+
     try {
-      await cattleApi.updateCattle(tag_id, form);
+      const finalPhotoUrl = await uploadImageIfNeeded();
+
+      await cattleApi.updateCattle(tag_id, {
+        ...form,
+        photo: finalPhotoUrl,
+      });
+
       Alert.alert("Success", "Cattle updated");
       navigation.goBack();
     } catch (err) {
-      Alert.alert("Error", err.error || "Failed to update cattle");
+      Alert.alert(
+        "Error",
+        err?.error || err?.message || "Failed to update cattle"
+      );
     } finally {
       setSaving(false);
     }
   };
 
+  /* ---------------- UI COMPONENTS ---------------- */
+
   const Radio = ({ label, selected, onPress }) => (
     <TouchableOpacity style={styles.radio} onPress={onPress}>
       <View style={[styles.radioDot, selected && styles.radioDotActive]} />
-      <Text style={styles.radioLabel}>{label}</Text>
+      <Text>{label}</Text>
     </TouchableOpacity>
   );
+
+  /* ---------------- RENDER ---------------- */
 
   return (
     <ScrollView style={styles.container}>
@@ -62,14 +117,22 @@ export default function EditCattleScreen({ route, navigation }) {
       <Text style={styles.sub}>Tag ID: {tag_id}</Text>
 
       {/* PHOTO */}
-      <Text style={styles.label}>Photo URL</Text>
-      <TextInput
-        style={styles.input}
-        value={form.photo}
-        onChangeText={(v) => setForm({ ...form, photo: v })}
-        placeholder="https://..."
-        placeholderTextColor="#94A3B8"
-      />
+      <Text style={styles.label}>Photo</Text>
+
+      <TouchableOpacity style={styles.imageWrapper} onPress={loadImage}>
+        <Image
+          source={
+            imageMeta?.uri
+              ? { uri: imageMeta.uri }
+              : photoUrl
+              ? { uri: photoUrl }
+              : require("../../../assets/photo_not_loaded_placeholder.png")
+          }
+          style={styles.image}
+        />
+      </TouchableOpacity>
+
+      <Text style={styles.hint}>Tap image to update photo (optional)</Text>
 
       {/* SEX */}
       <Text style={styles.label}>Sex</Text>
@@ -160,6 +223,12 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
 
+  hint: {
+    fontSize: 12,
+    color: "#94A3B8",
+    marginTop: 6,
+  },
+
   input: {
     borderBottomWidth: 1,
     borderColor: "#E2E8F0",
@@ -177,15 +246,17 @@ const styles = StyleSheet.create({
   radio: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 8,
   },
+
   radioDot: {
     width: 16,
     height: 16,
     borderRadius: 8,
     borderWidth: 2,
     borderColor: "#1A1C1E",
-    marginRight: 8,
   },
+
   radioDotActive: {
     backgroundColor: "#1A1C1E",
   },
@@ -195,6 +266,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderColor: "#E2E8F0",
   },
+
   breedActive: {
     backgroundColor: "#E2E8F0",
   },
@@ -206,9 +278,24 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 40,
   },
+
   submitText: {
     color: "#FFF",
     fontSize: 16,
     fontWeight: "700",
+  },
+
+  imageWrapper: {
+    width: "100%",
+    aspectRatio: 4 / 3,
+    borderRadius: 12,
+    overflow: "hidden",
+    backgroundColor: "#E2E8F0",
+    marginTop: 10,
+  },
+
+  image: {
+    width: "100%",
+    height: "100%",
   },
 });
