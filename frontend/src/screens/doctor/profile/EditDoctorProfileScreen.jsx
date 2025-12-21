@@ -14,6 +14,8 @@ import {
 import { useNavigation } from "@react-navigation/native";
 import { doctorApi } from "../../../api/doctors";
 
+import DateTimePicker from "@react-native-community/datetimepicker";
+
 export default function EditDoctorProfileScreen() {
   const navigation = useNavigation();
 
@@ -21,17 +23,18 @@ export default function EditDoctorProfileScreen() {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(null);
 
+  const [showDatePicker, setShowDatePicker] = useState(false);
+
   /* -------- FETCH CURRENT DOCTOR FROM DB -------- */
   const fetchDoctor = async () => {
     try {
       const doctor = await doctorApi.getMe();
 
       setForm({
-        profile_photo: doctor.profile_photo || "",
         full_name: doctor.full_name || "",
         email: doctor.email || "",
         dob: doctor.dob ? doctor.dob.slice(0, 10) : "",
-        sex: doctor.sex || "",
+        sex: doctor.sex,
         language_pref: doctor.language_pref || "en",
         aadhar: doctor.aadhar || "",
         facebook_id: doctor.facebook_id || "",
@@ -42,6 +45,21 @@ export default function EditDoctorProfileScreen() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const onDateChange = (_, selectedDate) => {
+    setShowDatePicker(false);
+
+    if (!selectedDate) return;
+
+    const yyyy = selectedDate.getFullYear();
+    const mm = String(selectedDate.getMonth()+1).padStart(2, "0");
+    const dd = String(selectedDate.getDate()).padStart(2, "0");
+
+    setForm({
+      ...form,
+      dob: `${yyyy}-${mm}-${dd}`
+    });
   };
 
   useEffect(() => {
@@ -77,12 +95,6 @@ export default function EditDoctorProfileScreen() {
       <Text style={styles.title}>Edit Doctor Profile</Text>
 
       <Field
-        label="Profile Photo URL"
-        value={form.profile_photo}
-        onChange={(v) => setForm({ ...form, profile_photo: v })}
-      />
-
-      <Field
         label="Full Name"
         value={form.full_name}
         onChange={(v) => setForm({ ...form, full_name: v })}
@@ -94,17 +106,72 @@ export default function EditDoctorProfileScreen() {
         onChange={(v) => setForm({ ...form, email: v })}
       />
 
-      <Field
-        label="Date of Birth (YYYY-MM-DD)"
-        value={form.dob}
-        onChange={(v) => setForm({ ...form, dob: v })}
-      />
+      <Text style={styles.label}>Date of Birth</Text>
 
-      <Field
-        label="Sex"
-        value={form.sex}
-        onChange={(v) => setForm({ ...form, sex: v })}
-      />
+      <TouchableOpacity
+        style={styles.dateInput}
+        onPress={() => setShowDatePicker(true)}
+      >
+        <Text
+          style={[
+            styles.dateText,
+            !form.dob && { color: "#94A3B8" },
+          ]}
+        >
+          {form.dob || "Select date"}
+        </Text>
+      </TouchableOpacity>
+
+      {showDatePicker && (
+        <DateTimePicker
+          value={form.dob ? new Date(form.dob) : new Date()}
+          mode="date"
+          display={Platform.OS === "ios" ? "spinner" : "default"}
+          onChange={onDateChange}
+          maximumDate={new Date()}
+        />
+      )}
+
+
+
+      <Text style={styles.label}>Sex</Text>
+
+      <View style={styles.toggleRow}>
+        <TouchableOpacity
+          style={[
+            styles.toggleBtn,
+            form.sex === "M" && styles.toggleActive,
+          ]}
+          onPress={() => setForm({ ...form, sex: "M" })}
+        >
+          <Text
+            style={[
+              styles.toggleText,
+              form.sex === "M" && styles.toggleTextActive,
+            ]}
+          >
+            Male
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.toggleBtn,
+            form.sex === "F" && styles.toggleActive,
+          ]}
+          onPress={() => setForm({ ...form, sex: "F" })}
+        >
+          <Text
+            style={[
+              styles.toggleText,
+              form.sex === "F" && styles.toggleTextActive,
+            ]}
+          >
+            Female
+          </Text>
+        </TouchableOpacity>
+      </View>
+
 
       <Field
         label="Language Preference"
@@ -200,4 +267,36 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
   },
+
+  toggleRow: {
+    flexDirection: "row",
+    marginTop: 10,
+    gap: 12,
+  },
+
+  toggleBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    paddingVertical: 12,
+    borderRadius: 14,
+    alignItems: "center",
+    backgroundColor: "#FFF",
+  },
+
+  toggleActive: {
+    backgroundColor: "#1A1C1E",
+    borderColor: "#1A1C1E",
+  },
+
+  toggleText: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#1A1C1E",
+  },
+
+  toggleTextActive: {
+    color: "#FFF",
+  },
+
 });

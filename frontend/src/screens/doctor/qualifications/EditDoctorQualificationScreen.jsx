@@ -6,28 +6,70 @@ import {
   StyleSheet,
   TouchableOpacity,
   Alert,
+  Linking,
+  ActivityIndicator,
 } from "react-native";
+
+// 1. Updated Imports
+import { pick, isCancel, types } from "@react-native-documents/picker";
+
 import { doctorQualificationsApi } from "../../../api/doctorQualificationsApi";
+import { uploadApi } from "../../../api/uploadApi";
 
 export default function EditDoctorQualificationScreen({ route, navigation }) {
   const { qualification } = route.params;
 
+  const [saving, setSaving] = useState(false);
+
+  // existing + editable fields
   const [form, setForm] = useState({
     degree_qualification: qualification.degree_qualification || "",
     institution: qualification.institution || "",
     proof_document: qualification.proof_document || "",
   });
 
-  const [saving, setSaving] = useState(false);
+  // new picked PDF (optional)
+  const [pickedDoc, setPickedDoc] = useState(null);
+
+  /* ---------------- PICK NEW PDF ---------------- */
+
+  const pickDocument = async () => {
+    try {
+      // 2. Use 'pick' and destructure the first element
+      const [res] = await pick({
+        type: [types.pdf],
+      });
+
+      setPickedDoc(res);
+    } catch (err) {
+      // 3. Updated cancel check
+      if (!isCancel(err)) {
+        Alert.alert("Error", "Failed to pick document");
+      }
+    }
+  };
+
+  /* ---------------- SAVE ---------------- */
 
   const saveChanges = async () => {
     try {
       setSaving(true);
 
-      await doctorQualificationsApi.update(
-        qualification.id,
-        form
-      );
+      let finalDocUrl = form.proof_document;
+
+      // ONLY upload if user picked a new file
+      if (pickedDoc) {
+        const uploadRes = await uploadApi.uploadQualificationDoc(
+          pickedDoc
+        );
+        finalDocUrl = uploadRes.doc_url;
+      }
+
+      await doctorQualificationsApi.update(qualification.id, {
+        degree_qualification: form.degree_qualification,
+        institution: form.institution,
+        proof_document: finalDocUrl,
+      });
 
       navigation.goBack();
     } catch (err) {
@@ -40,45 +82,66 @@ export default function EditDoctorQualificationScreen({ route, navigation }) {
     }
   };
 
+  /* ---------------- UI ---------------- */
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Edit Qualification</Text>
 
+      {/* DEGREE */}
       <TextInput
         style={styles.input}
         placeholder="Degree / Qualification"
+        placeholderTextColor="#94A3B8"
         value={form.degree_qualification}
         onChangeText={(v) =>
           setForm({ ...form, degree_qualification: v })
         }
       />
 
+      {/* INSTITUTION */}
       <TextInput
         style={styles.input}
         placeholder="Institution"
+        placeholderTextColor="#94A3B8"
         value={form.institution}
         onChangeText={(v) =>
           setForm({ ...form, institution: v })
         }
       />
 
-      <TextInput
-        style={styles.input}
-        placeholder="Proof Document URL"
-        value={form.proof_document}
-        onChangeText={(v) =>
-          setForm({ ...form, proof_document: v })
-        }
-      />
+      {/* CURRENT DOCUMENT */}
+      <Text style={styles.label}>Current Document</Text>
 
       <TouchableOpacity
-        style={styles.saveBtn}
+        style={styles.pdfPreview}
+        onPress={() => Linking.openURL(form.proof_document)}
+      >
+        <Text style={styles.pdfIcon}>📄</Text>
+        <Text style={styles.pdfText}>View uploaded document</Text>
+      </TouchableOpacity>
+
+      {/* PICK NEW DOCUMENT */}
+      <TouchableOpacity
+        style={styles.replaceBtn}
+        onPress={pickDocument}
+      >
+        <Text style={styles.replaceText}>
+          {pickedDoc ? `✅ ${pickedDoc.name}` : "Replace Document"}
+        </Text>
+      </TouchableOpacity>
+
+      {/* SAVE */}
+      <TouchableOpacity
+        style={[styles.saveBtn, saving && { opacity: 0.7 }]}
         onPress={saveChanges}
         disabled={saving}
       >
-        <Text style={styles.saveText}>
-          {saving ? "Saving..." : "Save Changes"}
-        </Text>
+        {saving ? (
+          <ActivityIndicator color="#FFF" />
+        ) : (
+          <Text style={styles.saveText}>Save Changes</Text>
+        )}
       </TouchableOpacity>
     </View>
   );
@@ -90,29 +153,62 @@ const styles = StyleSheet.create({
     backgroundColor: "#F5F7FA",
     padding: 20,
   },
-
   title: {
     fontSize: 22,
     fontWeight: "800",
     marginBottom: 20,
+    color: "#1A1C1E",
   },
-
+  label: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#6C727A",
+    marginTop: 10,
+    marginBottom: 6,
+  },
   input: {
     borderBottomWidth: 1,
     borderColor: "#E2E8F0",
     fontSize: 16,
     marginBottom: 20,
     paddingVertical: 6,
+    color: "#1A1C1E",
   },
-
+  pdfPreview: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFF",
+    padding: 14,
+    borderRadius: 14,
+    marginBottom: 14,
+  },
+  pdfIcon: {
+    fontSize: 20,
+    marginRight: 10,
+  },
+  pdfText: {
+    fontWeight: "600",
+    color: "#1A1C1E",
+  },
+  replaceBtn: {
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#1A1C1E",
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  replaceText: {
+    fontWeight: "700",
+    color: "#1A1C1E",
+  },
   saveBtn: {
     backgroundColor: "#1A1C1E",
     padding: 16,
     borderRadius: 14,
     alignItems: "center",
-    marginTop: 10,
+    marginTop: "auto", // Pushes the save button to the bottom
   },
-
   saveText: {
     color: "#FFF",
     fontWeight: "700",
