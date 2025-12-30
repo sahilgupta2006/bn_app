@@ -10,22 +10,31 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  PermissionsAndroid,
+  Platform,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { doctorApi } from "../../../api/doctors";
 
+import Geolocation from "react-native-geolocation-service";
+import Geocoder from "react-native-geocoding";
+
 import DateTimePicker from "@react-native-community/datetimepicker";
+import Icon from "react-native-vector-icons/MaterialIcons";
 
 export default function EditDoctorProfileScreen() {
+  Geocoder.init("AIzaSyBbmOijZ8hCRJvZN8AHHlp-UNCOoGKJS8s");
+
   const navigation = useNavigation();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState(null);
+  const [locationLoading, setLocationLoading] = useState(false);
 
+  const [form, setForm] = useState(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
 
-  /* -------- FETCH CURRENT DOCTOR FROM DB -------- */
+  /* -------- FETCH CURRENT DOCTOR -------- */
   const fetchDoctor = async () => {
     try {
       const doctor = await doctorApi.getMe();
@@ -39,6 +48,8 @@ export default function EditDoctorProfileScreen() {
         aadhar: doctor.aadhar || "",
         facebook_id: doctor.facebook_id || "",
         instagram_id: doctor.instagram_id || "",
+        address: doctor.address || "",
+        location: doctor.location || null,
       });
     } catch (err) {
       Alert.alert("Error", err?.error || "Failed to load doctor profile");
@@ -47,19 +58,92 @@ export default function EditDoctorProfileScreen() {
     }
   };
 
+  /* -------- LOCATION PERMISSION -------- */
+  const requestPermissions = async () => {
+    if (Platform.OS !== "android") return true;
+
+    const granted = await PermissionsAndroid.check(
+      PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+    );
+
+    if (!granted) {
+      const result = await PermissionsAndroid.request(
+        PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+      );
+      return result === PermissionsAndroid.RESULTS.GRANTED;
+    }
+
+    return true;
+  };
+
+  /* -------- AUTO FILL ADDRESS -------- */
+  const fillAddress = async (fill = true) => {
+    const allowed = await requestPermissions();
+
+    if (!allowed) {
+      return Alert.alert(
+        "Permission required",
+        "Location permission is needed to auto-fill address"
+      );
+    }
+
+    setLocationLoading(true);
+
+    Geolocation.getCurrentPosition(
+      async (position) => {
+        const coords = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        };
+
+        setForm((prev) => ({ ...prev, location: coords }));
+
+        if (fill) {
+          try {
+            const json = await Geocoder.from(coords.lat, coords.lng);
+            const address = json.results[0].formatted_address;
+
+            Alert.alert("Use this address?", address, [
+              {
+                text: "Use this address",
+                style: "default",
+                onPress: () =>
+                  setForm((prev) => ({ ...prev, address: address })),
+              },
+              {
+                text: "i will fill on my own",
+                style: "cancel",
+              },
+            ]);
+          } catch (err) {
+            Alert.alert("Error", "Failed to fetch address");
+          }
+        }
+
+        setLocationLoading(false);
+      },
+      (error) => {
+        setLocationLoading(false);
+        Alert.alert("Location error", error.message);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 10000,
+      }
+    );
+  };
+
+  /* -------- DOB -------- */
   const onDateChange = (_, selectedDate) => {
     setShowDatePicker(false);
-
     if (!selectedDate) return;
 
     const yyyy = selectedDate.getFullYear();
-    const mm = String(selectedDate.getMonth()+1).padStart(2, "0");
+    const mm = String(selectedDate.getMonth() + 1).padStart(2, "0");
     const dd = String(selectedDate.getDate()).padStart(2, "0");
 
-    setForm({
-      ...form,
-      dob: `${yyyy}-${mm}-${dd}`
-    });
+    setForm((prev) => ({ ...prev, dob: `${yyyy}-${mm}-${dd}` }));
   };
 
   useEffect(() => {
@@ -80,7 +164,6 @@ export default function EditDoctorProfileScreen() {
     }
   };
 
-  /* -------- STATES -------- */
   if (loading || !form) {
     return (
       <View style={styles.center}>
@@ -94,119 +177,80 @@ export default function EditDoctorProfileScreen() {
     <ScrollView style={styles.container}>
       <Text style={styles.title}>Edit Doctor Profile</Text>
 
-      <Field
-        label="Full Name"
-        value={form.full_name}
-        onChange={(v) => setForm({ ...form, full_name: v })}
-      />
+      <Field label="Full Name" value={form.full_name}
+        onChange={(v) => setForm((p) => ({ ...p, full_name: v }))} />
 
-      <Field
-        label="Email"
-        value={form.email}
-        onChange={(v) => setForm({ ...form, email: v })}
-      />
+      <Field label="Email" value={form.email}
+        onChange={(v) => setForm((p) => ({ ...p, email: v }))} />
 
       <Text style={styles.label}>Date of Birth</Text>
-
-      <TouchableOpacity
-        style={styles.dateInput}
-        onPress={() => setShowDatePicker(true)}
-      >
-        <Text
-          style={[
-            styles.dateText,
-            !form.dob && { color: "#94A3B8" },
-          ]}
-        >
+      <TouchableOpacity style={styles.dateInput} onPress={() => setShowDatePicker(true)}>
+        <Text style={[styles.dateText, !form.dob && { color: "#94A3B8" }]}>
           {form.dob || "Select date"}
         </Text>
       </TouchableOpacity>
 
       {showDatePicker && (
         <DateTimePicker
-          value={form.dob ? new Date(form.dob) : new Date()}
+          value={new Date(form.dob || Date.now())}
           mode="date"
-          display={Platform.OS === "ios" ? "spinner" : "default"}
-          onChange={onDateChange}
           maximumDate={new Date()}
+          onChange={onDateChange}
         />
       )}
 
-
-
       <Text style={styles.label}>Sex</Text>
-
       <View style={styles.toggleRow}>
-        <TouchableOpacity
-          style={[
-            styles.toggleBtn,
-            form.sex === "M" && styles.toggleActive,
-          ]}
-          onPress={() => setForm({ ...form, sex: "M" })}
-        >
-          <Text
-            style={[
-              styles.toggleText,
-              form.sex === "M" && styles.toggleTextActive,
-            ]}
+        {["M", "F"].map((s) => (
+          <TouchableOpacity
+            key={s}
+            style={[styles.toggleBtn, form.sex === s && styles.toggleActive]}
+            onPress={() => setForm((p) => ({ ...p, sex: s }))}
           >
-            Male
-          </Text>
-        </TouchableOpacity>
+            <Text style={[styles.toggleText, form.sex === s && styles.toggleTextActive]}>
+              {s === "M" ? "Male" : "Female"}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
 
-        <TouchableOpacity
-          style={[
-            styles.toggleBtn,
-            form.sex === "F" && styles.toggleActive,
-          ]}
-          onPress={() => setForm({ ...form, sex: "F" })}
-        >
-          <Text
-            style={[
-              styles.toggleText,
-              form.sex === "F" && styles.toggleTextActive,
-            ]}
-          >
-            Female
-          </Text>
+      <Field label="Language Preference" value={form.language_pref}
+        onChange={(v) => setForm((p) => ({ ...p, language_pref: v }))} />
+
+      <Field label="Aadhar" value={form.aadhar}
+        onChange={(v) => setForm((p) => ({ ...p, aadhar: v }))} />
+
+      {/* -------- address + LOCATION -------- */}
+      <Text style={styles.label}>address</Text>
+
+      <View style={styles.addressRow}>
+        <TextInput
+          style={[styles.input, { flex: 1 }]}
+          value={form.address}
+          placeholder="address"
+          placeholderTextColor="#94A3B8"
+          onChangeText={(v) => setForm((p) => ({ ...p, address: v }))}
+        />
+        <TouchableOpacity style={styles.locationBtn} onPress={() => fillAddress(true)}>
+          <Icon name="my-location" size={22} />
         </TouchableOpacity>
       </View>
 
+      {locationLoading && (
+        <View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
+          <ActivityIndicator />
+          <Text>Fetching current address</Text>
+        </View>
+      )}
 
-      <Field
-        label="Language Preference"
-        value={form.language_pref}
-        onChange={(v) => setForm({ ...form, language_pref: v })}
-      />
+      <Field label="Facebook ID" value={form.facebook_id}
+        onChange={(v) => setForm((p) => ({ ...p, facebook_id: v }))} />
 
-      <Field
-        label="Aadhar"
-        value={form.aadhar}
-        onChange={(v) => setForm({ ...form, aadhar: v })}
-      />
+      <Field label="Instagram ID" value={form.instagram_id}
+        onChange={(v) => setForm((p) => ({ ...p, instagram_id: v }))} />
 
-      <Field
-        label="Facebook ID"
-        value={form.facebook_id}
-        onChange={(v) => setForm({ ...form, facebook_id: v })}
-      />
-
-      <Field
-        label="Instagram ID"
-        value={form.instagram_id}
-        onChange={(v) => setForm({ ...form, instagram_id: v })}
-      />
-
-      <TouchableOpacity
-        style={styles.saveBtn}
-        onPress={saveChanges}
-        disabled={saving}
-      >
-        {saving ? (
-          <ActivityIndicator color="#FFF" />
-        ) : (
-          <Text style={styles.saveText}>Save Changes</Text>
-        )}
+      <TouchableOpacity style={styles.saveBtn} onPress={saveChanges} disabled={saving}>
+        {saving ? <ActivityIndicator color="#FFF" /> : <Text style={styles.saveText}>Save Changes</Text>}
       </TouchableOpacity>
     </ScrollView>
   );
@@ -229,30 +273,20 @@ const Field = ({ label, value, onChange }) => (
 /* -------- STYLES -------- */
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#F5F7FA", padding: 20 },
-
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
 
-  title: {
-    fontSize: 24,
-    fontWeight: "800",
-    marginBottom: 20,
-    color: "#1A1C1E",
-  },
-
-  label: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#6C727A",
-    marginTop: 18,
-  },
+  title: { fontSize: 24, fontWeight: "800", marginBottom: 20 },
+  label: { fontSize: 12, fontWeight: "700", color: "#6C727A", marginTop: 18 },
 
   input: {
     borderBottomWidth: 1,
     borderColor: "#E2E8F0",
     fontSize: 16,
     paddingVertical: 6,
-    color: "#1A1C1E",
   },
+
+  addressRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  locationBtn: { padding: 6 },
 
   saveBtn: {
     backgroundColor: "#1A1C1E",
@@ -262,18 +296,9 @@ const styles = StyleSheet.create({
     marginTop: 40,
   },
 
-  saveText: {
-    color: "#FFF",
-    fontSize: 16,
-    fontWeight: "700",
-  },
+  saveText: { color: "#FFF", fontWeight: "700" },
 
-  toggleRow: {
-    flexDirection: "row",
-    marginTop: 10,
-    gap: 12,
-  },
-
+  toggleRow: { flexDirection: "row", marginTop: 10, gap: 12 },
   toggleBtn: {
     flex: 1,
     borderWidth: 1,
@@ -281,22 +306,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 14,
     alignItems: "center",
-    backgroundColor: "#FFF",
   },
-
-  toggleActive: {
-    backgroundColor: "#1A1C1E",
-    borderColor: "#1A1C1E",
-  },
-
-  toggleText: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#1A1C1E",
-  },
-
-  toggleTextActive: {
-    color: "#FFF",
-  },
-
+  toggleActive: { backgroundColor: "#1A1C1E", borderColor: "#1A1C1E" },
+  toggleText: { fontWeight: "600" },
+  toggleTextActive: { color: "#FFF" },
 });

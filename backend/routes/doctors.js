@@ -11,6 +11,7 @@ const buildUpdateQuery = require("../utils/buildUpdateQuery");
 const DOCTOR_ALLOWED_FIELDS = new Set([
   "profile_photo",
   "email",
+  "address",
   "full_name",
   "dob",
   "sex",
@@ -105,6 +106,19 @@ module.exports = function doctorsRouter(app) {
         `,
         [doctorId]
       );
+
+      const locationQuery = await db.query(
+          `SELECT ST_X(location::geometry) AS latitude, 
+          ST_Y(location::geometry) AS longitude 
+          FROM doctors
+          WHERE id = $1;`,
+          [doctorId] 
+      );
+      
+      doctorRes.rows[0].location = {
+          lat: locationQuery.rows[0].latitude,
+          lng: locationQuery.rows[0].longitude
+      }
 
       return res.status(200).json(doctorRes.rows[0]);
 

@@ -8,11 +8,11 @@ const Stack = createNativeStackNavigator();
 
 export default function OwnerProfileStack() {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator >
       <Stack.Screen
         name="OwnerProfile"
         component={OwnerProfileScreen}
-        options={{ headerShown: false }}
+        options={{ title: "Profile" }}
       />
       <Stack.Screen
         name="EditOwnerProfile"

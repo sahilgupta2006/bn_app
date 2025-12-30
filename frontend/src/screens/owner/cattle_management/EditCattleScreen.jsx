@@ -126,7 +126,7 @@ export default function EditCattleScreen({ route, navigation }) {
               ? { uri: imageMeta.uri }
               : photoUrl
               ? { uri: photoUrl }
-              : require("../../../assets/photo_not_loaded_placeholder.png")
+              : require("../../../assets/photo_not_loaded_placeholder.jpg")
           }
           style={styles.image}
         />
