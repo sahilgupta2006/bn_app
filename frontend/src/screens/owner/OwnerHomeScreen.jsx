@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -6,47 +6,62 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
   RefreshControl,
-} from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { ownerApi } from '../../api/owners';
+} from "react-native";
+import { ownerApi } from "../../api/owners";
 
-import FeedingMilkChart from '../../components/FeedingMilkChart';
+const Card = ({ title, descr, emoji, onPress }) => {
+  return (
+    <TouchableOpacity style={styles.tile} onPress={onPress} activeOpacity={0.85}>
+      <Text style={styles.tileEmoji}>{emoji}</Text>
 
-export default function OwnerHomeScreen() {
-  const [loading, setLoading] = useState(true);
+      <View>
+        <Text style={styles.tileTitle}>{title}</Text>
+        <Text style={styles.tileDesc}>{descr}</Text>
+      </View>
+    </TouchableOpacity>
+  );
+};
+
+
+
+export default function OwnerHomeScreen({navigation}) {
+  const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [owner, setOwner] = useState(null);
 
-  const navigation = useNavigation();
+  // 🔹 Mock owner data (replace later)
+  const [owner, setOwner] = useState({
+    full_name: "Sahil",
+    total_cattles: 14,
+    in_milk: 6,
+  });
 
-  const fetchOwner = async (silent = false) => {
-    if (!silent) setLoading(true);
+  const loadUser = async () => {
     try {
-      const data = await ownerApi.getMe();
-      setOwner(data);
-    } catch (err) {
-      Alert.alert('Error', err?.error || 'Failed to load owner data');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+        const owner = await ownerApi.getMe();
+        setOwner({
+            full_name: owner.full_name,
+            total_cattles: owner.total_cattles,
+            in_milk: owner.in_milk
+        });
+    } catch (error) {
+        throw new Error(error.message || "UNKNOWN_ERROR");
     }
   };
 
-  // 🔥 Auto refresh whenever screen is focused
-  useFocusEffect(
-    useCallback(() => {
-      fetchOwner(true);
-    }, [])
-  );
-
-  const onRefresh = () => {
+  const onRefresh = async () => {
     setRefreshing(true);
-    fetchOwner(true);
+    
+    try {
+        await loadUser();
+        setRefreshing(false);
+    } catch (error) {
+        setRefreshing(false);
+        Alert.alert("Couldn't fetch the user", error.message || "UNKNOWN_ERROR");
+    }
   };
 
-  if (loading && !owner) {
+  if (loading) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" />
@@ -54,17 +69,6 @@ export default function OwnerHomeScreen() {
     );
   }
 
-  if (!owner) {
-    return (
-      <View style={styles.center}>
-        <Text>Unable to load data</Text>
-      </View>
-    );
-  }
-
-  // Safe fallbacks (DB fields)
-  const totalCattles = owner.total_cattles ?? 0;
-  const inMilk = owner.in_milk ?? 0;
 
   return (
     <ScrollView
@@ -73,118 +77,203 @@ export default function OwnerHomeScreen() {
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
     >
-      <View style={styles.content}>
-        <FeedingMilkChart />
+      <View style={styles.grid}>
+        <Card
+          title="Doctor Consultation"
+          descr="Find Nearby Vets"
+          emoji="🩺"
+        />
 
-        {/* rest of your OwnerHome UI */}
+        <Card
+          title="Cattle Management"
+          descr="View / Add cattle"
+          emoji="🐄"
+          onPress={() => navigation.navigate("CattleMgmtStack")}
+        />
+
+        <Card
+          title="Feed + Milk Utilities"
+          descr="Cattle Feed and Milk Management"
+          emoji="🌾🍼"
+          onPress={() => navigation.navigate("FeedMilk")}
+        />
+
+
+        <Card
+          title="Family Health Records"
+          descr="Medical History"
+          emoji="📝"
+        />
       </View>
-      
-      <View style={styles.content}>
-        <Text style={styles.greeting}>
-          Hello, {owner.full_name}! 👋
-        </Text>
 
-        <Text style={styles.subtext}>
-          Here is your herd&apos;s status today.
-        </Text>
-
-        {/* Stats Section */}
-        <View style={styles.statsRow}>
-          <View style={styles.statCard}>
-            <Text style={styles.statNumber}>{totalCattles}</Text>
-            <Text style={styles.statLabel}>Total Cattle</Text>
-          </View>
-
-          <View style={[styles.statCard, { borderLeftColor: '#FF5252' }]}>
-            <Text style={styles.statNumber}>{inMilk}</Text>
-            <Text style={styles.statLabel}>In Milk</Text>
-          </View>
-        </View>
-
-        {/* Action Card */}
-        <TouchableOpacity
-          style={styles.actionCard}
-          activeOpacity={0.9}
-          onPress={() => navigation.navigate("HerdStatus")}
-        >
-          <View>
-            <Text style={styles.actionTitle}>View Herd Status</Text>
-            <Text style={styles.actionSub}>
-              Manage cattle, add or remove animals
-            </Text>
-          </View>
-          <Text style={styles.actionEmoji}>🐄</Text>
-        </TouchableOpacity>
-
-      </View>
     </ScrollView>
   );
 }
 
-/* ---------- Styles (UNCHANGED) ---------- */
+/* ---------- Styles ---------- */
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F5F7FA' },
+
+  grid: {
+  flexDirection: "row",
+  flexWrap: "wrap",
+  justifyContent: "space-between",
+  marginTop: 10,
+  paddingRight: 10,
+  paddingLeft: 10
+},
+
+tile: {
+  width: "48%",
+  aspectRatio: 1,              // square but not huge
+  backgroundColor: "#FFFFFF",  // clean white
+  borderRadius: 16,
+  padding: 14,                 // reduced padding
+  marginBottom: 14,
+
+  // subtle elevation
+  shadowColor: "#000",
+  shadowOpacity: 0.08,
+  shadowRadius: 6,
+  shadowOffset: { width: 0, height: 3 },
+  elevation: 2,
+},
+
+tileEmoji: {
+  fontSize: 26,   // smaller, not screaming
+  marginBottom: 10,
+},
+
+tileTitle: {
+  fontSize: 14,
+  fontWeight: "700",
+  color: "#1A1C1E",
+},
+
+tileDesc: {
+  fontSize: 11,
+  color: "#6C727A",
+  marginTop: 2,
+},
+
+
+  gridContainer: {
+  flexDirection: "row",
+  flexWrap: "wrap",
+  justifyContent: "space-between",
+},
+
+gridCard: {
+  width: "48%",
+  aspectRatio: 1, // 🔑 makes it square
+  backgroundColor: "#1A1C1E",
+  borderRadius: 20,
+  padding: 16,
+  marginBottom: 15,
+  justifyContent: "space-between",
+},
+
+gridEmoji: {
+  fontSize: 34,
+},
+
+gridTitle: {
+  fontSize: 16,
+  fontWeight: "700",
+  color: "#FFF",
+  marginTop: 10,
+},
+
+gridDesc: {
+  fontSize: 12,
+  color: "#94A3B8",
+},
+
+  container: { flex: 1, backgroundColor: "#F5F7FA" },
   content: { padding: 20 },
+
+  card: {
+    padding: 10,
+    borderRadius: 10,
+    backgroundColor: "black",
+    flexDirection: "row",
+    justifyContent: "space-between"
+  },
 
   center: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  chartPlaceholder: {
+    height: 180,
+    backgroundColor: "#FFF",
+    borderRadius: 24,
+    marginBottom: 30,
+    justifyContent: "center",
+    alignItems: "center",
+    elevation: 3,
+  },
+
+  chartText: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#6C727A",
   },
 
   greeting: {
     fontSize: 26,
-    fontWeight: '800',
-    color: '#1A1C1E',
+    fontWeight: "800",
+    color: "#1A1C1E",
   },
   subtext: {
     fontSize: 16,
-    color: '#6C727A',
+    color: "#6C727A",
     marginBottom: 25,
   },
 
   statsRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 15,
     marginBottom: 25,
   },
   statCard: {
     flex: 1,
-    backgroundColor: '#FFF',
+    backgroundColor: "#FFF",
     padding: 20,
     borderRadius: 20,
     borderLeftWidth: 5,
-    borderLeftColor: '#2196F3',
+    borderLeftColor: "#2196F3",
     elevation: 3,
   },
   statNumber: {
     fontSize: 24,
-    fontWeight: '800',
-    color: '#1A1C1E',
+    fontWeight: "800",
+    color: "#1A1C1E",
   },
   statLabel: {
     fontSize: 12,
-    color: '#6C727A',
-    fontWeight: '600',
+    color: "#6C727A",
+    fontWeight: "600",
     marginTop: 4,
   },
 
   actionCard: {
-    backgroundColor: '#1A1C1E',
+    backgroundColor: "#1A1C1E",
     padding: 25,
     borderRadius: 24,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
   actionTitle: {
-    color: '#FFF',
+    color: "#FFF",
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   actionSub: {
-    color: '#94A3B8',
+    color: "#94A3B8",
     fontSize: 13,
     marginTop: 4,
   },

@@ -7,7 +7,7 @@ CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- Define the ENUM type for feeding slot
-CREATE TYPE feed_slot AS ENUM ('MORNING', 'EVENING');
+CREATE TYPE slot AS ENUM ('MORNING', 'EVENING');
 
 -- Define the ENUM type for pregnancy status
 CREATE TYPE preg_status AS ENUM ('INSEMINATED', 'CONFIRMED', 'CALVED', 'FAILED');
@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS "owners" (
     "location" GEOGRAPHY(Point, 4326) NOT NULL, 
     "total_cattles" INTEGER NOT NULL DEFAULT 0,
     "in_milk" INTEGER NOT NULL DEFAULT 0,
-    "village" TEXT NOT NULL,
+    "address" TEXT NOT NULL,
     "aadhar" VARCHAR(12) NOT NULL,
     "facebook_id" TEXT,
     "instagram_id" TEXT,
@@ -61,6 +61,7 @@ CREATE TABLE IF NOT EXISTS "doctors" (
     "rating" DECIMAL(2,1) NOT NULL DEFAULT 0.0,
     "language_pref" VARCHAR(2) NOT NULL DEFAULT 'en',
     "location" GEOGRAPHY(Point, 4326),
+    "address" VARCHAR(255) NOT NULL,
     "aadhar" VARCHAR(12) NOT NULL,
     "facebook_id" TEXT,
     "instagram_id" TEXT,
@@ -126,21 +127,115 @@ CREATE INDEX "idx_cattle_type" ON "cattles" ("type");
 
 --- 3. LOG TABLES (Children tables)
 
+-- CREATE TABLE IF NOT EXISTS "feeding_logs" (
+--     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+--     "cattle_id" UUID NOT NULL REFERENCES "cattles"("id") ON DELETE CASCADE, 
+--     "log_date" DATE NOT NULL,
+--     -- Uses slot ENUM (MORNING, EVENING)
+--     "slot" slot NOT NULL, 
+--     "green_fodder_kg" DECIMAL(5,2) NOT NULL DEFAULT 0.0,
+--     "dry_fodder_kg" DECIMAL(5,2) NOT NULL DEFAULT 0.0,
+--     "concentrates_g" DECIMAL(5,2) NOT NULL DEFAULT 0.0, 
+--     "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+-- );
+
+CREATE TABLE IF NOT EXISTS "nutrients" (
+    "id" SERIAL PRIMARY KEY,
+    "name" VARCHAR(50) UNIQUE NOT NULL
+);
+
+-- Filling the above table with nutrients decided in the diet till now.
+INSERT INTO "nutrients" ("name")
+VALUES ('Fibre');
+INSERT INTO "nutrients" ("name")
+VALUES ('Energy & Consumption');
+INSERT INTO "nutrients" ("name")
+VALUES ('Protein');
+INSERT INTO "nutrients" ("name")
+VALUES ('Other Essentials');
+INSERT INTO "nutrients" ("name")
+VALUES ('Cattle Feed');
+
+CREATE TABLE IF NOT EXISTS "feed_categories" (
+    "id" BIGSERIAL PRIMARY KEY,
+    "nutrient_id" BIGINT REFERENCES "nutrients"("id") ON DELETE RESTRICT,
+    "name" VARCHAR(50) NOT NULL
+);
+
+-- Filling the feed_categories with the categories planned till now
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('1', 'Grass');
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('1', 'Hay');
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('1', 'Straw');
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('1', 'Silage');
+
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('2', 'Grains');
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('2', 'Maize');
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('2', 'Sorghum');
+
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('3', 'Soybean');
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('3', 'Groundnut Cake');
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('3', 'Rice Bran');
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('3', 'Molasses');
+
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('4', 'Water');
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('4', 'Minerals Concentrate');
+
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('5', 'Cattle Feed');
+
 CREATE TABLE IF NOT EXISTS "feeding_logs" (
     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    "cattle_id" UUID NOT NULL REFERENCES "cattles"("id") ON DELETE CASCADE, 
-    "log_date" DATE NOT NULL,
-    -- Uses feed_slot ENUM (MORNING, EVENING)
-    "feed_slot" feed_slot NOT NULL, 
-    "green_fodder_kg" DECIMAL(5,2) NOT NULL DEFAULT 0.0,
-    "dry_fodder_kg" DECIMAL(5,2) NOT NULL DEFAULT 0.0,
-    "concentrates_g" DECIMAL(5,2) NOT NULL DEFAULT 0.0, 
+    "cattle_id" UUID NOT NULL REFERENCES "cattles"("id") ON DELETE CASCADE,
+    "feed_category_id" BIGINT NOT NULL REFERENCES "feed_categories"("id") ON DELETE RESTRICT,
+    "quantity_g" INTEGER NOT NULL DEFAULT 0,
+    "time_of_day" slot NOT NULL,
+    "log_date" DATE NOT NULL DEFAULT NOW(),
+    UNIQUE ("cattle_id", "feed_category_id", "time_of_day", "log_date")
+);
+
+CREATE TABLE IF NOT EXISTS "diet_plans" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "owner_id" UUID NOT NULL REFERENCES "owners"("id") ON DELETE CASCADE,
+    "name" VARCHAR(50) NOT NULL DEFAULT 'Unnamed',
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-COMMENT ON COLUMN "feeding_logs"."feed_slot" IS 'Restricted values from feed_slot ENUM: MORNING, EVENING.';
+
+CREATE TABLE IF NOT EXISTS "diet_constituents" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "diet_plan_id" UUID NOT NULL REFERENCES "diet_plans"("id") ON DELETE CASCADE,
+    "feed_category_id" BIGINT NOT NULL REFERENCES "feed_categories"("id") ON DELETE RESTRICT,
+    "quantity_g" INTEGER NOT NULL DEFAULT 0
+);
+
+COMMENT ON COLUMN "feeding_logs"."time_of_day" IS 'Restricted values from slot ENUM: MORNING, EVENING.';
 
 -- Index for fast daily lookups
 CREATE INDEX "idx_feeding_cattle" ON "feeding_logs" ("log_date" DESC, "cattle_id");
+
+CREATE TABLE IF NOT EXISTS "milk_extraction_logs" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "cattle_id" UUID NOT NULL REFERENCES "cattles"("id") ON DELETE CASCADE,
+    "quantity_ml" INTEGER NOT NULL,
+    "time_of_day" slot NOT NULL,
+    "log_date" DATE NOT NULL DEFAULT NOW(),
+
+    UNIQUE ("cattle_id", "time_of_day", "log_date") 
+);
+
+CREATE INDEX "idx_milk_extraction_logs" ON "milk_extraction_logs" ("log_date" DESC, "cattle_id");
 
 CREATE TABLE IF NOT EXISTS "med_logs" (
     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),

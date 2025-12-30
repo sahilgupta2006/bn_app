@@ -19,7 +19,7 @@ const CattleCard = ({ item, navigation, onDisown }) => {
   const imageSource =
     !imageFailed && item.photo
       ? { uri: item.photo }
-      : require("../../../assets/photo_not_loaded_placeholder.png");
+      : require("../../../assets/photo_not_loaded_placeholder.jpg");
 
   return (
     <TouchableOpacity

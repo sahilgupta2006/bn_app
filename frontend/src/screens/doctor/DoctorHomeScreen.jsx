@@ -5,39 +5,68 @@ import {
   StyleSheet,
   FlatList,
   ActivityIndicator,
+  ScrollView,
+  TouchableOpacity,
   RefreshControl,
   Alert,
 } from "react-native";
 import { doctorApi } from "../../api/doctors";
 
-/* ---------------- DUMMY VISITS (DEMO DATA) ---------------- */
+// /* ---------------- DUMMY VISITS (DEMO DATA) ---------------- */
 
-const DUMMY_VISITS = [
-  {
-    id: "1",
-    farmer: "Ramesh Yadav",
-    village: "Bhadohi",
-    cattle: "Cow · Jersey",
-    issue: "Fever & loss of appetite",
-    date: "2025-01-12",
-  },
-  {
-    id: "2",
-    farmer: "Suresh Patel",
-    village: "Mirzapur",
-    cattle: "Buffalo · Murrah",
-    issue: "Artificial Insemination",
-    date: "2025-01-10",
-  },
-  {
-    id: "3",
-    farmer: "Mahesh Kumar",
-    village: "Prayagraj",
-    cattle: "Cow · Sahiwal",
-    issue: "Mastitis treatment",
-    date: "2025-01-08",
-  },
-];
+// const DUMMY_VISITS = [
+//   {
+//     id: "1",
+//     farmer: "Ramesh Yadav",
+//     address: "Bhadohi",
+//     cattle: "Cow · Jersey",
+//     issue: "Fever & loss of appetite",
+//     date: "2025-01-12",
+//   },
+//   {
+//     id: "2",
+//     farmer: "Suresh Patel",
+//     address: "Mirzapur",
+//     cattle: "Buffalo · Murrah",
+//     issue: "Artificial Insemination",
+//     date: "2025-01-10",
+//   },
+//   {
+//     id: "3",
+//     farmer: "Mahesh Kumar",
+//     address: "Prayagraj",
+//     cattle: "Cow · Sahiwal",
+//     issue: "Mastitis treatment",
+//     date: "2025-01-08",
+//   },
+// ];
+
+const Card = ({title, descr, emoji}) => {
+  return (
+    <View style={{
+      paddingLeft: 5,
+      paddingRight: 5,
+      paddingBottom: 10
+    }}>
+          <TouchableOpacity style={
+            {
+            padding: 10,
+            borderRadius: 10,
+            backgroundColor: "black",
+            flexDirection: "row",
+            justifyContent: "space-between"
+          }
+          }>
+          <View>
+            <Text style={{fontSize: 18, color: "white", fontWeight: "bold"}}>{title}</Text>
+            <Text style={{fontSize: 10, color: "white"}}>{descr}</Text>
+          </View>
+            <Text style={{fontSize: 24}}>{emoji}</Text>
+            
+          </TouchableOpacity>
+        </View>
+  )
+}
 
 /* ---------------------------------------------------------- */
 
@@ -85,60 +114,53 @@ export default function DoctorHomeScreen() {
   }
 
   return (
-    <FlatList
-      data={DUMMY_VISITS}
-      keyExtractor={(item) => item.id}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-      }
-      contentContainerStyle={{ padding: 20 }}
-      ListHeaderComponent={
-        <>
-          {/* -------- Greeting -------- */}
-          <Text style={styles.greeting}>
-            Hello Dr. {doctor.full_name} 👨‍⚕️
-          </Text>
+    <ScrollView
+      style={styles.container}
+    >
+      <View style={styles.content}>
 
-          <Text style={styles.subtext}>
-            Here are your recent medical visits
+        <View style={styles.greetingWrapper}>
+          <Text style={styles.greetingText}>
+            Hello, Dr. Sahil! 👋
           </Text>
-        </>
-      }
-      renderItem={({ item }) => (
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <Text style={styles.farmer}>{item.farmer}</Text>
-            <Text style={styles.date}>{item.date}</Text>
-          </View>
-
-          <Text style={styles.meta}>
-            {item.village} · {item.cattle}
-          </Text>
-
-          <Text style={styles.issue}>{item.issue}</Text>
         </View>
-      )}
-      ListEmptyComponent={
-        <Text style={styles.empty}>No visits yet</Text>
-      }
-    />
+
+        <Card
+        title={"Previous Medical Visits"}
+        descr={"View your previous medical visits"}
+        emoji={"📝"}>
+        </Card>
+
+        <Card title={"Schedule Appointment"} 
+        descr={"Schedule a new medical visit"}
+        emoji={"🧑‍⚕️"}>
+        </Card>
+        
+      </View>
+    </ScrollView>
   );
 }
 
 /* --------------------------- STYLES --------------------------- */
 
 const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#F5F7FA" },
+  content: { padding: 20 },
   center: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
   },
 
-  greeting: {
+  greetingWrapper: {
+    marginBottom: 6,
+    paddingBottom: 10
+  },
+
+  greetingText: {
     fontSize: 26,
     fontWeight: "800",
     color: "#1A1C1E",
-    marginBottom: 6,
   },
 
   subtext: {

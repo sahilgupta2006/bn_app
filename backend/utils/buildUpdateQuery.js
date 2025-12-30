@@ -16,10 +16,7 @@ function buildUpdateQuery(table, idColumn, idValue, payload, allowedFields) {
     keys.forEach((key) => {
         // Special handling for location
         if (key === "location") {
-            if (payload.location === null) {
-                // Explicitly clear location
-                sets.push(`location = NULL`);
-            } else {
+            if (payload.location !== null) {
                 if (
                     typeof payload.location !== "object" ||
                     payload.location.lat == null ||
