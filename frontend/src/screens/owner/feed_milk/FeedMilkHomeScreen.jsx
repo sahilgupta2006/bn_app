@@ -97,6 +97,22 @@ export default function FeedMilkHomeScreen() {
         </TouchableOpacity>
       </View>
 
+      <View style={styles.slotToggle}>
+  {["MORNING", "EVENING"].map(slot => (
+    <TouchableOpacity
+      key={slot}
+      style={[
+        styles.slotBtn,
+        feedSlot === slot && styles.slotActive
+      ]}
+      onPress={() => setFeedSlot(slot)}
+    >
+      <Text>{slot}</Text>
+    </TouchableOpacity>
+  ))}
+</View>
+
+
       {/* 📋 Content */}
       <ScrollView
         contentContainerStyle={styles.listContainer}
@@ -307,6 +323,24 @@ const modalStyles = StyleSheet.create({
 
 
 const styles = StyleSheet.create({
+
+    slotToggle: {
+  flexDirection: "row",
+  marginTop: 12,
+  backgroundColor: "#E5E7EB",
+  borderRadius: 10,
+  padding: 4,
+},
+slotBtn: {
+  flex: 1,
+  paddingVertical: 10,
+  alignItems: "center",
+  borderRadius: 8,
+},
+slotActive: {
+  backgroundColor: "#FFF",
+},
+
   container: {
     flex: 1,
     padding: 16,

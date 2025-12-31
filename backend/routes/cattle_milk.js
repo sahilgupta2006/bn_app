@@ -149,4 +149,56 @@ module.exports = function (app) {
         }
     });
 
+    app.get("/api/cattle-milk/:tag_id/average", firebaseAuth, async (req, res) => {
+            const firebaseUid = req.firebaseUid;
+            const { tag_id } = req.params;
+            const { time_of_day } = req.query;
+
+            if (!time_of_day || !["MORNING", "EVENING"].includes(time_of_day)) {
+                return res.status(400).json({
+                    error: "INVALID_FEED_SLOT"
+                });
+            }
+
+            try {
+                const { result, cattle_id } =
+                    await verifyCattleOwner(tag_id, firebaseUid, db);
+
+                if (!result || !cattle_id) {
+                    return res.status(403).json({
+                        error: "OWNER_DOES_NOT_OWN_CATTLE"
+                    });
+                }
+
+                const avgQuery = await db.query(
+                    `
+                    SELECT
+                        COALESCE(AVG(quantity_ml)::INT, 0) AS avg_quantity_ml
+                    FROM (
+                        SELECT quantity_ml
+                        FROM milk_extraction_logs
+                        WHERE cattle_id = $1
+                        AND time_of_day = $2
+                        ORDER BY log_date DESC
+                        LIMIT 3
+                    ) t;
+                    `,
+                    [cattle_id, time_of_day]
+                );
+
+                return res.status(200).json({
+                    tag_id,
+                    time_of_day,
+                    days_considered: avgQuery.rowCount === 0 ? 0 : 3,
+                    average_ml: avgQuery.rows[0].avg_quantity_ml
+                });
+
+            } catch (error) {
+                return res.status(500).json({
+                    error: "INTERNAL_SERVER_ERROR"
+                });
+            }
+        }
+    );
+
 };
