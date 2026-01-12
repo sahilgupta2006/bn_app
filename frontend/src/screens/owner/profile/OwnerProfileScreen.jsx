@@ -43,7 +43,7 @@ const calculateProfileCompletion = (owner) => {
     owner.dob,
     owner.sex,
     owner.aadhar,
-    owner.village,
+    owner.address,
     owner.language_pref,
     owner.email,
     owner.gstin,
@@ -189,7 +189,7 @@ export default function OwnerProfileScreen() {
                   style={styles.modalPhoto}
                   resizeMode="cover"
                 ></Image>)
-                : (<View style={styles.modalPhotoFallback}>
+                : (<View style={[styles.modalPhotoFallback, {borderWidth: 1, borderColor: "black"}]}>
                   <Text style={styles.modalInitials}>{initials}</Text>
                 </View>)
               )}
@@ -269,7 +269,7 @@ export default function OwnerProfileScreen() {
 
       {/* ---------------- BASIC INFO ---------------- */}
       <View style={styles.infoSection}>
-        <InfoRow label="Village" value={owner.village} />
+        <InfoRow label="Address" value={owner.address} />
         <InfoRow label="Date of Birth" value={formatDob(owner.dob)} />
         <InfoRow label="Sex" value={owner.sex} />
         <InfoRow label="Language" value={owner.language_pref} />
@@ -324,6 +324,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 15,
     overflow: "hidden",
+    borderWidth: 2,
+    borderColor: "black"
   },
 
   avatarImage: {
@@ -457,7 +459,7 @@ const styles = StyleSheet.create({
 
   modalPhoto: {
     width: "100%",
-    height: "100%",
+    height: "100%"
   },
 
   modalPhotoFallback: {

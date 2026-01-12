@@ -16,7 +16,7 @@ const OWNER_ALLOWED_FIELDS = new Set([
   "location",
   "total_cattles",
   "in_milk",
-  "village",
+  "address",
   "aadhar",
   "facebook_id",
   "instagram_id"
@@ -108,6 +108,19 @@ module.exports = function ownersRouter(app) {
                 `,
                 [owner_id]
             );
+
+            const locationQuery = await db.query(
+                `SELECT ST_X(location::geometry) AS latitude, 
+                ST_Y(location::geometry) AS longitude 
+                FROM owners
+                WHERE id = $1;`,
+                [owner_id] 
+            );
+
+            ownerRes.rows[0].location = {
+                lat: locationQuery.rows[0].latitude,
+                lng: locationQuery.rows[0].longitude
+            }
 
             return res.status(200).json(ownerRes.rows[0]);
         } catch (error) {

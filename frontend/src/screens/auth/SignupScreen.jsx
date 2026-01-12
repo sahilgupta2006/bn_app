@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -10,7 +10,8 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  Image, // 🆕
+  Image,
+  PermissionsAndroid, // 🆕
 } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { launchImageLibrary } from "react-native-image-picker"; // 🆕
@@ -19,7 +20,17 @@ import { authService } from "../../api/authService";
 import { uploadApi } from "../../api/uploadApi"; // 🆕
 import { useAuth } from "../../context/AuthContext";
 
+import Icon from "react-native-vector-icons/MaterialIcons";
+import Geocoder from "react-native-geocoding";
+
+import Geolocation from "react-native-geolocation-service";
+
+import { Linking } from "react-native";
+
 export default function SignupScreen({ route }) {
+
+  Geocoder.init("REDACTED_GOOGLE_API_KEY");
+
   const { login } = useAuth();
 
   const lockedRole = route?.params?.role || null;
@@ -28,17 +39,23 @@ export default function SignupScreen({ route }) {
   const [loading, setLoading] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
 
-  const [photo, setPhoto] = useState(null); // 🆕
+  const [roleObj, setRoleObj] = useState({
+    "Veterinary Doctor": false,
+    "Veterinary Professional" : false,
+    "AI Technician" : false});
+
+  const [roleSelected, setRoleSelected] = useState(false);
+
+  const [photo, setPhoto] = useState(null); 
   const [form, setForm] = useState({
     full_name: "",
     dob: "",
     sex: "M",
     aadhar: "",
-    village: "",
+    address: "",
+    location: null,
   });
-
-  const LOCATION = { lat: 25.4358, lng: 81.8463 };
-
+  
   const pickPhoto = async () => {
     const result = await launchImageLibrary({
       mediaType: "photo",
@@ -54,6 +71,111 @@ export default function SignupScreen({ route }) {
     setPhoto(result.assets[0]);
   };
 
+  const requestPermissions = async () => {
+        if (Platform.OS !== "android") return true;
+    
+        const initB = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION);
+    
+        if (!initB) {
+          const result = await PermissionsAndroid.request(
+            PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+          );
+    
+          return result === PermissionsAndroid.RESULTS.GRANTED;
+        }
+    
+        return true;
+      };
+  
+    const fillAddress = async (fill) => {
+        const b = await requestPermissions();
+        // Alert.alert(String(b));
+    
+        if (b) {    
+          const coords = {lat: null, lng: null};
+
+          setLoading(true);
+    
+          Geolocation.getCurrentPosition(async (position) => {
+              // Linking.openSettings();
+              coords.lat = position.coords.latitude;
+              coords.lng = position.coords.longitude;
+
+              setForm((prev) => ({...prev, location: coords}));
+  
+               if (!coords.lat || !coords.lng){
+                setLoading(false);
+                return  Alert.alert("Error fetching your current location", "", 
+                  [{
+                    text: "Retry",
+                    onPress: async () => {fillAddress()},
+                    style: "default"
+                  }]
+                );
+              }
+
+              if (fill) {
+                try {
+                  const json = await Geocoder.from(coords.lat, coords.lng);
+                  const address = json.results[0].formatted_address;
+
+                  setLoading(false);
+          
+                  Alert.alert("Use this address?", address, [
+                    {
+                      text: "Use this address",
+                      onPress: () => setForm((prev) => ({...prev, address: address})),
+                      style: "default"
+                    },
+                    {
+                      text: "I will fill on my own",
+                      onPress: () => setForm((prev) => ({...prev, address: ""})),
+                      style: "cancel"
+                    }
+                  ]);
+                } catch (error) {
+                  setLoading(false);
+                  Alert.alert("Error auto-filling your address.", error.error || error.message || "UNKNOWN_ERROR", [
+                    {
+                      text: "OK",
+                      style: "cancel"
+                    }
+                  ]);
+                }
+              } else {
+                setLoading(false);
+              }
+  
+              
+            },
+          (error) => {
+            setLoading(false);
+            Alert.alert("Error fetching your current location", error.error || error.message || "UNKNOWN_ERROR");
+  
+            return;
+          },
+          {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 10000,
+            showLocationDialog: true
+          });
+    
+    
+        } else {
+          Alert.alert("Location permission has not been granted!", "Grant location permission from app settings for address auto-fill.",
+            [{
+              text: "Cancel",
+              style: "cancel"
+          },
+          {text: "Take me to settings",
+            style: "default",
+            onPress: () => Linking.openSettings()
+          }
+        ]);
+        }
+      };
+
   const onDateChange = (_, date) => {
     setShowDatePicker(false);
     if (!date) return;
@@ -62,40 +184,69 @@ export default function SignupScreen({ route }) {
     const mm = String(date.getMonth() + 1).padStart(2, "0");
     const dd = String(date.getDate()).padStart(2, "0");
 
-    setForm({ ...form, dob: `${yyyy}-${mm}-${dd}` });
+    setForm((prev) => ({ ...form, dob: `${yyyy}-${mm}-${dd}` }));
   };
+
+  const handleRole = (x) => {
+    // const prev = roleObj;
+    setRoleObj((prev) => ({...prev, [x]: !prev[x]}));
+  }
 
   const handleSignup = async () => {
     if (!photo) {
       return Alert.alert("Error", "Profile photo is required");
     }
 
-    if (!form.full_name || !form.aadhar || !form.dob) {
+    if (!form.full_name || !form.aadhar || !form.dob || !form.address || !form.location) {
       return Alert.alert("Error", "Please fill all required fields");
-    }
-
-    if (role === "owner" && !form.village) {
-      return Alert.alert("Error", "Village is required for owners");
     }
 
     setLoading(true);
 
     try {
       // 🆕 1. upload profile photo
-      const { photo_url } = await uploadApi.uploadProfilePhoto(photo);
 
-      // 2. signup
-      await authService.signup(role, {
-        profile_photo: photo_url,
-        full_name: form.full_name,
-        location: LOCATION,
-        sex: form.sex,
-        aadhar: form.aadhar,
-        dob: form.dob,
-        village: role === "owner" ? form.village : null,
-        language_pref: "en",
-      });
+      if (role === "owner") {
+        const { photo_url } = await uploadApi.uploadProfilePhoto(photo);
 
+        // 2. signup
+        await authService.signup("owner", {
+          profile_photo: photo_url,
+          full_name: form.full_name,
+          location: form.location,
+          sex: form.sex,
+          aadhar: form.aadhar,
+          dob: form.dob,
+          address: form.address,
+          language_pref: "en",
+        });
+
+      } else {
+        const { photo_url } = await uploadApi.uploadProfilePhoto(photo);
+
+        const is_vd = roleObj["Veterinary Doctor"];
+        const is_vp = roleObj["Veterinary Professional"];
+        const is_ait = roleObj["AI Technician"];
+
+        if (!is_vp && !is_vd && !is_ait) throw new Error("NO_DOCTOR_ROLE_SELECTED");
+
+        // 2. signup
+        await authService.signup("doctor", {
+          profile_photo: photo_url,
+          full_name: form.full_name,
+          location: form.location,
+          sex: form.sex,
+          aadhar: form.aadhar,
+          dob: form.dob,
+          address: form.address,
+          language_pref: "en",
+          is_vp: roleObj["Veterinary Professional"],
+          is_vd: roleObj["Veterinary Doctor"],
+          is_ait: roleObj["AI Technician"]
+        });
+
+      }
+      
       await login(role);
     } catch (err) {
       Alert.alert("Signup Failed", err.error || err.message || "Signup failed");
@@ -104,6 +255,10 @@ export default function SignupScreen({ route }) {
     }
   };
 
+  useEffect(() => {
+    fillAddress(false);
+  }, []);
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -111,7 +266,15 @@ export default function SignupScreen({ route }) {
     >
       <ScrollView contentContainerStyle={styles.content}>
 
-        {/* 🆕 PROFILE PHOTO (minimal, clean) */}
+        {loading && (
+          <View style={{justifyContent: "center", alignItems: "center"}}>
+            <ActivityIndicator color="#000" />
+            <Text>Fetching location coordinates</Text>
+          </View>
+        )
+        }
+
+        {/* PROFILE PHOTO */}
         <TouchableOpacity style={styles.photoWrapper} onPress={pickPhoto}>
           {photo ? (
             <Image source={{ uri: photo.uri }} style={styles.photo} />
@@ -122,83 +285,126 @@ export default function SignupScreen({ route }) {
           )}
         </TouchableOpacity>
 
-        {/* ROLE TOGGLE (only if role not locked) */}
-        {!lockedRole && (
-          <View style={styles.switchRow}>
-            <TouchableOpacity
-              style={[styles.switchBtn, role === "owner" && styles.ownerActive]}
-              onPress={() => setRole("owner")}
-            >
-              <Text style={[styles.switchText, role === "owner" && styles.switchTextActive]}>
-                OWNER
-              </Text>
-            </TouchableOpacity>
+        {/* ROLE SWITCH */}
+        <View style={styles.switchRow}>
+          <TouchableOpacity
+            style={[styles.switchBtn, role === "owner" && styles.ownerActive]}
+            onPress={() => setRole("owner")}
+          >
+            <Text style={[styles.switchText, role === "owner" && styles.switchTextActive]}>
+              OWNER
+            </Text>
+          </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[styles.switchBtn, role === "doctor" && styles.doctorActive]}
-              onPress={() => setRole("doctor")}
-            >
-              <Text style={[styles.switchText, role === "doctor" && styles.switchTextActive]}>
-                DOCTOR
-              </Text>
-            </TouchableOpacity>
-          </View>
-        )}
+          <TouchableOpacity
+            style={[styles.switchBtn, role === "doctor" && styles.doctorActive]}
+            onPress={() => setRole("doctor")}
+          >
+            <Text style={[styles.switchText, role === "doctor" && styles.switchTextActive]}>
+              DOCTOR
+            </Text>
+          </TouchableOpacity>
+        </View>
 
         <Text style={styles.title}>
           Signup as {role === "owner" ? "Cattle Owner" : "Doctor"}
         </Text>
 
-        <TextInput
-          placeholder="Full Name"
-          style={styles.input}
-          placeholderTextColor="#6C727A"
-          onChangeText={(v) => setForm({ ...form, full_name: v })}
-        />
+        {roleSelected && role === "doctor" ? (
+          <View>
+            {
+              ["Veterinary Doctor", "Veterinary Professional", "AI Technician"]
+              .map((item) => (
+                <TouchableOpacity key={item} onPress={() => handleRole(item)} style={[styles.submitBtn, {backgroundColor: (roleObj[item] ? "gray" : "white"), borderWidth: 1, borderColor: "#1A1C1E"}]}>
+                  <Text style={[styles.submitText, {color: roleObj[item] ? "white" : "black"}]}>{item}</Text>
+                </TouchableOpacity>
+              ))
+              }
+          </View>) : (
+            <View>
+              <TextInput
+                placeholder="Full Name"
+                style={styles.input}
+                placeholderTextColor="#6C727A"
+                onChangeText={(v) => setForm((prev) => ({ ...prev, full_name: v }))}
+              />
 
-        <View style={styles.toggleRow}>
-          {["M", "F"].map((s) => (
-            <TouchableOpacity
-              key={s}
-              style={[styles.toggleBtn, form.sex === s && styles.toggleActive]}
-              onPress={() => setForm({ ...form, sex: s })}
-            >
-              <Text style={[styles.toggleText, form.sex === s && styles.toggleTextActive]}>
-                {s === "M" ? "Male" : "Female"}
-              </Text>
+              {/* SEX TOGGLE */}
+              <View style={styles.toggleRow}>
+                {["M", "F"].map((s) => (
+                  <TouchableOpacity
+                    key={s}
+                    style={[styles.toggleBtn, form.sex === s && styles.toggleActive]}
+                    onPress={() => setForm((prev) => ({ ...form, sex: s }))}
+                  >
+                    <Text style={[styles.toggleText, form.sex === s && styles.toggleTextActive]}>
+                      {s === "M" ? "Male" : "Female"}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* DOB */}
+              <TouchableOpacity style={styles.input} onPress={() => setShowDatePicker(true)}>
+                <Text style={styles.dateText}>
+                  {form.dob || "Date of Birth (YYYY-MM-DD)"}
+                </Text>
+              </TouchableOpacity>
+
+              {showDatePicker && (
+                <DateTimePicker value={new Date()} mode="date" onChange={onDateChange} />
+                // alert("Hello World!")
+              )}
+
+              <TextInput
+                placeholder="Aadhar Number"
+                keyboardType="numeric"
+                maxLength={12}
+                style={styles.input}
+                placeholderTextColor="#6C727A"
+                onChangeText={(v) => setForm((prev) => ({ ...prev, aadhar: v }))}
+              />
+
+              <View style={
+                styles.addressInputView
+              }>
+                <TextInput
+                  placeholder="Address"
+                  value={form.address}
+                  style={[styles.input, {flex: 1, marginBottom: 0}]}
+                  placeholderTextColor="#6C727A"
+                  onChangeText={(v) => setForm((prev) => ({ ...form, address: v }))}
+                />
+                <TouchableOpacity
+                onPress={fillAddress}>
+                  <Icon name="my-location" size={24} color={"#000"}/>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
+        {
+          role === "owner" ? (
+            <TouchableOpacity style={styles.submitBtn} onPress={handleSignup}>
+              <Text style={styles.submitText}>Create Account</Text>
             </TouchableOpacity>
-          ))}
-        </View>
-
-        <TouchableOpacity style={styles.input} onPress={() => setShowDatePicker(true)}>
-          <Text style={styles.dateText}>{form.dob || "Date of Birth (YYYY-MM-DD)"}</Text>
-        </TouchableOpacity>
-
-        {showDatePicker && (
-          <DateTimePicker value={new Date()} mode="date" onChange={onDateChange} />
-        )}
-
-        <TextInput
-          placeholder="Aadhar Number"
-          keyboardType="numeric"
-          maxLength={12}
-          style={styles.input}
-          placeholderTextColor="#6C727A"
-          onChangeText={(v) => setForm({ ...form, aadhar: v })}
-        />
-
-        {role === "owner" && (
-          <TextInput
-            placeholder="Village"
-            style={styles.input}
-            placeholderTextColor="#6C727A"
-            onChangeText={(v) => setForm({ ...form, village: v })}
-          />
-        )}
-
-        <TouchableOpacity style={styles.submitBtn} onPress={handleSignup} disabled={loading}>
-          {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.submitText}>Create Account</Text>}
-        </TouchableOpacity>
+          ) : (!roleSelected ? (
+            <TouchableOpacity style={styles.submitBtn}
+            onPress={() => setRoleSelected(true)}>
+              <Text style={styles.submitText}>Select Your Role</Text>
+            </TouchableOpacity>
+          ) : (
+            <View>
+              <TouchableOpacity style={styles.submitBtn}
+              onPress={() => setRoleSelected(false)}>
+                <Text style={styles.submitText}>Go Back</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.submitBtn} onPress={handleSignup}>
+                <Text style={styles.submitText}>Create Account</Text>
+              </TouchableOpacity>
+            </View>
+          ))
+        }
 
       </ScrollView>
     </KeyboardAvoidingView>
@@ -208,6 +414,11 @@ export default function SignupScreen({ route }) {
 
 
 const styles = StyleSheet.create({
+  addressInputView: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between"
+  },
   container: {
     flex: 1,
     backgroundColor: "#F5F7FA",
@@ -325,5 +536,4 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#1A1C1E",
   },
-
 });

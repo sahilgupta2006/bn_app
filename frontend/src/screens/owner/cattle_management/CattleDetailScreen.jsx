@@ -62,7 +62,7 @@ export default function CattleDetailScreen({ route, navigation }) {
           source={
             !imageError && cattle.photo
               ? { uri: cattle.photo }
-              : require("../../../assets/photo_not_loaded_placeholder.png")
+              : require("../../../assets/photo_not_loaded_placeholder.jpg")
           }
           style={styles.image}
           onError={() => setImageError(true)}

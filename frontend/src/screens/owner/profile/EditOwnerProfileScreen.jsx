@@ -14,12 +14,23 @@ import {
 import { useNavigation } from "@react-navigation/native";
 import { ownerApi } from "../../../api/owners";
 
+import { PermissionsAndroid } from "react-native";
+
+import Geolocation from "react-native-geolocation-service";
+import Geocoder from "react-native-geocoding";
+
 import DateTimePicker from "@react-native-community/datetimepicker";
+// import { Icon } from "react-native-vector-icons/Icon";
+import Icon from "react-native-vector-icons/MaterialIcons";
 
 export default function EditDoctorProfileScreen() {
+  Geocoder.init("REDACTED_GOOGLE_API_KEY");
+  
   const navigation = useNavigation();
 
   const [loading, setLoading] = useState(true);
+
+  const [locationLoading, setLocationLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(null);
 
@@ -39,7 +50,7 @@ export default function EditDoctorProfileScreen() {
         aadhar: owner.aadhar || "",
         facebook_id: owner.facebook_id || "",
         instagram_id: owner.instagram_id || "",
-        village: owner.village || ""
+        address: owner.address || ""
       });
     } catch (err) {
       Alert.alert("Error", err?.error || "Failed to load doctor profile");
@@ -47,6 +58,111 @@ export default function EditDoctorProfileScreen() {
       setLoading(false);
     }
   };
+
+  const requestPermissions = async () => {
+          if (Platform.OS !== "android") return true;
+      
+          const initB = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION);
+      
+          if (!initB) {
+            const result = await PermissionsAndroid.request(
+              PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+            );
+      
+            return result === PermissionsAndroid.RESULTS.GRANTED;
+          }
+      
+          return true;
+        };
+    
+      const fillAddress = async (fill) => {
+        const b = await requestPermissions();
+        // Alert.alert(String(b));
+    
+        if (b) {    
+          const coords = {lat: null, lng: null};
+
+          setLocationLoading(true);
+    
+          Geolocation.getCurrentPosition(async (position) => {
+              // Linking.openSettings();
+              coords.lat = position.coords.latitude;
+              coords.lng = position.coords.longitude;
+
+              setForm((prev) => ({...prev, location: coords}));
+  
+                if (!coords.lat || !coords.lng){
+                setLocationLoading(false);
+                return  Alert.alert("Error fetching your current location", "", 
+                  [{
+                    text: "Retry",
+                    onPress: async () => {fillAddress()},
+                    style: "default"
+                  }]
+                );
+              }
+
+              if (fill) {
+                try {
+                  const json = await Geocoder.from(coords.lat, coords.lng);
+                  const address = json.results[0].formatted_address;
+
+                  setLocationLoading(false);
+          
+                  Alert.alert("Use this address?", address, [
+                    {
+                      text: "Use this address",
+                      onPress: () => setForm((prev) => ({...prev, address: address})),
+                      style: "default"
+                    },
+                    {
+                      text: "I will fill on my own",
+                      onPress: () => setForm((prev) => ({...prev, address: ""})),
+                      style: "cancel"
+                    }
+                  ]);
+                } catch (error) {
+                  setLocationLoading(false);
+                  Alert.alert("Error auto-filling your address.", error.message || "UNKNOWN_ERROR", [
+                    {
+                      text: "OK",
+                      style: "cancel"
+                    }
+                  ]);
+                }
+              } else {
+                setLocationLoading(false);
+              }
+  
+              
+            },
+          (error) => {
+            setLocationLoading(false);
+            Alert.alert("Error fetching your current location", error.message || "UNKNOWN_ERROR");
+  
+            return;
+          },
+          {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 10000,
+            showLocationDialog: true
+          });
+    
+    
+        } else {
+          Alert.alert("Location permission has not been granted!", "Grant location permission from app settings for address auto-fill.",
+            [{
+              text: "Cancel",
+              style: "cancel"
+          },
+          {text: "Take me to settings",
+            style: "default",
+            onPress: () => Linking.openSettings()
+          }
+        ]);
+        }
+      };
 
   const onDateChange = (_, selectedDate) => {
     setShowDatePicker(false);
@@ -57,10 +173,10 @@ export default function EditDoctorProfileScreen() {
     const mm = String(selectedDate.getMonth()+1).padStart(2, "0");
     const dd = String(selectedDate.getDate()).padStart(2, "0");
 
-    setForm({
-      ...form,
+    setForm((prev) => ({ 
+      ...prev,
       dob: `${yyyy}-${mm}-${dd}`
-    });
+    }));
   };
 
   useEffect(() => {
@@ -93,18 +209,19 @@ export default function EditDoctorProfileScreen() {
   /* -------- UI -------- */
   return (
     <ScrollView style={styles.container}>
+
       <Text style={styles.title}>Edit Owner Profile</Text>
 
       <Field
         label="Full Name"
         value={form.full_name}
-        onChange={(v) => setForm({ ...form, full_name: v })}
+        onChange={(v) => setForm((prev) => ({ ...prev, full_name: v }))}
       />
 
       <Field
         label="Email"
         value={form.email}
-        onChange={(v) => setForm({ ...form, email: v })}
+        onChange={(v) => setForm((prev) => ({ ...prev, email: v }))}
       />
 
       <Text style={styles.label}>Date of Birth</Text>
@@ -143,7 +260,7 @@ export default function EditDoctorProfileScreen() {
             styles.toggleBtn,
             form.sex === "M" && styles.toggleActive,
           ]}
-          onPress={() => setForm({ ...form, sex: "M" })}
+          onPress={() => setForm((prev) => ({ ...prev, sex: "M" }))}
         >
           <Text
             style={[
@@ -160,7 +277,7 @@ export default function EditDoctorProfileScreen() {
             styles.toggleBtn,
             form.sex === "F" && styles.toggleActive,
           ]}
-          onPress={() => setForm({ ...form, sex: "F" })}
+          onPress={() => setForm((prev) => ({ ...prev, sex: "F" }))}
         >
           <Text
             style={[
@@ -177,31 +294,55 @@ export default function EditDoctorProfileScreen() {
       <Field
         label="Language Preference"
         value={form.language_pref}
-        onChange={(v) => setForm({ ...form, language_pref: v })}
+        onChange={(v) => setForm((prev) => ({ ...prev, language_pref: v }))}
       />
 
       <Field
         label="Aadhar"
         value={form.aadhar}
-        onChange={(v) => setForm({ ...form, aadhar: v })}
+        onChange={(v) => setForm((prev) => ({ ...prev, aadhar: v }))}
       />
 
-      <Field
-        label="Village"
-        value={form.village}
-        onChange={(v) => setForm({ ...form, aadhar: v })}
+      <Text style={styles.label}>address</Text>
+
+    <View style={styles.addressRow}>
+      <TextInput
+        style={[styles.input, { flex: 1 }]}
+        value={form.address}
+        placeholder="address"
+        placeholderTextColor="#94A3B8"
+        onChangeText={(v) =>
+          setForm((prev) => ({ ...prev, address: v }))
+        }
       />
+
+      <TouchableOpacity
+        style={styles.locationBtn}
+        onPress={() => fillAddress(true)}
+      >
+        <Icon name="my-location" size={22} color="#1A1C1E" />
+      </TouchableOpacity>
+    </View>
+
+    {locationLoading && (
+    <View style={{flexDirection: "row", gap: 10}}>
+      <ActivityIndicator color={"black"}>
+      </ActivityIndicator>
+      <Text>Fetching current address</Text>
+    </View>)}
+
+      
 
       <Field
         label="Facebook ID"
         value={form.facebook_id}
-        onChange={(v) => setForm({ ...form, facebook_id: v })}
+        onChange={(v) => setForm((prev) => ({ ...prev, facebook_id: v }))}
       />
 
       <Field
         label="Instagram ID"
         value={form.instagram_id}
-        onChange={(v) => setForm({ ...form, instagram_id: v })}
+        onChange={(v) => setForm((prev) => ({ ...prev, instagram_id: v }))}
       />
 
       <TouchableOpacity
@@ -235,6 +376,15 @@ const Field = ({ label, value, onChange }) => (
 
 /* -------- STYLES -------- */
 const styles = StyleSheet.create({
+    addressRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+
+  locationBtn: {
+    padding: 6,
+  },
   container: { flex: 1, backgroundColor: "#F5F7FA", padding: 20 },
 
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
