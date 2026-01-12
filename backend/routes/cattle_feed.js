@@ -130,7 +130,7 @@ module.exports = function (app) {
                     GROUP BY fl.time_of_day, nu.id, nu.name, fc.name
                     `;
                 
-                input = [date, cattle_id]
+                input = [date, cattle_id];
                 
             } else {
                 query = 

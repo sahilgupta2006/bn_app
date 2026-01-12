@@ -59,6 +59,8 @@ CREATE TABLE IF NOT EXISTS "doctors" (
     "reviewed" BOOLEAN NOT NULL DEFAULT FALSE,
     "reviewed_by" UUID,
     "rating" DECIMAL(2,1) NOT NULL DEFAULT 0.0,
+    "rating_sum" INTEGER NOT NULL DEFAULT 0,
+    "rating_count" INTEGER NOT NULL DEFAULT 0,
     "language_pref" VARCHAR(2) NOT NULL DEFAULT 'en',
     "location" GEOGRAPHY(Point, 4326),
     "address" VARCHAR(255) NOT NULL,
@@ -67,6 +69,8 @@ CREATE TABLE IF NOT EXISTS "doctors" (
     "instagram_id" TEXT,
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE INDEX doctors_location_gix ON doctors USING GIST (location);
 
 CREATE TABLE IF NOT EXISTS "owners_mobile_numbers" (
     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -274,7 +278,7 @@ CREATE TABLE IF NOT EXISTS "vaccination_logs" (
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW() 
 );
 
-CREATE TABLE IF NOT EXISTS "doctor_ratings" (
+CREATE TABLE IF NOT EXISTS "doctors_ratings" (
     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     "doctor_id" UUID NOT NULL REFERENCES "doctors"("id") ON DELETE CASCADE,
     "owner_id" UUID REFERENCES "owners"("id") ON DELETE SET NULL,
@@ -301,3 +305,166 @@ CREATE TABLE IF NOT EXISTS "doctors_qualifications" (
 );
 
 CREATE INDEX "idx_doctor_qualifications_doctor" ON "doctors_qualifications" ("doctor_id");
+
+CREATE TABLE IF NOT EXISTS "doctors_specifications" (
+    "id" BIGSERIAL PRIMARY KEY,
+    "specification" VARCHAR(255) UNIQUE NOT NULL
+);
+
+INSERT INTO "doctors_specifications" ("specification") VALUES
+-- CORE VETERINARY PRACTICE
+('General Veterinary Practice'),
+('Large Animal Medicine'),
+('Bovine Medicine (Cattle & Buffalo)'),
+('Field Veterinary Services'),
+('Emergency Veterinary Care'),
+('Preventive Veterinary Medicine'),
+('Herd Health Management'),
+('Clinical Case Management'),
+('Farm Visit & On-Site Treatment'),
+
+-- REPRODUCTION, BREEDING & AI
+('Artificial Insemination (AI)'),
+('Estrus / Heat Detection'),
+('Pregnancy Diagnosis (PD)'),
+('Infertility Treatment'),
+('Repeat Breeder Management'),
+('Semen Handling & Thawing'),
+('Semen Storage & Transport'),
+('Bull Fertility Evaluation'),
+('Breeding Program Planning'),
+('Genetic Improvement Programs'),
+('Cross-Breeding Advisory'),
+('Indigenous Breed Development'),
+('Post-AI Follow-Up Care'),
+('Calving Assistance (Dystocia)'),
+('Post-Partum Reproductive Care'),
+
+-- DAIRY, LACTATION & UDDER HEALTH
+('Lactation Management'),
+('Milk Yield Optimization'),
+('Mastitis Diagnosis & Treatment'),
+('Udder Health Management'),
+('Teat Injury Management'),
+('Dry Period Management'),
+('Milking Hygiene Protocols'),
+('Milk Quality Improvement'),
+('Dairy Farm Health Audits'),
+
+-- DISEASE CONTROL & TREATMENT
+('Infectious Disease Management'),
+('Parasitic Disease Control (Internal & External)'),
+('Metabolic Disorders (Ketosis, Milk Fever, Acidosis)'),
+('Digestive Disorders (Bloat, Indigestion, Diarrhea)'),
+('Respiratory Diseases'),
+('Skin Diseases'),
+('Lameness & Hoof Disorders'),
+('Wound Management & Suturing'),
+('Poisoning & Toxicology'),
+('Zoonotic Disease Management'),
+
+-- VACCINATION, BIOSECURITY & PREVENTION
+('Vaccination Planning'),
+('Government Vaccination Programs'),
+('De-worming Programs'),
+('Disease Surveillance'),
+('Biosecurity Planning'),
+('Outbreak Control & Containment'),
+('Quarantine Management'),
+
+-- NUTRITION, FEEDING & DIET PLANNING
+('Cattle Nutrition Planning'),
+('Ration Balancing'),
+('Feed Formulation'),
+('Mineral Mixture Planning'),
+('Lactating Cow Diets'),
+('Dry Cow Nutrition'),
+('Calf Nutrition & Growth Programs'),
+('Fodder Crop Advisory'),
+('Feed Quality Assessment'),
+
+-- FARM, HERD & OPERATIONS MANAGEMENT
+('Herd Health Audits'),
+('Productivity Analysis'),
+('Mortality Reduction Strategies'),
+('Housing & Ventilation Planning'),
+('Waste & Manure Management'),
+('Farm Biosecurity Design'),
+('Farm Record Digitization'),
+('Farm Staff Training'),
+('Cost Optimization Advisory'),
+
+-- SURGERY, CLINICAL PROCEDURES & DIAGNOSTICS
+('Field Veterinary Surgery'),
+('Fracture & Orthopedic Care'),
+('Anesthesia & Sedation'),
+('Ultrasonography (Reproductive / Abdominal)'),
+('Laboratory Sample Collection'),
+('Necropsy / Post-Mortem Examination'),
+('On-Field Rapid Diagnostics'),
+
+-- ANIMAL WELFARE, STRESS & ENVIRONMENT
+('Heat Stress Management'),
+('Animal Welfare Compliance'),
+('Transportation Stress Management'),
+('Housing Stress Reduction'),
+('Ethical Handling & Restraint'),
+
+-- DIAGNOSTICS & TESTING
+('Pregnancy Scanning (Ultrasound / Rectal)'),
+('Blood & Biochemical Testing'),
+('Milk Testing & Mastitis Screening'),
+('Parasitology Testing'),
+('Disease Sample Collection'),
+('Herd Health Screening'),
+
+-- CERTIFICATION, COMPLIANCE & DOCUMENTATION
+('Livestock Health Certification'),
+('Transport Fitness Certification'),
+('Insurance Health Verification'),
+('Export / Movement Certification'),
+('Government Scheme Compliance'),
+
+-- FARMER SUPPORT & ADVISORY
+('Farmer Training & Awareness'),
+('Farm Setup Advisory'),
+('Digital Farm Consulting'),
+('Milk Business Advisory'),
+('Productivity Benchmarking'),
+
+-- ROLE-SPECIFIC: AIT
+('AI Procedure Execution'),
+('Estrus Detection Support'),
+('Semen Thawing & Handling'),
+('AI Equipment Maintenance'),
+('Post-AI Monitoring'),
+('Reproductive Data Recording'),
+
+-- ROLE-SPECIFIC: VP
+('Vaccination Drive Support'),
+('Sample Collection & Reporting'),
+('Basic Treatment Assistance'),
+('Farm Survey & Data Collection'),
+('Health Camp Operations');
+
+
+CREATE TABLE IF NOT EXISTS "doctors_specifications_mapping" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "specification_id" BIGINT NOT NULL REFERENCES "doctors_specifications"("id") ON DELETE CASCADE,
+    "doctor_id" UUID NOT NULL REFERENCES "doctors"("id") ON DELETE CASCADE, 
+
+    UNIQUE("specification_id", "doctor_id")
+);
+
+CREATE INDEX "idx_doctors_specifications_mapping" ON "doctors_specifications_mapping" ("doctor_id", "specification_id");
+
+CREATE TABLE IF NOT EXISTS "favorite_doctors" (
+    "id" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "doctor_id" UUID NOT NULL REFERENCES "doctors"("id") ON DELETE CASCADE,
+    "owner_id" UUID NOT NULL REFERENCES "owners"("id") ON DELETE CASCADE,
+
+    UNIQUE("doctor_id", "owner_id")
+);
+
+CREATE INDEX "idx_favorite_doctors" ON "favorite_doctors" ("owner_id", "doctor_id");
+

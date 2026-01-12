@@ -140,7 +140,7 @@ module.exports = function authRouter(app) {
           )
           RETURNING id
           `,
-          [profilePhoto, fullName, location.lat, location.lng, sex, aadhar, address, dob]
+          [profilePhoto, fullName, location.lng, location.lat, sex, aadhar, address, dob]
         );
 
         const ownerUid = ownerCreateQuery.rows[0].id;
@@ -200,7 +200,7 @@ module.exports = function authRouter(app) {
           )
           RETURNING id
           `,
-          [profilePhoto, fullName, location.lat, location.lng, sex, aadhar, dob, address, is_vp, is_vd, is_ait]
+          [profilePhoto, fullName, location.lng, location.lat, sex, aadhar, dob, address, is_vp, is_vd, is_ait]
         );
 
         const doctorUid = doctorCreateQuery.rows[0].id;

@@ -40,7 +40,7 @@ module.exports = function doctorsRouter(app) {
       );
 
       if (doctorRes.rows.length === 0) {
-        return res.status(403).json({ error: "NOT_A_DOCTOR" });
+        return res.status(404).json({ error: "DOCTOR_NOT_FOUND" });
       }
 
       const doctorId = doctorRes.rows[0].doctor_id;
@@ -100,9 +100,27 @@ module.exports = function doctorsRouter(app) {
 
       const doctorRes = await db.query(
         `
-        SELECT *
-        FROM doctors
-        WHERE id = $1
+        SELECT 
+          d.id,
+          d.full_name,
+          d.rating,
+          d.address,
+          d.is_vd,
+          d.is_ait,
+          d.is_vp,
+          ARRAY_AGG(DISTINCT ds.specification)
+            FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
+          ARRAY_AGG(DISTINCT dmn.mobile_number) 
+            FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers
+        FROM doctors d
+        INNER JOIN doctors_mobile_numbers dmn
+          ON dmn.doctor_id = d.id
+        LEFT JOIN doctors_specifications_mapping dsm
+          ON d.id = dsm.doctor_id
+        LEFT JOIN doctors_specifications ds
+          ON dsm.specification_id = ds.id
+        WHERE d.id = $1        
+        GROUP BY d.id;
         `,
         [doctorId]
       );
@@ -189,6 +207,401 @@ module.exports = function doctorsRouter(app) {
       return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
     } finally {
       client.release();
+    }
+  });
+
+  app.get("/api/doctors/fav", firebaseAuth, async (req, res) => {
+    const firebaseUid = req.firebaseUid;
+
+    try { 
+      const ownerQuery = await db.query(`
+        SELECT owner_id FROM owners_mobile_numbers WHERE 
+        firebase_uuid = $1`,
+      [firebaseUid]);
+
+      if (ownerQuery.rows.length === 0) {
+        return res.status(404).json({
+          error: "OWNER_NOT_FOUND"
+        });
+      }
+
+      const owner_id = ownerQuery.rows[0].owner_id;
+
+      const favDocsQuery = await db.query(
+        `SELECT d.id,
+          d.full_name,
+          d.dob,
+          d.sex,
+          d.email,
+          d.is_vp,
+          d.is_vd,
+          d.is_ait,
+          d.rating,
+          d.address,
+          d.created_at,
+          ARRAY_AGG(DISTINCT dmn.mobile_number)
+            FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers,
+          ARRAY_AGG(DISTINCT ds.specification)
+            FILTER (WHERE ds.specification IS NOT NULL) AS specifications
+          FROM
+          favorite_doctors fd
+          LEFT JOIN doctors d
+            ON fd.doctor_id = d.id
+          LEFT JOIN doctors_mobile_numbers dmn
+            ON dmn.doctor_id = d.id
+          LEFT JOIN doctors_specifications_mapping dsm
+            ON dsm.doctor_id = d.id
+          LEFT JOIN doctors_specifications ds
+            ON ds.id = dsm.specification_id
+          WHERE fd.owner_id = $1
+          GROUP BY d.id; 
+          `,
+          [owner_id]
+      );
+
+      const rows = favDocsQuery.rows;
+      return res.status(200).json(rows);
+
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({
+        error: "INTERNAL_SERVER_ERROR"
+      });
+    }
+  });
+
+  app.post("/api/doctors/fav", firebaseAuth, async (req, res) => {
+    const firebaseUid = req.firebaseUid;
+    const doctor_id = req.body.doctor_id;
+
+    if (!doctor_id || typeof doctor_id !== 'string') return res.status(400).json({
+      error: "INVALID_DOCTOR_ID_PROVIDED"
+    });
+
+    try {
+      const ownerQuery = await db.query(
+        `SELECT owner_id 
+        FROM owners_mobile_numbers
+        WHERE firebase_uuid = $1;`,
+        [firebaseUid]
+      );
+
+      if (ownerQuery.rows.length === 0) return res.status(404).json({
+        error: "OWNER_NOT_FOUND"
+      });
+
+      const owner_id = ownerQuery.rows[0].owner_id;
+
+      const favDocQuery = await db.query(
+        `INSERT INTO favorite_doctors 
+        (owner_id, doctor_id)
+        VALUES ($1, $2)
+        ON CONFLICT DO NOTHING
+        RETURNING id;`,
+        [owner_id, doctor_id]
+      );
+
+      if (favDocQuery.rowCount === 0) return res.status(409).json({
+        message: "DOCTOR_ALREADY_FAVORITED"
+      });
+
+      return res.status(201).json({
+        message: "DOCTOR_FAVORITED"
+      });
+
+    } catch (error) {
+      console.error(error);
+
+      if (error.code === 23503) return res.status(404).json({
+        error: "DOCTOR_NOT_FOUND"
+      });
+
+      return res.status(500).json({
+        error: "INTERNAL_SERVER_ERROR"
+      });
+    }
+  });
+
+  app.delete("/api/doctors/fav", firebaseAuth, async (req, res) => {
+    const firebaseUid = req.firebaseUid;
+    const doctor_id = req.body.doctor_id;
+
+    if (!doctor_id || typeof doctor_id !== 'string') return res.status(400).json({
+      error: "INVALID_DOCTOR_ID_PROVIDED"
+    });
+
+    try {
+      const ownerQuery = await db.query(
+        `SELECT owner_id 
+        FROM owners_mobile_numbers
+        WHERE firebase_uuid = $1;`,
+        [firebaseUid]
+      );
+
+      if (ownerQuery.rows.length === 0) return res.status(404).json({
+        error: "OWNER_NOT_FOUND"
+      });
+
+      const owner_id = ownerQuery.rows[0].owner_id;
+
+      const favDocDelQuery = await db.query(
+        `DELETE FROM favorite_doctors 
+        WHERE doctor_id = $1 AND owner_id = $2;`,
+        [doctor_id, owner_id]
+      );
+
+      if (favDocDelQuery.rowCount === 0) {
+        return res.status(404).json({
+          error: "DOCTOR_NOT_IN_FAVORITES"
+        });
+      }
+
+      return res.status(200).json({
+        message: "DOCTOR_UNFAVORITED"
+      });
+
+    } catch (error) {
+      console.error(error);
+      
+      return res.status(500).json({
+        error: "INTERNAL_SERVER_ERROR"
+      });
+    }
+  });
+
+  app.get("/api/doctors/specifications", firebaseAuth, async (req, res) => {
+    const firebaseUid = req.firebaseUid;
+
+    try {
+      const doctorQuery = await db.query(
+        `SELECT doctor_id FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1;`,
+        [firebaseUid]
+      );
+
+      if (doctorQuery.rows.length === 0) return res.status(404).json({
+        error: "DOCTOR_NOT_FOUND"
+      });
+
+      const doctor_id = doctorQuery.rows[0].doctor_id;
+
+      const specQuery = await db.query(
+        `SELECT ds.specification 
+        FROM doctors_specifications_mapping dsm
+        INNER JOIN doctors_specifications ds
+        ON ds.id = dsm.specification_id
+        WHERE dsm.doctor_id = $1;`,
+        [doctor_id]
+      );
+
+      return res.status(200).json(specQuery.rows);
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({
+        error: "INTERNAL_SERVER_ERROR"
+      });
+    }
+  });
+
+  app.post("/api/doctors/specifications", firebaseAuth, async (req, res) => {
+    const firebaseUid = req.firebaseUid;
+    const { specifications } = req.body;
+
+    if (!Array.isArray(specifications) || specifications.length === 0) return res.status(400).json({
+      error: "INVALID_SPECIFICATIONS"
+    });
+
+    const client = await db.connect();
+
+    try {
+      const doctorQuery = await client.query(
+        `SELECT doctor_id FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1;`,
+        [firebaseUid]
+      );
+
+      if (doctorQuery.rows.length === 0) return res.status(404).json({
+        error: "DOCTOR_NOT_FOUND"
+      });
+
+      const doctor_id = doctorQuery.rows[0].doctor_id;
+
+      await client.query("BEGIN");
+
+      for (const idx of specifications) {
+        if (!Number.isInteger(idx)) {
+          await client.query("ROLLBACK");
+          return res.status(400).json({
+            error: "INVALID_SPECIFICATION"
+          });
+        }
+
+        if (!(idx >= 1 && idx <= 107)) {
+          await client.query("ROLLBACK");
+          return res.status(400).json({
+            error: "INVALID_SPECIFICATION"
+          });
+        }
+
+        await client.query(
+          `INSERT INTO doctors_specifications_mapping 
+          (specification_id, doctor_id)
+          VALUES ($1, $2) 
+          ON CONFLICT DO NOTHING;`,
+          [idx, doctor_id]
+        );
+      }
+
+      await client.query("COMMIT");
+
+      return res.status(200).json({
+        message: "SPECIFICATIONS_ADDED_SUCCESSFULLY"
+      });
+
+    } catch (error) {
+      await client.query("ROLLBACK");
+      console.error(error);
+      return res.status(500).json({
+        error: "INTERNAL_SERVER_ERROR"
+      });
+    } finally {
+      client.release();
+    }
+  });
+
+  app.delete("/api/doctors/specifications", firebaseAuth, async (req, res) => {
+    const firebaseUid = req.firebaseUid;
+    const specification_id = Number(req.body.specification_id);
+
+    if (!specification_id || Number.isNaN(specification_id)) return res.status(400).json({
+      error: "INVALID_SPECIFICATIONS"
+    });
+
+
+    try {
+      const doctorQuery = await db.query(
+        `SELECT doctor_id FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1;`,
+        [firebaseUid]
+      );
+
+      if (doctorQuery.rows.length === 0) return res.status(404).json({
+        error: "DOCTOR_NOT_FOUND"
+      });
+
+      const doctor_id = doctorQuery.rows[0].doctor_id;
+
+      if (!Number.isInteger(specification_id)) {
+        return res.status(400).json({
+          error: "INVALID_SPECIFICATION"
+        });
+      }
+
+      if (!(specification_id >= 1 && specification_id <= 107)) {
+        return res.status(400).json({
+          error: "INVALID_SPECIFICATION"
+        });
+      }
+
+      const delQuery = await db.query(
+        `DELETE FROM doctors_specifications_mapping
+        WHERE specification_id = $1 AND doctor_id = $2;`,
+        [specification_id, doctor_id]
+      );
+
+      if (delQuery.rowCount === 0) return res.status(404).json({
+        error: "SPECIFICATION_NOT_ASSIGNED"
+      });
+
+      return res.status(200).json({
+        message: "SPECIFICATION_REMOVED_SUCCESSFULLY"
+      });
+
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({
+        error: "INTERNAL_SERVER_ERROR"
+      });
+    } 
+  });
+
+  app.get("/api/doctors/nearby/:distKm", firebaseAuth, async (req, res) => {
+    console.log("someone tryna find doctors nearby");
+    const firebaseUid = req.firebaseUid;
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+
+    const distKm = Number(req.params.distKm);
+
+    if (
+      Number.isNaN(distKm) || distKm <= 0 ||
+      Number.isNaN(lat) || lat < -90 || lat > 90 ||
+      Number.isNaN(lng) || lng < -180 || lng > 180
+    ) {
+      return res.status(400).json({
+        error: "INVALID_DISTANCE_OR_COORDINATES"
+      });
+    }
+
+    const dist = distKm*1000;
+
+    try {
+      const ownerQuery = await db.query(
+        `SELECT owner_id FROM owners_mobile_numbers 
+        WHERE firebase_uuid = $1;`,
+        [firebaseUid]
+      );
+
+      if (ownerQuery.rows.length === 0) return res.status(404).json({
+        error: "OWNER_NOT_FOUND"
+      });
+
+      const owner_id = ownerQuery.rows[0].owner_id;
+
+      await db.query(
+        `UPDATE owners 
+        SET location = ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography
+        WHERE id = $3`,
+        [lng, lat, owner_id]
+      );
+
+      const doctors = await db.query(
+        `SELECT d.id,
+          d.full_name,
+          d.rating,
+          d.address,
+          ARRAY_AGG(DISTINCT dmn.mobile_number)
+            FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers,
+          ARRAY_AGG(DISTINCT ds.specification)
+            FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
+          ST_Distance(
+            d.location,
+            ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography
+          ) AS distance
+        FROM doctors d
+        LEFT JOIN doctors_mobile_numbers dmn
+          ON dmn.doctor_id = d.id
+        LEFT JOIN doctors_specifications_mapping dsm
+          ON dsm.doctor_id = d.id
+        LEFT JOIN doctors_specifications ds
+          ON dsm.specification_id = ds.id
+        WHERE ST_DWithin(
+            d.location,
+            ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography,
+            $1
+          )
+        GROUP BY d.id
+        ORDER BY distance ASC;`,
+        [dist, lng, lat]
+      );
+
+      return res.status(200).json(doctors.rows);
+
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({
+        error: "INTERNAL_SERVER_ERROR"
+      });
     }
   });
 
