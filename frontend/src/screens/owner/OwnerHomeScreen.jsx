@@ -82,6 +82,7 @@ export default function OwnerHomeScreen({navigation}) {
           title="Doctor Consultation"
           descr="Find Nearby Vets"
           emoji="🩺"
+          onPress={() => navigation.navigate("DoctorDiscovery")}
         />
 
         <Card
@@ -92,7 +93,7 @@ export default function OwnerHomeScreen({navigation}) {
         />
 
         <Card
-          title="Feed + Milk Utilities"
+          title="Feed & Milk Utilities"
           descr="Cattle Feed and Milk Management"
           emoji="🌾🍼"
           onPress={() => navigation.navigate("FeedMilk")}
@@ -100,9 +101,33 @@ export default function OwnerHomeScreen({navigation}) {
 
 
         <Card
-          title="Family Health Records"
-          descr="Medical History"
+          title="Family Health"
+          descr="View Complete Records of Your Cattles"
           emoji="📝"
+        />
+
+        <Card
+          title="Trade Cattles"
+          descr="Buy or Sell Cattles"
+          emoji="💵"
+        />
+
+        <Card
+          title="Knowledge"
+          descr="Learn More About Animal Husbandry"
+          emoji="🧠"
+        />
+
+        <Card
+          title="Notifications"
+          descr="View Your Notifications"
+          emoji="🔔"
+        />
+
+        <Card
+          title="Analytics"
+          descr="View Cattle Analytics"
+          emoji="📊"
         />
       </View>
 

@@ -37,7 +37,7 @@ function buildDietPlanTree(rows) {
 
 module.exports = function (app) {
 
-    app.post("/api/diet-plan", firebaseAuth, async (req, res) => {
+    app.post("/api/diet-plans", firebaseAuth, async (req, res) => {
         const firebaseUid = req.firebaseUid;
         const diet_plans = req.body.diet_plans;
 
@@ -113,7 +113,7 @@ module.exports = function (app) {
         }
     });
 
-    app.get("/api/diet-plan", firebaseAuth, async (req, res) => {
+    app.get("/api/diet-plans", firebaseAuth, async (req, res) => {
         const firebaseUid = req.firebaseUid;
 
         try {
@@ -158,7 +158,7 @@ module.exports = function (app) {
         }
     });
 
-    app.patch("/api/diet-plan/:plan_id", firebaseAuth, async (req, res) => {
+    app.patch("/api/diet-plans/:plan_id", firebaseAuth, async (req, res) => {
         const firebaseUid = req.firebaseUid;
         const { plan_id } = req.params;
         const { name, values } = req.body;
@@ -251,7 +251,7 @@ module.exports = function (app) {
         }
     });
 
-    app.delete("/api/diet-plan/:plan_id", firebaseAuth, async (req, res) => {
+    app.delete("/api/diet-plans/:plan_id", firebaseAuth, async (req, res) => {
         const firebaseUid = req.firebaseUid;
         const { plan_id } = req.params;
 

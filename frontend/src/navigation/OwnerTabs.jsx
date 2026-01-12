@@ -8,6 +8,7 @@ import OwnerMapScreen from '../screens/owner/OwnerMapScreen';
 import OwnerProfileStack from "../navigation/OwnerProfileStack";
 import OwnerHomeScreen from '../screens/owner/OwnerHomeScreen';
 import OwnerHomeStack from './OwnerHomeStack';
+import FindDoctorsScreen from "../screens/owner/doctor_discovery/FindDoctorsScreen";
 
 const Tab = createBottomTabNavigator();
 

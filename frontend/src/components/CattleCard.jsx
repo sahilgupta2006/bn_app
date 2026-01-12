@@ -1,238 +1,445 @@
-import React, { useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, Image } from "react-native";
-import Icon from "react-native-vector-icons/MaterialIcons";
+import {
+  StyleSheet,
+  Text,
+  View,
+  TouchableOpacity,
+  Image,
+  Alert,
+  Linking
+} from "react-native";
 
-const CattleCard = ({ cattle, mode, dietPlans, feedValue, onChangeFeed, onOpenDietModal }) => {
-  const [expanded, setExpanded] = useState(false);
+import { useCallback, useState } from "react";
+import { FlatList, TextInput } from "react-native-gesture-handler";
+
+import hashColorFromId from "../utils/hashColorFromId";
+import { Checkbox } from "react-native-paper";
+
+export default function CattleCard({
+  tag_id,
+  breed,
+  type,
+  sex,
+  in_milk,
+  photo, // <-- URL string
+  dietHandler,
+  manualHandler,
+  fetchDietPlans,
+  dietPlans,
+
+  feedData,
+  feedSetter,
+
+  selectionFeedMode,
+  setSelectionFeedMode,
+
+  selectedFeedTagIds,
+  setSelectedFeedTagIds,
+
+  selectedMilkTagIds,
+  setSelectedMilkTagIds,
+
+  feedMasterTagId,
+  setFeedMasterTagId,
+
+  milkMasterTagId,
+  setMilkMasterTagId,
+
+  cattleMilkData,
+  setCattleMilkData,
+
+  currentMode,
+
+  selectionMilkMode,
+  setSelectionMilkMode
+}) {
+  const [expandedMode, setExpandedMode] = useState(false);
+  const [showDietPlans, setShowDietPlans] = useState(false);
+
+  const [imgError, setImgError] = useState(false);
+
+  const [loading, setLoading] = useState(false);
+  const [color, setColor] = useState(null);
+
+  const handleDietPlanButtonClick = async () => {
+    const b = showDietPlans;
+
+    if (!b) {
+      try {
+        setLoading(true);
+        await fetchDietPlans();
+        setShowDietPlans(!b);
+        setLoading(false);
+      } catch (error) {
+        setLoading(false);
+        Alert.alert("Error fetching diet plans", error.error || error.message || "UNKNOWN_ERROR");
+      }
+    } else {
+      setShowDietPlans(!b);
+    }
+  };
+
+  const handleDropDown = () => {
+    if (currentMode === "FEED") setExpandedMode((prev) => !prev);
+  };
+
+  const removeItem = useCallback(({ item, currentMode }) => {
+    if (currentMode === "FEED") {
+      setSelectedFeedTagIds((prev) => {
+        // Create a new Set from the old one (Immutable update)
+        const newSet = new Set(prev);
+        
+        if (feedMasterTagId === tag_id && prev.size > 1) {
+          Alert.alert("Not Allowed!", "This cattle's feed data is being used for filling other cattles' info!");
+          return prev;
+        }
+
+        newSet.delete(item);
+        
+        if (newSet.size === 0) {
+          setFeedMasterTagId(null);
+        }
+
+        return newSet;
+      });
+    } else {
+      setSelectedMilkTagIds((prev) => {
+        const newSet = new Set(prev);
+
+        if (milkMasterTagId === tag_id && prev.size > 1) {
+          Alert.alert("Not Allowed!", "This cattle's milk data is being used for filling other cattles' info!");
+          return prev; 
+        }
+
+        newSet.delete(item);
+
+        if (newSet.size === 0) {
+          setMilkMasterTagId(null);
+        }
+
+        return newSet;
+      })
+    }
+    
+  }, [feedMasterTagId, tag_id, setSelectedFeedTagIds, setFeedMasterTagId, milkMasterTagId, setMilkMasterTagId, setSelectedMilkTagIds,
+    setMilkMasterTagId
+  ]); // Dependencies
+
+  const addItem = useCallback(({ item, currentMode }) => {
+    if (currentMode === "FEED") {
+      setSelectedFeedTagIds((prev) => {
+        const newSet = new Set(prev);
+        newSet.add(item);
+        // Linking.openSettings();
+        return newSet;
+      });
+    } else {
+      setSelectedMilkTagIds((prev) => {
+        const newSet = new Set(prev);
+        newSet.add(item);
+        return newSet;
+      });
+    }
+    
+  }, [setSelectedFeedTagIds, setSelectedMilkTagIds]);
+
 
   return (
-    <View style={styles.cattleCard}>
-      {/* 🔝 Header row */}
-      <View style={styles.row}>
-        <Image source={{ uri: cattle.photo }} style={styles.cattleImage} />
-
-        <View style={{ flex: 1 }}>
-          <Text style={styles.tag}>{cattle.tag_id}</Text>
-          <Text style={styles.meta}>
-            {cattle.breed} • {cattle.sex}
-          </Text>
-        </View>
-
-        {cattle.in_milk && (
-          <View style={styles.inMilkBadge}>
-            <Text style={styles.inMilkText}>In Milk</Text>
-          </View>
+    <View style={{flexDirection: "column"}}>
+      {((currentMode === "FEED" && selectionFeedMode) || (currentMode === "MILK" && selectionMilkMode)) && (
+        <Checkbox
+        status={(selectedFeedTagIds.has(tag_id) || selectedMilkTagIds.has(tag_id)) ? 'checked' : 'unchecked'}
+        onPress={() => {
+          // Alert.alert("", currentMode);
+          if (currentMode === "FEED") {
+            if (selectedFeedTagIds.has(tag_id)) {
+              removeItem({ item: tag_id, currentMode: currentMode });
+            } else {
+              addItem({ item: tag_id, currentMode: currentMode });
+            }
+          } else {
+            // Alert.alert("", currentMode);
+            if (selectedMilkTagIds.has(tag_id)) {
+              removeItem({ item: tag_id, currentMode: currentMode });
+            } else {
+              addItem({ item: tag_id, currentMode: currentMode });
+            }
+          }
+        }}
+        />
         )}
 
-        <TouchableOpacity
-        onPress={() => {
-            const next = !expanded;
-            setExpanded(next);
+      <View style={[styles.container, color && {backgroundColor: color}]}>
+      {/* TOP ROW: IMAGE + DETAILS */}
+      <View style={{ flexDirection: "row" }}>
+        {/* IMAGE */}
+        <Image
+          source={
+            (!photo || imgError)
+              ? require("../assets/photo_not_loaded_placeholder.jpg")
+              : {uri: photo} // optional fallback
+          }
+          style={styles.photo}
+          resizeMode="cover"
+        />
 
-            // 👇 initialize default feed state on first open
-            if (next && !feedValue) {
-            onChangeFeed({
-                mode: "PLAN",
-                planId: dietPlans?.[0]?.diet_plan_id || null,
-            });
-            }
-        }}
-        >
+        {/* TEXT CONTENT */}
+        <View style={{ flex: 1, marginLeft: 10 }}>
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+            }}
+          >
+            <Text style={styles.titleText}>{tag_id}</Text>
 
-          <Icon
-            name={expanded ? "expand-less" : "expand-more"}
-            size={26}
-            color="#1A1C1E"
-          />
-        </TouchableOpacity>
+            {in_milk && (
+              <View style={styles.inMilkMarkerStyle}>
+                <Text style={{ fontSize: 12 }}>In Milk</Text>
+              </View>
+            )}
+          </View>
+
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <Text >
+              {type} · {breed} · {sex}
+            </Text>
+
+            {currentMode === "FEED" && (<TouchableOpacity
+              style={styles.chevronStyle}
+              onPress={handleDropDown}
+            >
+              <Text>{expandedMode ? "▴" : "▾"}</Text>
+            </TouchableOpacity>)}
+            
+          </View>
+        </View>
       </View>
 
-      {/* 🔽 Expanded section */}
-      {/* 🔽 Expanded section */}
-        {expanded && mode === "FEED" && (
-        <View style={styles.expanded}>
-            <View style={styles.feedChoiceRow}>
-            <TouchableOpacity
-                style={[
-                styles.feedChoiceBtn,
-                (!feedValue || feedValue.mode === "PLAN") && styles.feedChoiceActive
-                ]}
-                onPress={() =>
-                onChangeFeed({
-                    mode: "PLAN",
-                    planId: feedValue?.planId ?? null
-                })
+      {currentMode === "MILK" && <View 
+          style={{flexDirection: "row", alignItems: "center"}}>
+            <Checkbox 
+            status={(selectionMilkMode && milkMasterTagId === tag_id) ? "checked" : "unchecked"}
+            onPress={() => {
+              if (milkMasterTagId) {
+                if (milkMasterTagId !== tag_id) Alert.alert("Message!", `Already a cattle selected (tag id: ${milkMasterTagId}) for applying milk (ml) values of other cattles. Unselect that cattle to proceed!`);
+                else {
+                  setMilkMasterTagId(null);
+                  setSelectionMilkMode(false);
+                  setSelectedMilkTagIds(() => new Set([]));
                 }
-            >
-                <Text style={styles.feedChoiceText}>Diet Plan</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-                style={[
-                styles.feedChoiceBtn,
-                feedValue?.mode === "MANUAL" && styles.feedChoiceActive
-                ]}
-                onPress={() =>
-                onChangeFeed({
-                    mode: "MANUAL",
-                    manualValues: {}
-                })
-                }
-            >
-                <Text style={styles.feedChoiceText}>Manual</Text>
-            </TouchableOpacity>
+              } else {
+                setSelectionMilkMode(true);
+                setMilkMasterTagId(tag_id);
+                setSelectedMilkTagIds(() => new Set([tag_id]));
+              }
+            }}/>
+            <Text>Apply For...</Text>
             </View>
+            }
 
-            {/* 🔍 Selected summary */}
-            {feedValue?.mode === "PLAN" && feedValue?.planId && (
-            <Text style={styles.selectedText}>
-                Selected plan:{" "}
-                {
-                dietPlans.find(
-                    (p) => p.diet_plan_id === feedValue.planId
-                )?.name || "Unknown"
-                }
-            </Text>
-            )}
+      {currentMode === "MILK" && (
+        <TextInput 
+          value={cattleMilkData[tag_id]}
+          keyboardType="numeric"
+          placeholder="Milk extracted (in ml)"
+          placeholderTextColor={"gray"}
+          style={{color: "black"}}
+          onChangeText={(v) => {
+            const n = Number(v) || 0; 
 
-            {feedValue?.mode === "MANUAL" && (
-            <Text style={styles.selectedText}>
-                Manual feed entry selected
-            </Text>
-            )}
+            setCattleMilkData((prev) => ({
+              ...prev,
+              [tag_id]: n
+            }));
+          }}
+        />)}
 
-            {/* Open modal */}
-            {(!feedValue || feedValue.mode === "PLAN") && (
+      {/* EXPANDED ACTIONS */}
+      {(currentMode === "FEED" && expandedMode) && (
+        <View style={{ marginTop: 10 }}>
+          <View 
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-evenly",
+            }}
+          >
             <TouchableOpacity
-                style={styles.selectPlanBtn}
-                onPress={() =>
-                    onOpenDietModal(cattle.tag_id, feedValue?.planId)
-                }
-                >
-                <Text style={styles.selectPlanText}>
-                    {feedValue?.planId ? "Change Diet Plan" : "Select Diet Plan"}
-                </Text>
-                </TouchableOpacity>
+              style={[styles.actionBtn, styles.primaryBtn]}
+              onPress={async () => {
+                handleDietPlanButtonClick();
+              }}
+            >
+              <Text style={styles.primaryText}>{!showDietPlans ? "Apply Diet Plan" : "Go Back"}</Text>
+            </TouchableOpacity>
 
+            <TouchableOpacity
+              style={[styles.actionBtn, styles.secondaryBtn]}
+              onPress={() => manualHandler(tag_id)}
+            >
+              <Text style={styles.secondaryText}>Fill Manually</Text>
+            </TouchableOpacity>
+
+            {showDietPlans && (
+              <TouchableOpacity
+              style={[styles.actionBtn, styles.secondaryBtn]}
+              onPress={() => setColor("#FFFFFF")}
+            >
+              <Text style={styles.secondaryText}>X</Text>
+            </TouchableOpacity>
             )}
-        </View>
-        )}
+          </View>
+          <Text></Text>
+          {loading && <Text>Fetching your diet plans...</Text>}
+          <View 
+          style={{flexDirection: "row", alignItems: "center"}}>
+            {currentMode === "FEED" && (<Checkbox 
+            status={(selectionFeedMode && feedMasterTagId === tag_id) || (selectionMilkMode && milkMasterTagId === tag_id) ? "checked" : "unchecked"}
+            onPress={() => {
+              if (currentMode === "FEED") {
+                if (feedMasterTagId) {
+                  if (feedMasterTagId !== tag_id) Alert.alert("Message!", `Already a cattle selected (tag id: ${feedMasterTagId}) for applying feed values of other cattles. Unselect that cattle to proceed!`);
+                  else {
+                    setFeedMasterTagId(null);
+                    setSelectionFeedMode(false);
+                    setSelectedFeedTagIds(() => new Set([]));
+                  }
+                } else {
+                  setSelectionFeedMode(true);
+                  setFeedMasterTagId(tag_id);
+                  setSelectedFeedTagIds(() => new Set([tag_id]));
+                }
+              } else {
+                if (milkMasterTagId) {
+                  if (milkMasterTagId !== tag_id) Alert.alert("Message!", `Already a cattle selected (tag id: ${milkMasterTagId}) for applying milk (ml) values of other cattles. Unselect that cattle to proceed!`);
+                  else {
+                    setMilkMasterTagId(null);
+                    setSelectionMilkMode(false);
+                    setSelectedMilkTagIds(() => new Set([]));
+                  }
+                } else {
+                  setSelectionMilkMode(true);
+                  setMilkMasterTagId(tag_id);
+                  setSelectedMilkTagIds(() => new Set([tag_id]));
+                }
+              }
+              
+            }}/>)}
 
+            <Text>Apply For...</Text>
+          </View>
+          
+          <View>
+            {(showDietPlans) && (
+              (dietPlans && dietPlans.length > 0) ?
+                (
+                  <FlatList
+                  data={dietPlans}
+                  horizontal={true}
+                  keyExtractor={(item) => item.diet_plan_id}
+                  renderItem={({item, idx}) => (
+                    <TouchableOpacity style={[
+                      styles.dietPlanButtonStyle,
+                      {
+                        backgroundColor: hashColorFromId(item.diet_plan_id)
+                      }
+                    ]}
+                    onPress={() => {
+                      feedSetter(item, tag_id)
+                      setColor(hashColorFromId(item.diet_plan_id))
+                    }}
+                    onLongPress={() => dietHandler(tag_id)}
+                    >
+                      <Text>{item.name}</Text>
+                    </TouchableOpacity>
+                  )}
+                  />
+                ) : (
+                  <Text>You don't have any diet plans!</Text>
+                )
+            )
+            }
+            
+          </View>
+        </View>
+      )}
+    </View>
     </View>
   );
-};
+}
 
-export default CattleCard;
-
-/* ---------- Styles ---------- */
 const styles = StyleSheet.create({
-
-    selectedText: {
-  marginTop: 8,
-  fontSize: 12,
-  fontWeight: "600",
-  color: "#4B5563",
-},
-
-    selectPlanBtn: {
-  marginTop: 10,
-  paddingVertical: 12,
-  borderRadius: 10,
-  backgroundColor: "#1A1C1E",
-  alignItems: "center",
-},
-
-selectPlanText: {
-  color: "#FFF",
-  fontSize: 13,
-  fontWeight: "700",
-},
-
-    feedChoiceRow: {
-  flexDirection: "row",
-  backgroundColor: "#E5E7EB",
-  borderRadius: 10,
-  padding: 4,
-  marginTop: 8,
-},
-
-feedChoiceBtn: {
-  flex: 1,
-  paddingVertical: 10,
-  alignItems: "center",
-  borderRadius: 8,
-},
-
-feedChoiceActive: {
-  backgroundColor: "#FFFFFF",
-},
-
-feedChoiceText: {
-  fontSize: 13,
-  fontWeight: "600",
-  color: "#374151",
-},
-
-feedChoiceTextActive: {
-  color: "#1A1C1E",
-  fontWeight: "700",
-},
-
-  cattleCard: {
-    backgroundColor: "#FFF",
-    padding: 12,
-    borderRadius: 14,
-    marginBottom: 12,
-    elevation: 2,
+  dietPlanButtonStyle: {
+    padding: 5,
+    borderColor: "black",
+    borderWidth: 1,
+    borderRadius: 5,
+    marginRight: 5
   },
-
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  cattleImage: {
-    width: 56,
-    height: 56,
-    borderRadius: 8,
-    marginRight: 12,
-  },
-
-  tag: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#1A1C1E",
-  },
-
-  meta: {
-    fontSize: 12,
-    color: "#6C727A",
-    marginTop: 2,
-  },
-
-  inMilkBadge: {
-    backgroundColor: "#E0F2FE",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-    marginRight: 6,
-  },
-
-  inMilkText: {
-    fontSize: 11,
-    color: "#0284C7",
-    fontWeight: "600",
-  },
-
-  expanded: {
-    marginTop: 12,
-    paddingTop: 12,
-    borderTopWidth: 1,
+  container: {
+    padding: 10,
+    borderWidth: 1,
     borderColor: "#E5E7EB",
+    borderRadius: 10,
+    marginBottom: 10,
+    backgroundColor: "#FFFFFF",
   },
 
-  placeholder: {
-    fontSize: 12,
-    color: "#6C727A",
+  photo: {
+    width: 60,
+    height: 60,
+    borderRadius: 8,
+    backgroundColor: "#E5E7EB",
+  },
+
+  titleText: {
+    fontSize: 15,
+    fontWeight: "bold",
+  },
+
+  chevronStyle: {
+    borderColor: "#E7E5EB",
+    borderWidth: 1,
+    borderRadius: 5,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+
+  inMilkMarkerStyle: {
+    backgroundColor: "#E0F2FE",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 5,
+  },
+
+  actionBtn: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 6,
+  },
+
+  primaryBtn: {
+    backgroundColor: "#DBEAFE",
+  },
+
+  secondaryBtn: {
+    backgroundColor: "#F3F4F6",
+  },
+
+  primaryText: {
+    color: "#1D4ED8",
+    fontWeight: "600",
+    fontSize: 13,
+  },
+
+  secondaryText: {
+    color: "#374151",
+    fontWeight: "600",
+    fontSize: 13,
   },
 });

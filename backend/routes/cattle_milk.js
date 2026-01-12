@@ -1,5 +1,6 @@
 
 const firebaseAuth = require("../middlewares/firebaseAuth");
+const db = require("../db");
 
 async function verifyCattleOwner(tag_id, firebaseUid, db) {
     if (!tag_id || typeof tag_id !== "string") {
@@ -41,18 +42,14 @@ module.exports = function (app) {
 
     app.post("/api/cattle-milk", firebaseAuth, async (req, res) => {
         const firebaseUid = req.firebaseUid;
-        const { tag_id, date, time_of_day, quantity_ml } = req.body;
+        const { date, time_of_day, milk_data } = req.body;
 
-        if (!tag_id || !date || !time_of_day || quantity_ml == null) {
+        if (!date || !time_of_day || !milk_data || typeof milk_data !== "object") {
             return res.status(400).json({ error: "MISSING_FIELDS" });
         }
 
         if (!["MORNING", "EVENING"].includes(time_of_day)) {
             return res.status(400).json({ error: "INVALID_SLOT" });
-        }
-
-        if (!Number.isInteger(quantity_ml) || quantity_ml < 0) {
-            return res.status(400).json({ error: "INVALID_QUANTITY" });
         }
 
         const dateRegex = /^[1-9][0-9]{3}-[0-1][0-9]-[0-9]{2}$/;
@@ -65,22 +62,29 @@ module.exports = function (app) {
         try {
             await client.query("BEGIN");
 
-            const { result, cattle_id } =
+            for (const [tag_id, quantity_ml] of Object.entries(milk_data)) {
+
+                if (!Number.isInteger(quantity_ml) || quantity_ml <= 0) {
+                    throw new Error("INVALID_QUANTITY");
+                }
+
+                const { result, cattle_id } =
                 await verifyCattleOwner(tag_id, firebaseUid, client);
 
-            if (!result) {
-                await client.query("ROLLBACK");
-                return res.status(403).json({ error: "OWNER_DOES_NOT_OWN_CATTLE" });
-            }
+                if (!result) {
+                    await client.query("ROLLBACK");
+                    return res.status(403).json({ error: "OWNER_DOES_NOT_OWN_CATTLE" });
+                }
 
-            await client.query(
-                `INSERT INTO milk_extraction_logs
-                (cattle_id, quantity_ml, time_of_day, log_date)
-                VALUES ($1, $2, $3, $4)
-                ON CONFLICT (cattle_id, time_of_day, log_date)
-                DO UPDATE SET quantity_ml = EXCLUDED.quantity_ml`,
-                [cattle_id, quantity_ml, time_of_day, date]
-            );
+                await client.query(
+                    `INSERT INTO milk_extraction_logs
+                    (cattle_id, quantity_ml, time_of_day, log_date)
+                    VALUES ($1, $2, $3, $4)
+                    ON CONFLICT (cattle_id, time_of_day, log_date)
+                    DO UPDATE SET quantity_ml = EXCLUDED.quantity_ml`,
+                    [cattle_id, quantity_ml, time_of_day, date]
+                );
+            }
 
             await client.query("COMMIT");
 
@@ -88,7 +92,9 @@ module.exports = function (app) {
 
         } catch (error) {
             await client.query("ROLLBACK");
-            return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
+
+            if (error.message === "INVALID_QUANTITY") return res.status(400).json({error: error.message});
+            else return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
         } finally {
             client.release();
         }

@@ -28,8 +28,8 @@ module.exports = function doctorQualificationsRoute(app) {
             );
 
             if (doctorRes.rows.length === 0) {
-                return res.status(403).json({
-                    error: "NOT_A_DOCTOR"
+                return res.status(404).json({
+                    error: "DOCTOR_NOT_FOUND"
                 });
             }
 
@@ -77,8 +77,8 @@ module.exports = function doctorQualificationsRoute(app) {
             );
 
             if (doctorRes.rows.length === 0) {
-                return res.status(403).json({
-                    error: "NOT_A_DOCTOR"
+                return res.status(404).json({
+                    error: "DOCTOR_NOT_FOUND"
                 });
             }
 
@@ -136,8 +136,8 @@ module.exports = function doctorQualificationsRoute(app) {
             );
 
             if (doctorRes.rows.length === 0) {
-                return res.status(403).json({
-                    error: "NOT_A_DOCTOR"
+                return res.status(404).json({
+                    error: "DOCTOR_NOT_FOUND"
                 });
             }
 
@@ -196,8 +196,8 @@ module.exports = function doctorQualificationsRoute(app) {
             );
 
             if (doctorRes.rows.length === 0) {
-                return res.status(403).json({
-                    error: "NOT_A_DOCTOR"
+                return res.status(404).json({
+                    error: "DOCTOR_NOT_FOUND"
                 });
             }
 
