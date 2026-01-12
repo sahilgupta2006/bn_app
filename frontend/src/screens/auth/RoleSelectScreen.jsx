@@ -3,14 +3,12 @@ import { View, Text, TouchableOpacity, StyleSheet, Dimensions, Alert } from "rea
 
 const { width } = Dimensions.get("window");
 
-export default function RoleSelectScreen({ navigation }) {
+import { PermissionsAndroid, Platform, Linking } from "react-native";
+import Geocoder from "react-native-geocoding";
 
-  useEffect(() => {
-  fetch("http://192.168.0.224:3000/")
-    .then(res => res.text())
-    .then(data => Alert.alert("FETCH OK", data))
-    .catch(err => Alert.alert("FETCH FAIL", err.message));
-}, []);
+import Geolocation from "react-native-geolocation-service";
+
+export default function RoleSelectScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
@@ -37,7 +35,7 @@ export default function RoleSelectScreen({ navigation }) {
           onPress={() => navigation.navigate("Login", { role: "doctor" })}
         >
           <Text style={styles.cardEmoji}>🩺</Text>
-          <Text style={styles.cardText}>I am a doctor</Text>
+          <Text style={styles.cardText}>I am a veterinarian</Text>
         </TouchableOpacity>
       </View>
 

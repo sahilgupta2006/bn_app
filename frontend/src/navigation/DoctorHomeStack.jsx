@@ -11,7 +11,7 @@ export default function DoctorHomeStack() {
         name="DoctorHome"
         component={DoctorHomeScreen}
         options={{
-          headerShown: true, // tabs already show context
+          title: "Home" // tabs already show context
         }}
       />
     </Stack.Navigator>

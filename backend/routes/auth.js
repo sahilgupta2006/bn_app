@@ -80,9 +80,10 @@ module.exports = function authRouter(app) {
     const sex = req.body.sex;
     const language_pref = req.body.language_pref;
     const aadhar = req.body.aadhar;
-    const village = req.body.village;
+    const address = req.body.address;
 
     if (
+      !address ||
       !profilePhoto ||
       !fullName ||
       !sex ||
@@ -123,7 +124,7 @@ module.exports = function authRouter(app) {
 
         await client.query("BEGIN");
 
-        const ownerCreateQuery = await db.query(
+        const ownerCreateQuery = await client.query(
           `
           INSERT INTO owners (
             profile_photo,
@@ -131,7 +132,7 @@ module.exports = function authRouter(app) {
             location,
             sex,
             aadhar,
-            village,
+            address,
             dob
           ) VALUES (
             $1, $2, ST_SetSRID(ST_MakePoint($3, $4), 4326)::geography,
@@ -139,12 +140,12 @@ module.exports = function authRouter(app) {
           )
           RETURNING id
           `,
-          [profilePhoto, fullName, location.lat, location.lng, sex, aadhar, village, dob]
+          [profilePhoto, fullName, location.lng, location.lat, sex, aadhar, address, dob]
         );
 
         const ownerUid = ownerCreateQuery.rows[0].id;
 
-        await db.query(
+        await client.query(
           `
           INSERT INTO owners_mobile_numbers (
             mobile_number,
@@ -161,6 +162,14 @@ module.exports = function authRouter(app) {
 
       } else {
 
+        const is_vp = req.body.is_vp;
+        const is_vd = req.body.is_vd;
+        const is_ait = req.body.is_ait;
+
+        if (!is_vp && !is_vd && !is_ait) {
+          return res.status(400).json({ error: "NO_DOCTOR_ROLE_SELECTED" });
+        }
+
         const existsQuery = await db.query(
           `SELECT 1 FROM doctors_mobile_numbers WHERE firebase_uuid = $1`,
           [firebaseUid]
@@ -172,7 +181,7 @@ module.exports = function authRouter(app) {
 
         await client.query("BEGIN");
 
-        const doctorCreateQuery = await db.query(
+        const doctorCreateQuery = await client.query(
           `
           INSERT INTO doctors (
             profile_photo,
@@ -180,19 +189,23 @@ module.exports = function authRouter(app) {
             location,
             sex,
             aadhar,
-            dob
+            dob,
+            address,
+            is_vp,
+            is_vd,
+            is_ait
           ) VALUES (
             $1, $2, ST_SetSRID(ST_MakePoint($3, $4), 4326)::geography,
-            $5, $6, $7
+            $5, $6, $7, $8, $9, $10, $11
           )
           RETURNING id
           `,
-          [profilePhoto, fullName, location.lat, location.lng, sex, aadhar, dob]
+          [profilePhoto, fullName, location.lng, location.lat, sex, aadhar, dob, address, is_vp, is_vd, is_ait]
         );
 
         const doctorUid = doctorCreateQuery.rows[0].id;
 
-        await db.query(
+        await client.query(
           `
           INSERT INTO doctors_mobile_numbers (
             mobile_number,

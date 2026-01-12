@@ -16,4 +16,17 @@ export const doctorApi = {
     const res = await apiClient.delete("/doctors/me");
     return res.data;
   },
+
+  getNearby: async ({distKm, lat, lng}) => {
+    const res = await apiClient.get( `/doctors/nearby/${distKm}`, 
+      {
+        params: {
+          lat: lat,
+          lng: lng
+        }
+      }
+    );
+
+    return res.data;
+  }
 };

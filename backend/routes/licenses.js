@@ -42,7 +42,7 @@ module.exports = function licensesRouter(app) {
       );
 
       if (doctorRes.rows.length === 0) {
-        return res.status(403).json({ error: "NOT_A_DOCTOR" });
+        return res.status(404).json({ error: "DOCTOR_NOT_FOUND" });
       }
 
       const doctorId = doctorRes.rows[0].doctor_id;
@@ -112,7 +112,7 @@ module.exports = function licensesRouter(app) {
       );
 
       if (doctorRes.rows.length === 0) {
-        return res.status(403).json({ error: "NOT_A_DOCTOR" });
+        return res.status(404).json({ error: "DOCTOR_NOT_FOUND" });
       }
 
       const doctorId = doctorRes.rows[0].doctor_id;
@@ -155,7 +155,7 @@ module.exports = function licensesRouter(app) {
       );
 
       if (doctorRes.rows.length === 0) {
-        return res.status(403).json({ error: "NOT_A_DOCTOR" });
+        return res.status(404).json({ error: "DOCTOR_NOT_FOUND" });
       }
 
       const doctorId = doctorRes.rows[0].doctor_id;
@@ -207,7 +207,7 @@ module.exports = function licensesRouter(app) {
       );
 
       if (doctorRes.rows.length === 0) {
-        return res.status(403).json({ error: "NOT_A_DOCTOR" });
+        return res.status(404).json({ error: "DOCTOR_NOT_FOUND" });
       }
 
       const doctorId = doctorRes.rows[0].doctor_id;

@@ -16,6 +16,9 @@ require("./routes/licenses")(app);
 require("./routes/cattles")(app);
 require("./routes/qualifications")(app);
 require("./routes/uploads")(app);
+require("./routes/cattle_feed")(app);
+require("./routes/cattle_milk")(app);
+require("./routes/diet_plan")(app);
 
 app.get("/", (req, res) => {
     res.status(200).json({ status: "OK", service: "bn_app backend" });

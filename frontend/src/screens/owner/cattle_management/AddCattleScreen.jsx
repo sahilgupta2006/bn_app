@@ -127,8 +127,9 @@ export default function AddCattleScreen({ navigation }) {
   /* ---------------- STEP 2: CREATE & OWN ---------------- */
 
   const createCattle = async () => {
+    let photo;
     try {
-      const photo = await uploadImage();
+      photo = await uploadImage();
 
       if (!photo) throw Error("IMAGE_NOT_UPLOADED");
     } catch (error) {
@@ -222,7 +223,7 @@ export default function AddCattleScreen({ navigation }) {
           onPress={() => loadImage()}
           >
             {imageMeta && imageMeta.uri ? (<Image source={{uri: imageMeta.uri}} style={styles.image}/>): 
-            (<Image source={require("../../../assets/photo_not_loaded_placeholder.png")} style={styles.image}/>)}
+            (<Image source={require("../../../assets/photo_not_loaded_placeholder.jpg")} style={styles.image}/>)}
           </TouchableOpacity>
 
           {/* TYPE */}

@@ -6,8 +6,8 @@ const MAPS_API_KEY = process.env.MAPS_API_KEY;
 
 async function getPlaceName(req, res, next) {
     try {
-        // If village already provided, skip
-        if (req.body.village && req.body.village.trim() !== "") {
+        // If address already provided, skip
+        if (req.body.address && req.body.address.trim() !== "") {
             return next();
         }
 
@@ -50,7 +50,7 @@ async function getPlaceName(req, res, next) {
             c.types.includes("locality")
         );
 
-        req.body.village = locality
+        req.body.address = locality
             ? locality.long_name
             : "UNKNOWN";
 

@@ -284,17 +284,23 @@ export default function DoctorProfileScreen() {
       {/* ---------------- DETAILS ---------------- */}
       <View style={styles.infoSection}>
         <Text style={styles.sectionTitle}>Doctor Details</Text>
+
         <InfoRow label="DOB" value={formatDob(doctor.dob)} />
         <InfoRow label="Sex" value={doctor.sex} />
         <InfoRow label="Language" value={doctor.language_pref} />
+
+        <InfoRow label="Address" value={doctor.address} />
+
         <InfoRow label="Aadhar" value={doctor.aadhar} />
         <InfoRow label="Facebook" value={doctor.facebook_id} />
         <InfoRow label="Instagram" value={doctor.instagram_id} />
+
         <InfoRow
           label="Location"
           value={doctor.location ? "Location set" : "Not set"}
         />
       </View>
+
 
       {/* ---------------- ACTIONS ---------------- */}
       <TouchableOpacity
@@ -340,6 +346,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#E2E8F0",
     justifyContent: "center", alignItems: "center",
     overflow: "hidden", marginBottom: 15,
+    borderWidth: 2,
+    borderColor: "black"
   },
 
   avatarImage: { width: "100%", height: "100%" },

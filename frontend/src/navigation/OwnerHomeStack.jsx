@@ -1,49 +1,29 @@
-import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import CattleMgmtStack from "./CattleMgmtStack";
 import OwnerHomeScreen from "../screens/owner/OwnerHomeScreen";
-import HerdStatusScreen from "../screens/owner/cattles/HerdStatusScreen";
-import AddCattleScreen from "../screens/owner/cattles/AddCattleScreen";
+import FeedMilkHomeScreen from "../screens/owner/feed_milk/FeedMilkHomeScreen";
 
-import EditCattleScreen from "../screens/owner/cattles/EditCattleScreen";
-import CattleDetailScreen from "../screens/owner/cattles/CattleDetailScreen";
+import FindDoctorsScreen from "../screens/owner/doctor_discovery/FindDoctorsScreen";
+import DoctorDiscoveryStack from "./DoctorDiscoveryStack";
 
 const Stack = createNativeStackNavigator();
 
 export default function OwnerHomeStack() {
-  return (
-    <Stack.Navigator>
-      <Stack.Screen
-        name="OwnerHome"
-        component={OwnerHomeScreen}
-        options={{ title: "Home" }}
-      />
+    return (
+        <Stack.Navigator >
+            <Stack.Screen options={{title: "Home"}} name={"OwnerHome"} component={OwnerHomeScreen} />
+            <Stack.Screen options={{headerShown: false}} name={"CattleMgmtStack"} component={CattleMgmtStack}/>
+            <Stack.Screen
+                name="FeedMilk"
+                component={FeedMilkHomeScreen}
+                options={{ title: "Feed & Milk" }}
+                />
 
-      <Stack.Screen
-        name="HerdStatus"
-        component={HerdStatusScreen}
-        options={{ title: "My Herd" }}
-      />
-
-      <Stack.Screen
-        name="AddCattle"
-        component={AddCattleScreen}
-        options={{ title: "Add Cattle" }}
-      />
-
-      <Stack.Screen
-        name="EditCattle"
-        component={EditCattleScreen}
-        options={{ title: "Edit Cattle" }}
-      />
-
-      <Stack.Screen
-        name="CattleDetail"
-        component={CattleDetailScreen}
-        options={{ title: "Cattle Details" }}
-        />
-
-    </Stack.Navigator>
-
-    
-  );
-}
+            <Stack.Screen
+                name="DoctorDiscovery"
+                component={DoctorDiscoveryStack}
+                options={{ headerShown: false }}
+                />
+        </Stack.Navigator>
+    );
+};

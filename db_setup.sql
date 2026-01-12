@@ -7,7 +7,7 @@ CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- Define the ENUM type for feeding slot
-CREATE TYPE feed_slot AS ENUM ('MORNING', 'EVENING');
+CREATE TYPE slot AS ENUM ('MORNING', 'EVENING');
 
 -- Define the ENUM type for pregnancy status
 CREATE TYPE preg_status AS ENUM ('INSEMINATED', 'CONFIRMED', 'CALVED', 'FAILED');
@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS "owners" (
     "location" GEOGRAPHY(Point, 4326) NOT NULL, 
     "total_cattles" INTEGER NOT NULL DEFAULT 0,
     "in_milk" INTEGER NOT NULL DEFAULT 0,
-    "village" TEXT NOT NULL,
+    "address" TEXT NOT NULL,
     "aadhar" VARCHAR(12) NOT NULL,
     "facebook_id" TEXT,
     "instagram_id" TEXT,
@@ -59,13 +59,18 @@ CREATE TABLE IF NOT EXISTS "doctors" (
     "reviewed" BOOLEAN NOT NULL DEFAULT FALSE,
     "reviewed_by" UUID,
     "rating" DECIMAL(2,1) NOT NULL DEFAULT 0.0,
+    "rating_sum" INTEGER NOT NULL DEFAULT 0,
+    "rating_count" INTEGER NOT NULL DEFAULT 0,
     "language_pref" VARCHAR(2) NOT NULL DEFAULT 'en',
     "location" GEOGRAPHY(Point, 4326),
+    "address" VARCHAR(255) NOT NULL,
     "aadhar" VARCHAR(12) NOT NULL,
     "facebook_id" TEXT,
     "instagram_id" TEXT,
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE INDEX doctors_location_gix ON doctors USING GIST (location);
 
 CREATE TABLE IF NOT EXISTS "owners_mobile_numbers" (
     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -126,21 +131,115 @@ CREATE INDEX "idx_cattle_type" ON "cattles" ("type");
 
 --- 3. LOG TABLES (Children tables)
 
+-- CREATE TABLE IF NOT EXISTS "feeding_logs" (
+--     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+--     "cattle_id" UUID NOT NULL REFERENCES "cattles"("id") ON DELETE CASCADE, 
+--     "log_date" DATE NOT NULL,
+--     -- Uses slot ENUM (MORNING, EVENING)
+--     "slot" slot NOT NULL, 
+--     "green_fodder_kg" DECIMAL(5,2) NOT NULL DEFAULT 0.0,
+--     "dry_fodder_kg" DECIMAL(5,2) NOT NULL DEFAULT 0.0,
+--     "concentrates_g" DECIMAL(5,2) NOT NULL DEFAULT 0.0, 
+--     "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+-- );
+
+CREATE TABLE IF NOT EXISTS "nutrients" (
+    "id" SERIAL PRIMARY KEY,
+    "name" VARCHAR(50) UNIQUE NOT NULL
+);
+
+-- Filling the above table with nutrients decided in the diet till now.
+INSERT INTO "nutrients" ("name")
+VALUES ('Fibre');
+INSERT INTO "nutrients" ("name")
+VALUES ('Energy & Consumption');
+INSERT INTO "nutrients" ("name")
+VALUES ('Protein');
+INSERT INTO "nutrients" ("name")
+VALUES ('Other Essentials');
+INSERT INTO "nutrients" ("name")
+VALUES ('Cattle Feed');
+
+CREATE TABLE IF NOT EXISTS "feed_categories" (
+    "id" BIGSERIAL PRIMARY KEY,
+    "nutrient_id" BIGINT REFERENCES "nutrients"("id") ON DELETE RESTRICT,
+    "name" VARCHAR(50) NOT NULL
+);
+
+-- Filling the feed_categories with the categories planned till now
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('1', 'Grass');
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('1', 'Hay');
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('1', 'Straw');
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('1', 'Silage');
+
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('2', 'Grains');
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('2', 'Maize');
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('2', 'Sorghum');
+
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('3', 'Soybean');
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('3', 'Groundnut Cake');
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('3', 'Rice Bran');
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('3', 'Molasses');
+
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('4', 'Water');
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('4', 'Minerals Concentrate');
+
+INSERT INTO "feed_categories" ("nutrient_id", "name")
+VALUES ('5', 'Cattle Feed');
+
 CREATE TABLE IF NOT EXISTS "feeding_logs" (
     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    "cattle_id" UUID NOT NULL REFERENCES "cattles"("id") ON DELETE CASCADE, 
-    "log_date" DATE NOT NULL,
-    -- Uses feed_slot ENUM (MORNING, EVENING)
-    "feed_slot" feed_slot NOT NULL, 
-    "green_fodder_kg" DECIMAL(5,2) NOT NULL DEFAULT 0.0,
-    "dry_fodder_kg" DECIMAL(5,2) NOT NULL DEFAULT 0.0,
-    "concentrates_g" DECIMAL(5,2) NOT NULL DEFAULT 0.0, 
+    "cattle_id" UUID NOT NULL REFERENCES "cattles"("id") ON DELETE CASCADE,
+    "feed_category_id" BIGINT NOT NULL REFERENCES "feed_categories"("id") ON DELETE RESTRICT,
+    "quantity_g" INTEGER NOT NULL DEFAULT 0,
+    "time_of_day" slot NOT NULL,
+    "log_date" DATE NOT NULL DEFAULT NOW(),
+    UNIQUE ("cattle_id", "feed_category_id", "time_of_day", "log_date")
+);
+
+CREATE TABLE IF NOT EXISTS "diet_plans" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "owner_id" UUID NOT NULL REFERENCES "owners"("id") ON DELETE CASCADE,
+    "name" VARCHAR(50) NOT NULL DEFAULT 'Unnamed',
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-COMMENT ON COLUMN "feeding_logs"."feed_slot" IS 'Restricted values from feed_slot ENUM: MORNING, EVENING.';
+
+CREATE TABLE IF NOT EXISTS "diet_constituents" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "diet_plan_id" UUID NOT NULL REFERENCES "diet_plans"("id") ON DELETE CASCADE,
+    "feed_category_id" BIGINT NOT NULL REFERENCES "feed_categories"("id") ON DELETE RESTRICT,
+    "quantity_g" INTEGER NOT NULL DEFAULT 0
+);
+
+COMMENT ON COLUMN "feeding_logs"."time_of_day" IS 'Restricted values from slot ENUM: MORNING, EVENING.';
 
 -- Index for fast daily lookups
 CREATE INDEX "idx_feeding_cattle" ON "feeding_logs" ("log_date" DESC, "cattle_id");
+
+CREATE TABLE IF NOT EXISTS "milk_extraction_logs" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "cattle_id" UUID NOT NULL REFERENCES "cattles"("id") ON DELETE CASCADE,
+    "quantity_ml" INTEGER NOT NULL,
+    "time_of_day" slot NOT NULL,
+    "log_date" DATE NOT NULL DEFAULT NOW(),
+
+    UNIQUE ("cattle_id", "time_of_day", "log_date") 
+);
+
+CREATE INDEX "idx_milk_extraction_logs" ON "milk_extraction_logs" ("log_date" DESC, "cattle_id");
 
 CREATE TABLE IF NOT EXISTS "med_logs" (
     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -179,7 +278,7 @@ CREATE TABLE IF NOT EXISTS "vaccination_logs" (
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW() 
 );
 
-CREATE TABLE IF NOT EXISTS "doctor_ratings" (
+CREATE TABLE IF NOT EXISTS "doctors_ratings" (
     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     "doctor_id" UUID NOT NULL REFERENCES "doctors"("id") ON DELETE CASCADE,
     "owner_id" UUID REFERENCES "owners"("id") ON DELETE SET NULL,
@@ -206,3 +305,166 @@ CREATE TABLE IF NOT EXISTS "doctors_qualifications" (
 );
 
 CREATE INDEX "idx_doctor_qualifications_doctor" ON "doctors_qualifications" ("doctor_id");
+
+CREATE TABLE IF NOT EXISTS "doctors_specifications" (
+    "id" BIGSERIAL PRIMARY KEY,
+    "specification" VARCHAR(255) UNIQUE NOT NULL
+);
+
+INSERT INTO "doctors_specifications" ("specification") VALUES
+-- CORE VETERINARY PRACTICE
+('General Veterinary Practice'),
+('Large Animal Medicine'),
+('Bovine Medicine (Cattle & Buffalo)'),
+('Field Veterinary Services'),
+('Emergency Veterinary Care'),
+('Preventive Veterinary Medicine'),
+('Herd Health Management'),
+('Clinical Case Management'),
+('Farm Visit & On-Site Treatment'),
+
+-- REPRODUCTION, BREEDING & AI
+('Artificial Insemination (AI)'),
+('Estrus / Heat Detection'),
+('Pregnancy Diagnosis (PD)'),
+('Infertility Treatment'),
+('Repeat Breeder Management'),
+('Semen Handling & Thawing'),
+('Semen Storage & Transport'),
+('Bull Fertility Evaluation'),
+('Breeding Program Planning'),
+('Genetic Improvement Programs'),
+('Cross-Breeding Advisory'),
+('Indigenous Breed Development'),
+('Post-AI Follow-Up Care'),
+('Calving Assistance (Dystocia)'),
+('Post-Partum Reproductive Care'),
+
+-- DAIRY, LACTATION & UDDER HEALTH
+('Lactation Management'),
+('Milk Yield Optimization'),
+('Mastitis Diagnosis & Treatment'),
+('Udder Health Management'),
+('Teat Injury Management'),
+('Dry Period Management'),
+('Milking Hygiene Protocols'),
+('Milk Quality Improvement'),
+('Dairy Farm Health Audits'),
+
+-- DISEASE CONTROL & TREATMENT
+('Infectious Disease Management'),
+('Parasitic Disease Control (Internal & External)'),
+('Metabolic Disorders (Ketosis, Milk Fever, Acidosis)'),
+('Digestive Disorders (Bloat, Indigestion, Diarrhea)'),
+('Respiratory Diseases'),
+('Skin Diseases'),
+('Lameness & Hoof Disorders'),
+('Wound Management & Suturing'),
+('Poisoning & Toxicology'),
+('Zoonotic Disease Management'),
+
+-- VACCINATION, BIOSECURITY & PREVENTION
+('Vaccination Planning'),
+('Government Vaccination Programs'),
+('De-worming Programs'),
+('Disease Surveillance'),
+('Biosecurity Planning'),
+('Outbreak Control & Containment'),
+('Quarantine Management'),
+
+-- NUTRITION, FEEDING & DIET PLANNING
+('Cattle Nutrition Planning'),
+('Ration Balancing'),
+('Feed Formulation'),
+('Mineral Mixture Planning'),
+('Lactating Cow Diets'),
+('Dry Cow Nutrition'),
+('Calf Nutrition & Growth Programs'),
+('Fodder Crop Advisory'),
+('Feed Quality Assessment'),
+
+-- FARM, HERD & OPERATIONS MANAGEMENT
+('Herd Health Audits'),
+('Productivity Analysis'),
+('Mortality Reduction Strategies'),
+('Housing & Ventilation Planning'),
+('Waste & Manure Management'),
+('Farm Biosecurity Design'),
+('Farm Record Digitization'),
+('Farm Staff Training'),
+('Cost Optimization Advisory'),
+
+-- SURGERY, CLINICAL PROCEDURES & DIAGNOSTICS
+('Field Veterinary Surgery'),
+('Fracture & Orthopedic Care'),
+('Anesthesia & Sedation'),
+('Ultrasonography (Reproductive / Abdominal)'),
+('Laboratory Sample Collection'),
+('Necropsy / Post-Mortem Examination'),
+('On-Field Rapid Diagnostics'),
+
+-- ANIMAL WELFARE, STRESS & ENVIRONMENT
+('Heat Stress Management'),
+('Animal Welfare Compliance'),
+('Transportation Stress Management'),
+('Housing Stress Reduction'),
+('Ethical Handling & Restraint'),
+
+-- DIAGNOSTICS & TESTING
+('Pregnancy Scanning (Ultrasound / Rectal)'),
+('Blood & Biochemical Testing'),
+('Milk Testing & Mastitis Screening'),
+('Parasitology Testing'),
+('Disease Sample Collection'),
+('Herd Health Screening'),
+
+-- CERTIFICATION, COMPLIANCE & DOCUMENTATION
+('Livestock Health Certification'),
+('Transport Fitness Certification'),
+('Insurance Health Verification'),
+('Export / Movement Certification'),
+('Government Scheme Compliance'),
+
+-- FARMER SUPPORT & ADVISORY
+('Farmer Training & Awareness'),
+('Farm Setup Advisory'),
+('Digital Farm Consulting'),
+('Milk Business Advisory'),
+('Productivity Benchmarking'),
+
+-- ROLE-SPECIFIC: AIT
+('AI Procedure Execution'),
+('Estrus Detection Support'),
+('Semen Thawing & Handling'),
+('AI Equipment Maintenance'),
+('Post-AI Monitoring'),
+('Reproductive Data Recording'),
+
+-- ROLE-SPECIFIC: VP
+('Vaccination Drive Support'),
+('Sample Collection & Reporting'),
+('Basic Treatment Assistance'),
+('Farm Survey & Data Collection'),
+('Health Camp Operations');
+
+
+CREATE TABLE IF NOT EXISTS "doctors_specifications_mapping" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "specification_id" BIGINT NOT NULL REFERENCES "doctors_specifications"("id") ON DELETE CASCADE,
+    "doctor_id" UUID NOT NULL REFERENCES "doctors"("id") ON DELETE CASCADE, 
+
+    UNIQUE("specification_id", "doctor_id")
+);
+
+CREATE INDEX "idx_doctors_specifications_mapping" ON "doctors_specifications_mapping" ("doctor_id", "specification_id");
+
+CREATE TABLE IF NOT EXISTS "favorite_doctors" (
+    "id" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "doctor_id" UUID NOT NULL REFERENCES "doctors"("id") ON DELETE CASCADE,
+    "owner_id" UUID NOT NULL REFERENCES "owners"("id") ON DELETE CASCADE,
+
+    UNIQUE("doctor_id", "owner_id")
+);
+
+CREATE INDEX "idx_favorite_doctors" ON "favorite_doctors" ("owner_id", "doctor_id");
+
