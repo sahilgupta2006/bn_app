@@ -5,27 +5,41 @@ import {
   StyleSheet,
   Dimensions,
   useColorScheme,
+  TouchableOpacity,
+  Alert
 } from "react-native";
 import { LineChart } from "react-native-chart-kit";
 
 const screenWidth = Dimensions.get("window").width;
 const chartWidth = screenWidth - 64;
 
-export default function FeedingMilkChart() {
+export default function FeedingMilkChart({setShowDatePicker, date, slot, setSlot, feed_data, milk_data}) {
   const isDarkMode = useColorScheme() === "dark";
-  const [slot, setSlot] = useState("MORNING");
-
+  // const [slot, setSlot] = useState("MORNING");
+  // const [date, setDate] = useState(new Date());
   // Dummy data (replace later with API)
-  const labels = ["M", "T", "W", "T", "F", "S", "S"];
+  let labels = Object.keys(feed_data);
 
+  const feedobj = Object.values(feed_data);
+  const milkobj = Object.values(milk_data);
+
+  const feedmorn = labels.map(d => feed_data[d]["MORNING"]);
+  const feedeve = labels.map(d => feed_data[d]["EVENING"]);
+
+  const milkmorn = labels.map(d => milk_data[d]["MORNING"]);
+  const milkeve = labels.map(d => milk_data[d]["EVENING"]);
+
+  labels = Object.keys(feed_data).map((d) => (d.split("-")[2]));
+
+  // Alert.alert("test", feedmorn.toString());
   const DATA = {
     MORNING: {
-      feeding: [12, 10, 11, 13, 9, 8, 10],
-      milk: [18, 17, 19, 18, 16, 15, 17],
+      feeding: feedmorn,
+      milk: milkmorn,
     },
     EVENING: {
-      feeding: [8, 9, 7, 8, 9, 6, 7],
-      milk: [14, 13, 15, 14, 12, 11, 13],
+      feeding: feedeve,
+      milk: milkeve,
     },
   };
 
@@ -52,13 +66,12 @@ export default function FeedingMilkChart() {
     <View style={[styles.card, isDarkMode && styles.cardDark]}>
       {/* Header */}
       <View style={styles.headerRow}>
-        <View>
+        <View style={{flexDirection: "row", 
+          alignItems: "center"}}>
           <Text style={[styles.title, isDarkMode && styles.textDark]}>
-            Feeding & Milk Trend
+            Feeding & Milk Trend (Last 7 Days)
           </Text>
-          <Text style={styles.subtitle}>
-            {slot === "MORNING" ? "Morning" : "Evening"}
-          </Text>
+          
         </View>
 
         {/* Slot toggle */}
@@ -74,6 +87,15 @@ export default function FeedingMilkChart() {
             onPress={() => setSlot("EVENING")}
           />
         </View>
+      </View>
+      <View style={{flexDirection: "row", alignItems: "center", justifyContent: "space-between"}}>
+        <TouchableOpacity style={styles.datePickerStyle} onPress={() => setShowDatePicker(true)}>
+              <Text>{date.toISOString().split("T")[0]}</Text>
+          </TouchableOpacity>
+
+          <Text style={styles.subtitle}>
+            {slot === "MORNING" ? "Morning" : "Evening"}
+          </Text>
       </View>
 
       {/* Line Chart */}
@@ -134,6 +156,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
     color: "#111827",
+    // marginLeft: 5
   },
   textDark: {
     color: "#ffffff",
@@ -163,4 +186,14 @@ const styles = StyleSheet.create({
     marginTop: 8,
     borderRadius: 12,
   },
+  datePickerStyle: {
+    // shadowColor: "black",
+    backgroundColor: "#FFFFFF",
+    shadowRadius: 4,
+    shadowOpacity: 0.05,
+    elevation: 2,
+    paddingHorizontal: 5,
+    paddingVertical: 7,
+    borderRadius: 12
+    }
 });

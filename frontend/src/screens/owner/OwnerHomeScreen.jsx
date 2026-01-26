@@ -128,6 +128,7 @@ export default function OwnerHomeScreen({navigation}) {
           title="Analytics"
           descr="View Cattle Analytics"
           emoji="📊"
+          onPress={() => navigation.navigate("Analytics")}
         />
       </View>
 

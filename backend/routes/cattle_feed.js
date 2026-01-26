@@ -55,6 +55,101 @@ async function verifyCattleOwner(tag_id, firebaseUid, db) {
 
 module.exports = function (app) {
 
+    app.get("/api/cattle-feed/weekly", firebaseAuth, async (req, res) => {
+        const firebaseUid = req.firebaseUid;
+
+        const date = req.query.date;
+
+        const dateFormatRegex = /^[1-9][0-9]{3}-[0-1][0-9]-[0-9][0-9]$/;
+        if (!date || !dateFormatRegex.test(date)) {
+            return res.status(400).json({
+                error: "INVALID_OR_EMPTY_DATE"
+            });
+        }
+
+        try {
+            const ownerQuery = await db.query(
+                `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1;`,
+                [firebaseUid]
+            );
+
+            if (ownerQuery.rows.length === 0) {
+                return res.status(403).json({
+                    error: "OWNER_NOT_FOUND"
+                });
+            }
+
+            const owner_id = ownerQuery.rows[0].owner_id;
+
+            const data = await db.query(
+                `SELECT fl.log_date AS date, 
+                    c.id AS cattle_id, 
+                    fl.time_of_day AS slot, 
+                    fc.id AS fc_id, 
+                    fl.quantity_g
+                FROM cattles c
+                INNER JOIN owners o
+                 ON c.owner_id = o.id
+                INNER JOIN feeding_logs fl
+                 ON fl.cattle_id = c.id
+                INNER JOIN feed_categories fc
+                 ON fl.feed_category_id = fc.id
+                WHERE fl.log_date >= $1::date - INTERVAL '6 days' AND fl.log_date <= $1::date AND owner_id = $2`,
+                [date, owner_id]
+            );
+
+            const objToSend = {};
+            const rows = data.rows;
+
+            for (const row of rows) {
+                const dateKey = row.date.toISOString().split("T")[0];
+                if (!objToSend[dateKey]) {
+                    objToSend[dateKey] = {};
+                    // if (!objToSend[row.cattle_id]) {
+                    //     objToSend[row.cattle_id] = {};
+                    // }
+                }
+
+                if (!objToSend[dateKey][row.cattle_id]) {
+                    objToSend[dateKey][row.cattle_id] = {};
+                }
+
+                if (!objToSend[dateKey][row.cattle_id][row.slot]) {
+                    objToSend[dateKey][row.cattle_id][row.slot] = {};
+                }
+
+                objToSend[dateKey][row.cattle_id][row.slot][row.fc_id] = row.quantity_g;
+            }
+
+            console.log(objToSend);
+            return res.status(200).json(objToSend);
+
+        } catch (error) {
+            // if (error.message === "INTERNAL_SERVER_ERROR") {
+            //     return res.status(500).json({
+            //         error: error.message
+            //     });
+            // } else if (error.message === "BAD_TAG_ID") {
+            //     return res.status(400).json({
+            //         error: error.message
+            //     });
+            // } else if (error.message === "CATTLE_NOT_FOUND") {
+            //     return res.status(404).json({
+            //         error: error.message
+            //     });
+            // } else if (error.message === "NOT_AN_OWNER") {
+            //     return res.status(403).json({
+            //         error: error.message
+            //     });
+            // } else {
+                console.error(error);
+                return res.status(500).json({
+                    error: "INTERNAL_SERVER_ERROR"
+                });
+            // }
+        }
+    });
+
     app.get("/api/cattle-feed/:tag_id", firebaseAuth, async (req, res) => {
         const firebaseUid = req.firebaseUid;
         const tag_id = req.params.tag_id;
@@ -163,9 +258,18 @@ module.exports = function (app) {
                 return res.status(400).json({
                     error: error.message
                 });
-            } else {
+            } else if (error.message === "CATTLE_NOT_FOUND") {
+                return res.status(404).json({
+                    error: error.message
+                });
+            } else if (error.message === "NOT_AN_OWNER") {
                 return res.status(403).json({
                     error: error.message
+                });
+            } else {
+                console.error(error);
+                return res.status(500).json({
+                    error: "INTERNAL_SERVER_ERROR"
                 });
             }
         }
@@ -263,14 +367,24 @@ module.exports = function (app) {
                 return res.status(400).json({
                     error: error.message
                 });
-            } else {
+            } else if (error.message === "CATTLE_NOT_FOUND") {
+                return res.status(404).json({
+                    error: error.message
+                });
+            } else if (error.message === "NOT_AN_OWNER") {
                 return res.status(403).json({
                     error: error.message
+                });
+            } else {
+                console.error(error);
+                return res.status(500).json({
+                    error: "INTERNAL_SERVER_ERROR"
                 });
             }
         } finally {
             client.release();
         }
     }); 
+
 
 };

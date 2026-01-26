@@ -33,4 +33,16 @@ export const cattleMilkApi = {
     );
     return res.data;
   },
+
+  getWeeklyLogs: async (date) => {
+    const res = await apiClient.get(
+      `/cattle-milk/weekly`, {
+        params: {
+          date: date
+        }
+      }
+    );
+
+    return res.data;
+  }
 };
