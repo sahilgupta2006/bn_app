@@ -100,6 +100,72 @@ module.exports = function (app) {
         }
     });
 
+    app.get("/api/cattle-milk/weekly", firebaseAuth, async (req, res) => {
+        const firebaseUid = req.firebaseUid;
+
+        const date = req.query.date;
+
+        const dateFormatRegex = /^[1-9][0-9]{3}-[0-1][0-9]-[0-9][0-9]$/;
+        if (!date || !dateFormatRegex.test(date)) {
+            return res.status(400).json({
+                error: "INVALID_OR_EMPTY_DATE"
+            });
+        }
+
+        try {
+            const ownerQuery = await db.query(
+                `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1;`,
+                [firebaseUid]
+            );
+
+            if (ownerQuery.rows.length === 0) {
+                return res.status(403).json({
+                    error: "OWNER_NOT_FOUND"
+                });
+            }
+
+            const owner_id = ownerQuery.rows[0].owner_id;
+
+            const data = await db.query(
+                `SELECT mel.log_date AS date,
+                    mel.cattle_id,
+                    mel.time_of_day AS slot,
+                    mel.quantity_ml
+                FROM milk_extraction_logs mel
+                INNER JOIN cattles c
+                 ON mel.cattle_id = c.id
+                INNER JOIN owners o
+                 ON c.owner_id = o.id
+                WHERE mel.log_date >= $1::date - INTERVAL '6 days' AND mel.log_date <= $1::date AND o.id = $2;`,
+                [date, owner_id]
+            );
+
+            const objToSend = {};
+            const rows = data.rows;
+
+            for (const row of rows) {
+                const dateKey = row.date.toISOString().split("T")[0];
+
+                if (!objToSend[dateKey]) objToSend[dateKey] = {};
+                if (!objToSend[dateKey][row.cattle_id]) objToSend[dateKey][row.cattle_id] = {};
+                if (!objToSend[dateKey][row.cattle_id][row.slot]) {
+                    objToSend[dateKey][row.cattle_id][row.slot] = {};
+                }
+
+                objToSend[dateKey][row.cattle_id][row.slot]["quantity_ml"] = row.quantity_ml;
+            }
+
+            return res.status(200).json(objToSend);
+            
+        } catch (error) {
+            console.error(error);
+            return res.status(500).json({
+                error: "INTERNAL_SERVER_ERROR"
+            });
+        }
+    });
+
+
     app.get("/api/cattle-milk/:tag_id", firebaseAuth, async (req, res) => {
         const firebaseUid = req.firebaseUid;
         const { tag_id } = req.params;
@@ -207,4 +273,5 @@ module.exports = function (app) {
         }
     );
 
+    
 };
