@@ -7500,6 +7500,11 @@ react-native-gesture-handler@^2.30.0, react-native-gesture-handler@>=2.16.1:
     hoist-non-react-statics "^3.3.0"
     invariant "^2.2.4"
 
+react-native-image-fallback@^2.0.2:
+  version "2.0.2"
+  resolved "https://registry.npmjs.org/react-native-image-fallback/-/react-native-image-fallback-2.0.2.tgz"
+  integrity sha512-gf3a9h+bkPVihNa2E5Mw0EsBsbwVMv5vhEY1cU4t28UymGW96cDci94qW2RxK0EHQnoxjLhA6zx10WfiixT+AQ==
+
 react-native-image-picker@^8.2.1:
   version "8.2.1"
   resolved "https://registry.npmjs.org/react-native-image-picker/-/react-native-image-picker-8.2.1.tgz"
@@ -7565,6 +7570,11 @@ react-native-svg@^15.15.1, "react-native-svg@> 6.4.1":
     css-select "^5.1.0"
     css-tree "^1.1.3"
     warn-once "0.1.1"
+
+react-native-toast-message@^2.3.3:
+  version "2.3.3"
+  resolved "https://registry.npmjs.org/react-native-toast-message/-/react-native-toast-message-2.3.3.tgz"
+  integrity sha512-4IIUHwUPvKHu4gjD0Vj2aGQzqPATiblL1ey8tOqsxOWRPGGu52iIbL8M/mCz4uyqecvPdIcMY38AfwRuUADfQQ==
 
 react-native-vector-icons@^10.3.0:
   version "10.3.0"

@@ -1,8 +1,20 @@
 import { StyleSheet, Text, View, Image, TouchableOpacity, ScrollView } from "react-native";
+import { useEffect, useState } from "react";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 
 export default function DoctorDetailsScreen({ route, navigation }) {
   const { doctor } = route.params;
+  const [str, setStr] = useState("");
+
+  const func = () => {
+    let str = "";
+    if (doctor.is_vp) str += "Vet Practitioner "
+    if (doctor.is_vd) str += "Vet Doctor "
+    if (doctor.is_ait) str += "Artifical Insemination Technician"
+    setStr(str);
+  };
+
+  useEffect(() => {func()}, []);
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -13,8 +25,8 @@ export default function DoctorDetailsScreen({ route, navigation }) {
           source={{ uri: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRMcL4AEbLTIBKLFW09-AXSjpXEPXAVBHF5Qw&s" }}
           style={styles.avatar}
         />
-        <Text style={styles.name}>{doctor.doctor_name}</Text>
-        <Text style={styles.type}>{doctor.type}</Text>
+        <Text style={styles.name}>{doctor.full_name}</Text>
+        <Text style={styles.type}>{(str === "") ? "Vet Doctor" : str}</Text>
 
         <View style={styles.ratingRow}>
           <Icon name="star" size={16} color="#F59E0B" />
@@ -24,9 +36,9 @@ export default function DoctorDetailsScreen({ route, navigation }) {
 
       {/* Info Cards */}
       <View style={styles.infoCard}>
-        <InfoRow icon="phone" label="Mobile" value={doctor.phone_number} />
-        <InfoRow icon="email" label="Email" value={doctor.email} />
-        <InfoRow icon="briefcase" label="Speciality" value={doctor.speciality} />
+        <InfoRow icon="phone" label="Mobile" value={doctor.mobile_numbers[0]} />
+        <InfoRow icon="email" label="Email" value={"abc@example.com"} />
+        <InfoRow icon="briefcase" label="Speciality" value={["General Veterinary Practice | ", "Aritificial Insemination [AI] | ", "Surgery"]} />
         <InfoRow icon="map-marker" label="Address" value={doctor.address} />
       </View>
 
@@ -35,7 +47,7 @@ export default function DoctorDetailsScreen({ route, navigation }) {
         activeOpacity={0.8}
         style={styles.button}
         onPress={() => {
-          console.log("Schedule appointment with", doctor.doctor_name);
+          console.log("Schedule appointment with", doctor.full_name);
           // navigation.navigate("ScheduleAppointment", { doctor });
         }}
       >

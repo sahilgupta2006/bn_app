@@ -73,11 +73,7 @@ export default function CattleMgmtHomeScreen() {
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
     >
-      <View style={styles.content}>
-        <FeedingMilkChart />
-
-        {/* rest of your OwnerHome UI */}
-      </View>
+     
       
       <View style={styles.content}>
         <Text style={styles.greeting}>

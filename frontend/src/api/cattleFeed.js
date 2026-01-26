@@ -21,4 +21,16 @@ export const cattleFeedApi = {
     const res = await apiClient.post("/cattle-feed", payload);
     return res.data;
   },
+
+  getWeeklyLogs: async (date) => {
+    const res = await apiClient.get(
+      `/cattle-feed/weekly`, {
+        params: {
+          date: date
+        }
+      }
+    );
+
+    return res.data;
+  }
 };

@@ -311,142 +311,20 @@ CREATE TABLE IF NOT EXISTS "doctors_specifications" (
     "specification" VARCHAR(255) UNIQUE NOT NULL
 );
 
-INSERT INTO "doctors_specifications" ("specification") VALUES
--- CORE VETERINARY PRACTICE
+INSERT INTO "doctors_specifications" ("specification") VALUES 
 ('General Veterinary Practice'),
-('Large Animal Medicine'),
-('Bovine Medicine (Cattle & Buffalo)'),
-('Field Veterinary Services'),
-('Emergency Veterinary Care'),
-('Preventive Veterinary Medicine'),
-('Herd Health Management'),
-('Clinical Case Management'),
-('Farm Visit & On-Site Treatment'),
-
--- REPRODUCTION, BREEDING & AI
-('Artificial Insemination (AI)'),
+('Field & On-Site Veterinary Treatment'),
+('Artificial Insemination [AI]'),
+('Pregnancy Diagnosis [PD]'),
 ('Estrus / Heat Detection'),
-('Pregnancy Diagnosis (PD)'),
+('Surgery'),
 ('Infertility Treatment'),
-('Repeat Breeder Management'),
-('Semen Handling & Thawing'),
-('Semen Storage & Transport'),
-('Bull Fertility Evaluation'),
-('Breeding Program Planning'),
-('Genetic Improvement Programs'),
-('Cross-Breeding Advisory'),
-('Indigenous Breed Development'),
-('Post-AI Follow-Up Care'),
-('Calving Assistance (Dystocia)'),
-('Post-Partum Reproductive Care'),
-
--- DAIRY, LACTATION & UDDER HEALTH
-('Lactation Management'),
-('Milk Yield Optimization'),
+('Thawing'),
 ('Mastitis Diagnosis & Treatment'),
-('Udder Health Management'),
-('Teat Injury Management'),
-('Dry Period Management'),
-('Milking Hygiene Protocols'),
-('Milk Quality Improvement'),
-('Dairy Farm Health Audits'),
-
--- DISEASE CONTROL & TREATMENT
-('Infectious Disease Management'),
-('Parasitic Disease Control (Internal & External)'),
-('Metabolic Disorders (Ketosis, Milk Fever, Acidosis)'),
-('Digestive Disorders (Bloat, Indigestion, Diarrhea)'),
-('Respiratory Diseases'),
-('Skin Diseases'),
-('Lameness & Hoof Disorders'),
-('Wound Management & Suturing'),
-('Poisoning & Toxicology'),
-('Zoonotic Disease Management'),
-
--- VACCINATION, BIOSECURITY & PREVENTION
-('Vaccination Planning'),
-('Government Vaccination Programs'),
-('De-worming Programs'),
-('Disease Surveillance'),
-('Biosecurity Planning'),
-('Outbreak Control & Containment'),
-('Quarantine Management'),
-
--- NUTRITION, FEEDING & DIET PLANNING
-('Cattle Nutrition Planning'),
-('Ration Balancing'),
-('Feed Formulation'),
-('Mineral Mixture Planning'),
-('Lactating Cow Diets'),
-('Dry Cow Nutrition'),
-('Calf Nutrition & Growth Programs'),
-('Fodder Crop Advisory'),
-('Feed Quality Assessment'),
-
--- FARM, HERD & OPERATIONS MANAGEMENT
-('Herd Health Audits'),
-('Productivity Analysis'),
-('Mortality Reduction Strategies'),
-('Housing & Ventilation Planning'),
-('Waste & Manure Management'),
-('Farm Biosecurity Design'),
-('Farm Record Digitization'),
-('Farm Staff Training'),
-('Cost Optimization Advisory'),
-
--- SURGERY, CLINICAL PROCEDURES & DIAGNOSTICS
-('Field Veterinary Surgery'),
-('Fracture & Orthopedic Care'),
-('Anesthesia & Sedation'),
-('Ultrasonography (Reproductive / Abdominal)'),
-('Laboratory Sample Collection'),
-('Necropsy / Post-Mortem Examination'),
-('On-Field Rapid Diagnostics'),
-
--- ANIMAL WELFARE, STRESS & ENVIRONMENT
-('Heat Stress Management'),
-('Animal Welfare Compliance'),
-('Transportation Stress Management'),
-('Housing Stress Reduction'),
-('Ethical Handling & Restraint'),
-
--- DIAGNOSTICS & TESTING
-('Pregnancy Scanning (Ultrasound / Rectal)'),
-('Blood & Biochemical Testing'),
-('Milk Testing & Mastitis Screening'),
-('Parasitology Testing'),
-('Disease Sample Collection'),
-('Herd Health Screening'),
-
--- CERTIFICATION, COMPLIANCE & DOCUMENTATION
+('Cattle Feed & Nutrition Planning'),
+('Fracture & Orthopaedic Care'),
 ('Livestock Health Certification'),
-('Transport Fitness Certification'),
-('Insurance Health Verification'),
-('Export / Movement Certification'),
-('Government Scheme Compliance'),
-
--- FARMER SUPPORT & ADVISORY
-('Farmer Training & Awareness'),
-('Farm Setup Advisory'),
-('Digital Farm Consulting'),
-('Milk Business Advisory'),
-('Productivity Benchmarking'),
-
--- ROLE-SPECIFIC: AIT
-('AI Procedure Execution'),
-('Estrus Detection Support'),
-('Semen Thawing & Handling'),
-('AI Equipment Maintenance'),
-('Post-AI Monitoring'),
-('Reproductive Data Recording'),
-
--- ROLE-SPECIFIC: VP
-('Vaccination Drive Support'),
-('Sample Collection & Reporting'),
-('Basic Treatment Assistance'),
-('Farm Survey & Data Collection'),
-('Health Camp Operations');
-
+('Insurance Health Verification');
 
 CREATE TABLE IF NOT EXISTS "doctors_specifications_mapping" (
     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
