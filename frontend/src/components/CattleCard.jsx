@@ -176,8 +176,11 @@ export default function CattleCard({
           source={
             (!photo || imgError)
               ? require("../assets/photo_not_loaded_placeholder.jpg")
-              : {uri: photo} // optional fallback
+              : {uri: photo} 
           }
+          // source
+          onError={() => {setImgError(true)}}
+          defaultSource={require("../assets/photo_not_loaded_placeholder.jpg")}
           style={styles.photo}
           resizeMode="cover"
         />

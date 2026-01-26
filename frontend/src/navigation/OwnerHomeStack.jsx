@@ -5,6 +5,7 @@ import FeedMilkHomeScreen from "../screens/owner/feed_milk/FeedMilkHomeScreen";
 
 import FindDoctorsScreen from "../screens/owner/doctor_discovery/FindDoctorsScreen";
 import DoctorDiscoveryStack from "./DoctorDiscoveryStack";
+import AnalyticsHomeScreen from "../screens/owner/analytics/AnalyticsHomeScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -23,6 +24,12 @@ export default function OwnerHomeStack() {
                 name="DoctorDiscovery"
                 component={DoctorDiscoveryStack}
                 options={{ headerShown: false }}
+                />
+
+            <Stack.Screen
+                name="Analytics"
+                component={AnalyticsHomeScreen}
+                options={{ title: "Analytics" }}
                 />
         </Stack.Navigator>
     );

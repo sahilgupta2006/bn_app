@@ -570,6 +570,8 @@ module.exports = function doctorsRouter(app) {
           d.full_name,
           d.rating,
           d.address,
+          ST_Y(d.location::geometry) AS lat,
+          ST_X(d.location::geometry) AS lng,
           ARRAY_AGG(DISTINCT dmn.mobile_number)
             FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers,
           ARRAY_AGG(DISTINCT ds.specification)
