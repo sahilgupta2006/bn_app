@@ -7,6 +7,7 @@ const firebaseAuth = require("../middlewares/firebaseAuth");
 const isValidISODob = require("../utils/isValidDob");
 const { isValidLanguagePref } = require("../utils/checkLanguagePref");
 const buildUpdateQuery = require("../utils/buildUpdateQuery");
+const DOCTOR_SPECIALIZATIONS = require("../mappings/doctorsSpecifications");
 
 const DOCTOR_ALLOWED_FIELDS = new Set([
   "profile_photo",
@@ -21,6 +22,8 @@ const DOCTOR_ALLOWED_FIELDS = new Set([
   "facebook_id",
   "instagram_id"
 ]);
+
+const DOCTOR_SPECS = Object.values(DOCTOR_SPECIALIZATIONS);
 
 module.exports = function doctorsRouter(app) {
 
@@ -102,6 +105,7 @@ module.exports = function doctorsRouter(app) {
         `
         SELECT 
           d.id,
+          d.profile_photo,
           d.full_name,
           d.rating,
           d.address,
@@ -230,6 +234,7 @@ module.exports = function doctorsRouter(app) {
       const favDocsQuery = await db.query(
         `SELECT d.id,
           d.full_name,
+          d.profile_photo,
           d.dob,
           d.sex,
           d.email,
@@ -568,6 +573,10 @@ module.exports = function doctorsRouter(app) {
       const doctors = await db.query(
         `SELECT d.id,
           d.full_name,
+          d.profile_photo,
+          d.is_vp,
+          d.is_ait,
+          d.is_vd,
           d.rating,
           d.address,
           ST_Y(d.location::geometry) AS lat,
@@ -601,6 +610,108 @@ module.exports = function doctorsRouter(app) {
 
     } catch (error) {
       console.error(error);
+      return res.status(500).json({
+        error: "INTERNAL_SERVER_ERROR"
+      });
+    }
+  });
+
+  app.get("/api/doctors/search", firebaseAuth, async (req, res) => {
+    const cats = req.query.categories;
+    const name = req.query.name;
+
+    let categories = [];
+
+    if (cats && typeof cats === 'string') {
+      categories = cats.split(",").map(c => c.trim());
+    }
+
+    if (name && typeof name !== 'string') {
+      return res.status(400).json({
+        error: "INVALID_DOCTOR_NAME"
+      });
+    }
+
+    try {
+      let query = '';
+      let values = [];
+
+      if (name === "") {
+        if (categories.length > 0) {
+          query = `SELECT d.*, 
+          ARRAY_AGG(DISTINCT ds.specification) 
+            FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
+          ARRAY_AGG(DISTINCT dmn.mobile_number) 
+            FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers
+          FROM doctors d
+          LEFT JOIN doctors_mobile_numbers dmn
+            ON d.id = dmn.doctor_id
+          LEFT JOIN doctors_specifications_mapping dsm
+            ON d.id = dsm.doctor_id
+          JOIN doctors_specifications ds
+            ON dsm.specification_id = ds.id
+          WHERE ds.specification = ANY($1::text[])
+          GROUP BY d.id
+          HAVING COUNT(DISTINCT ds.specification) >= 1;`
+
+          values = [categories];
+        } else {
+          return res.status(400).json({
+            error: "INSUFFICIENT_DATA"
+          });
+        }
+      } else {
+        if (categories.length > 0) {
+          query = `SELECT d.*, 
+          ARRAY_AGG(DISTINCT ds.specification) 
+            FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
+          ARRAY_AGG(DISTINCT dmn.mobile_number) 
+            FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers, 
+          ts_rank(d.search_vector_name, websearch_to_tsquery('english', $1)) AS rank
+          FROM doctors d
+          LEFT JOIN doctors_mobile_numbers dmn
+            ON d.id = dmn.doctor_id
+          LEFT JOIN doctors_specifications_mapping dsm
+            ON d.id = dsm.doctor_id
+          JOIN doctors_specifications ds
+            ON dsm.specification_id = ds.id
+          WHERE ds.specification = ANY($2::text[])
+          AND d.search_vector_name @@ websearch_to_tsquery('english', $1)
+          GROUP BY d.id
+          ORDER BY rank DESC;`
+
+          values = [name, categories];
+        } else {
+          query = `SELECT d.*, 
+          ARRAY_AGG(DISTINCT ds.specification) 
+            FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
+          ARRAY_AGG(DISTINCT dmn.mobile_number) 
+            FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers, 
+          ts_rank(d.search_vector_name, websearch_to_tsquery('english', $1)) AS rank
+          FROM doctors d
+          LEFT JOIN doctors_mobile_numbers dmn
+            ON d.id = dmn.doctor_id
+          LEFT JOIN doctors_specifications_mapping dsm
+            ON d.id = dsm.doctor_id
+          LEFT JOIN doctors_specifications ds
+            ON ds.id = dsm.specification_id
+          WHERE d.search_vector_name @@ websearch_to_tsquery('english', $1)
+          GROUP BY d.id
+          ORDER BY rank DESC;`
+
+          values = [name];
+        }
+      }
+
+      
+
+      const docSearch = await db.query(query, values);
+
+      const rows = docSearch.rows;
+
+      return res.status(200).send(rows);
+    } catch (error) {
+      console.error("Error: ", error);
       return res.status(500).json({
         error: "INTERNAL_SERVER_ERROR"
       });
