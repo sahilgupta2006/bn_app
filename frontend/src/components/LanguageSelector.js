@@ -1,13 +1,18 @@
+
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useLanguage } from '../context/LanguageContext';
+import { colors } from '../theme/colors';
+import { theme } from '../theme/theme';
+import FadeInView from './animations/FadeInView';
 
 const LanguageSelector = () => {
   const { locale, setLocale, translate } = useLanguage();
 
   return (
+    <FadeInView>
     <View style={styles.container}>
-      <Text style={styles.label}>{translate('select_language')}:</Text>
+      <Text style={[styles.label, theme.fonts.titleMedium]}>{translate('select_language')}:</Text>
       <View style={styles.buttonContainer}>
         <TouchableOpacity
           style={[styles.button, locale === 'en' && styles.selectedButton]}
@@ -35,6 +40,7 @@ const LanguageSelector = () => {
         </TouchableOpacity>
       </View>
     </View>
+    </FadeInView>
   );
 };
 
@@ -42,33 +48,40 @@ const styles = StyleSheet.create({
   container: {
     padding: 20,
     alignItems: 'center',
-    backgroundColor: '#f0f0f0',
+    backgroundColor: colors.surfaceVariant, // Changed from f0f0f0
+    borderRadius: theme.roundness,
+    marginVertical: 10,
   },
   label: {
-    fontSize: 18,
     marginBottom: 10,
-    fontWeight: 'bold',
+    color: colors.textPrimary,
   },
   buttonContainer: {
     flexDirection: 'row',
     justifyContent: 'space-around',
     width: '100%',
+    gap: 10,
   },
   button: {
     paddingVertical: 10,
     paddingHorizontal: 15,
-    borderRadius: 5,
-    backgroundColor: '#ccc',
+    borderRadius: theme.roundness,
+    backgroundColor: colors.surface, // Changed from ccc
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   selectedButton: {
-    backgroundColor: '#007bff',
+    backgroundColor: colors.primary, // Changed from 007bff
+    borderColor: colors.primary,
   },
   buttonText: {
-    color: '#333',
+    color: colors.textPrimary, // Changed from 333
     fontSize: 16,
+    fontWeight: "500"
   },
   selectedButtonText: {
-    color: '#fff',
+    color: colors.white,
+    fontWeight: "bold"
   },
 });
 

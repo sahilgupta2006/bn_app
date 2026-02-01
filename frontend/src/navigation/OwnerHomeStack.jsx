@@ -6,12 +6,19 @@ import FeedMilkHomeScreen from "../screens/owner/feed_milk/FeedMilkHomeScreen";
 import FindDoctorsScreen from "../screens/owner/doctor_discovery/FindDoctorsScreen";
 import DoctorDiscoveryStack from "./DoctorDiscoveryStack";
 import AnalyticsHomeScreen from "../screens/owner/analytics/AnalyticsHomeScreen";
+import { colors } from "../theme/colors";
 
 const Stack = createNativeStackNavigator();
 
 export default function OwnerHomeStack() {
     return (
-        <Stack.Navigator >
+        <Stack.Navigator
+            screenOptions={{
+                headerStyle: { backgroundColor: colors.primary },
+                headerTintColor: colors.white,
+                headerTitleStyle: { fontWeight: "bold" },
+            }}
+        >
             <Stack.Screen options={{title: "Home"}} name={"OwnerHome"} component={OwnerHomeScreen} />
             <Stack.Screen options={{headerShown: false}} name={"CattleMgmtStack"} component={CattleMgmtStack}/>
             <Stack.Screen

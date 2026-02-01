@@ -6,15 +6,32 @@ import {
 import auth from '@react-native-firebase/auth';
 import { authService } from '../../api/authService';
 import { useAuth } from "../../context/AuthContext";
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { colors } from '../../theme/colors';
+import { theme } from '../../theme/theme';
+import { globalStyles } from '../../theme/styles';
+import FadeInView from '../../components/animations/FadeInView';
 
 export default function LoginScreen({ route, navigation }) {
   const { role } = route.params;
-  const { login } = useAuth();
+  const { login, demoLogin } = useAuth();
 
   const [phoneNumber, setPhoneNumber] = useState('');
   const [code, setCode] = useState('');
   const [confirm, setConfirm] = useState(null);
   const [loading, setLoading] = useState(false);
+
+  async function handleDemoLogin() {
+    try {
+      setLoading(true);
+      await new Promise(r => setTimeout(r, 1000));
+      await demoLogin(role);
+    } catch (e) {
+      Alert.alert("Demo Failed", e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function handleSendOTP() {
     if (!phoneNumber.startsWith('+')) {
@@ -35,13 +52,8 @@ export default function LoginScreen({ route, navigation }) {
     setLoading(true);
 
     try {
-      // 1. Verify OTP
       const result = await confirm.confirm(code);
-
-      // 2. Force token refresh
       await result.user.getIdToken(true);
-
-      // 3. Try backend login
       const data = await authService.login();
 
       if (data.roles?.includes(role)) {
@@ -75,88 +87,140 @@ export default function LoginScreen({ route, navigation }) {
         );
         return;
       }
-
       Alert.alert("Login Failed", err.error || "Something went wrong");
     } finally {
       setLoading(false);
     }
   }
 
-
-
   return (
     <KeyboardAvoidingView 
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={styles.container}
+      style={globalStyles.container}
     >
-      <View style={styles.inner}>
+      <FadeInView style={styles.inner} duration={800}>
         <View style={styles.header}>
-          <Text style={styles.emoji}>{!confirm ? "📱" : "🔐"}</Text>
-          <Text style={styles.title}>{!confirm ? "Verification" : "Enter Code"}</Text>
-          <Text style={styles.subtitle}>
-            {!confirm 
-              ? `Entering as ${role === 'owner' ? 'Cattle Owner' : 'Doctor'}`
-              : `Code sent to ${phoneNumber}`}
+          <Icon name="cellphone-message" size={64} color={colors.primary} style={{marginBottom: 16}} />
+          <Text style={[styles.title, theme.fonts.headlineMedium, {color: colors.textPrimary}]}>
+            {role === 'owner' ? 'Farmer Login' : 'Doctor Login'}
+          </Text>
+          <Text style={[styles.subtitle, theme.fonts.bodyMedium, {color: colors.gray}]}>
+            Enter your mobile number to continue
           </Text>
         </View>
 
-        <View style={styles.inputCard}>
-          <Text style={styles.label}>{!confirm ? "Phone Number" : "OTP Code"}</Text>
-          <TextInput 
-            placeholder={!confirm ? "+91 98765 43210" : "123456"} 
-            value={!confirm? phoneNumber : code}
-            placeholderTextColor="#A0A5AB"
-            keyboardType="phone-pad"
-            onChangeText={!confirm ? setPhoneNumber : setCode} 
-            style={styles.input}
-            autoFocus={true}
-          />
-        </View>
+        {!confirm ? (
+          <>
+            <View style={styles.inputContainer}>
+              <Icon name="phone" size={20} color={colors.gray} style={styles.inputIcon} />
+              <TextInput
+                style={[styles.input, theme.fonts.bodyLarge]}
+                placeholder="+91 9876543210"
+                placeholderTextColor={colors.gray}
+                keyboardType="phone-pad"
+                value={phoneNumber}
+                onChangeText={setPhoneNumber}
+              />
+            </View>
 
-        <TouchableOpacity 
-          onPress={!confirm ? handleSendOTP : handleVerifyOTP} 
-          style={[styles.button, loading && styles.buttonDisabled]}
-          disabled={loading}
-        >
-          {loading ? (
-            <ActivityIndicator color="#FFF" />
-          ) : (
-            <Text style={styles.buttonText}>
-              {!confirm ? "Send OTP" : "Verify & Login"}
-            </Text>
-          )}
-        </TouchableOpacity>
+            <TouchableOpacity 
+              style={[styles.button, { backgroundColor: colors.primary, borderRadius: theme.roundness }]} 
+              onPress={handleSendOTP}
+              disabled={loading}
+            >
+              {loading ? <ActivityIndicator color={colors.white} /> : (
+                <Text style={[styles.buttonText, theme.fonts.labelLarge]}>Send OTP</Text>
+              )}
+            </TouchableOpacity>
 
-        {confirm && (
-          <TouchableOpacity onPress={() => setConfirm(null)} style={styles.secondaryBtn}>
-            <Text style={styles.secondaryBtnText}>Change Number</Text>
-          </TouchableOpacity>
+            <TouchableOpacity onPress={handleDemoLogin} style={{marginTop: 20}}>
+              <Text style={{color: colors.secondary, textAlign: 'center', ...theme.fonts.labelMedium}}>
+                Use Demo Account
+              </Text>
+            </TouchableOpacity>
+          </>
+        ) : (
+          <>
+            <View style={styles.inputContainer}>
+              <Icon name="lock-outline" size={20} color={colors.gray} style={styles.inputIcon} />
+              <TextInput
+                style={[styles.input, theme.fonts.bodyLarge]}
+                placeholder="Enter 6-digit OTP"
+                placeholderTextColor={colors.gray}
+                keyboardType="number-pad"
+                value={code}
+                onChangeText={setCode}
+              />
+            </View>
+
+            <TouchableOpacity 
+              style={[styles.button, { backgroundColor: colors.primary, borderRadius: theme.roundness }]} 
+              onPress={handleVerifyOTP}
+              disabled={loading}
+            >
+              {loading ? <ActivityIndicator color={colors.white} /> : (
+                <Text style={[styles.buttonText, theme.fonts.labelLarge]}>Verify OTP</Text>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity onPress={() => setConfirm(null)} style={{marginTop: 20}}>
+              <Text style={{color: colors.error, textAlign: 'center', ...theme.fonts.labelMedium}}>
+                Wrong Number? Go Back
+              </Text>
+            </TouchableOpacity>
+          </>
         )}
-      </View>
+      </FadeInView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F5F7FA" },
-  inner: { flex: 1, paddingHorizontal: 30, justifyContent: "center" },
-  header: { marginBottom: 40, alignItems: "center" },
-  emoji: { fontSize: 50, marginBottom: 10 },
-  title: { fontSize: 28, fontWeight: "800", color: "#1A1C1E" },
-  subtitle: { fontSize: 16, color: "#6C727A", marginTop: 8, textAlign: "center" },
-  inputCard: { 
-    backgroundColor: "#FFF", padding: 18, borderRadius: 16, 
-    elevation: 4, shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 10,
-    marginBottom: 25 
+  inner: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 24,
   },
-  label: { fontSize: 12, fontWeight: "700", color: "#2196F3", textTransform: "uppercase", marginBottom: 5 },
-  input: { fontSize: 20, color: "#1A1C1E", fontWeight: "600" },
-  button: { 
-    backgroundColor: "#2196F3", paddingVertical: 18, borderRadius: 16, 
-    alignItems: "center", elevation: 6 
+  header: {
+    alignItems: 'center',
+    marginBottom: 40,
   },
-  buttonDisabled: { backgroundColor: "#A0A5AB" },
-  buttonText: { color: "#FFF", fontSize: 18, fontWeight: "700" },
-  secondaryBtn: { marginTop: 20, alignItems: "center" },
-  secondaryBtnText: { color: "#6C727A", fontWeight: "600" }
+  title: {
+    marginBottom: 8,
+  },
+  subtitle: {
+    textAlign: 'center',
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    marginBottom: 24,
+    paddingHorizontal: 8,
+  },
+  inputIcon: {
+    marginRight: 12,
+  },
+  input: {
+    flex: 1,
+    height: 50,
+    color: colors.textPrimary,
+  },
+  button: {
+    paddingVertical: 14,
+    alignItems: 'center',
+    shadowColor: colors.shadow,
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  buttonText: {
+    color: colors.white,
+    textTransform: 'uppercase',
+  },
 });

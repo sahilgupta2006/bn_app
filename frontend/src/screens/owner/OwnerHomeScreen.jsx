@@ -7,23 +7,34 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
+  Alert
 } from "react-native";
 import { ownerApi } from "../../api/owners";
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { colors } from '../../theme/colors';
+import { theme } from '../../theme/theme';
+import { globalStyles } from '../../theme/styles';
+import FadeInView from '../../components/animations/FadeInView';
 
-const Card = ({ title, descr, emoji, onPress }) => {
+const Card = ({ title, descr, iconName, onPress, color = colors.primary, delay = 0 }) => {
   return (
-    <TouchableOpacity style={styles.tile} onPress={onPress} activeOpacity={0.85}>
-      <Text style={styles.tileEmoji}>{emoji}</Text>
-
-      <View>
-        <Text style={styles.tileTitle}>{title}</Text>
-        <Text style={styles.tileDesc}>{descr}</Text>
-      </View>
-    </TouchableOpacity>
+    <FadeInView delay={delay} style={{width: '48%', marginBottom: 16}}>
+      <TouchableOpacity 
+        style={[styles.tile, { borderColor: color }]} 
+        onPress={onPress} 
+        activeOpacity={0.9}
+      >
+        <View style={[styles.iconCircle, { backgroundColor: color + "15" }]}>
+          <Icon name={iconName} size={36} color={color} />
+        </View>
+        <View style={styles.textContainer}>
+          <Text style={[styles.tileTitle, theme.fonts.titleMedium, {color: colors.textPrimary}]}>{title}</Text>
+          <Text style={[styles.tileDesc, theme.fonts.bodySmall, {color: colors.gray}]}>{descr}</Text>
+        </View>
+      </TouchableOpacity>
+    </FadeInView>
   );
 };
-
-
 
 export default function OwnerHomeScreen({navigation}) {
   const [loading, setLoading] = useState(false);
@@ -64,246 +75,181 @@ export default function OwnerHomeScreen({navigation}) {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
-
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, {backgroundColor: colors.background}]}
+      contentContainerStyle={{paddingBottom: 40}}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
       }
     >
+      <View style={styles.header}>
+        <View>
+          <Text style={[theme.fonts.headlineSmall, {color: colors.textPrimary}]}>
+            Hello, {owner.full_name}
+          </Text>
+          <Text style={[theme.fonts.bodyMedium, {color: colors.gray}]}>
+            Welcome back to your farm
+          </Text>
+        </View>
+        <TouchableOpacity onPress={() => navigation.navigate("Settings")}>
+           <Icon name="cog-outline" size={28} color={colors.textPrimary} />
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.statsContainer}>
+        <View style={styles.statBox}>
+          <Text style={[theme.fonts.displayMedium, {color: colors.primary, fontWeight: 'bold'}]}>
+            {owner.total_cattles}
+          </Text>
+          <Text style={[theme.fonts.labelMedium, {color: colors.gray, textTransform: 'uppercase'}]}>
+            Total Cattle
+          </Text>
+        </View>
+        <View style={[styles.statBox, {borderLeftWidth: 1, borderLeftColor: colors.border}]}>
+          <Text style={[theme.fonts.displayMedium, {color: colors.secondary, fontWeight: 'bold'}]}>
+            {owner.in_milk}
+          </Text>
+          <Text style={[theme.fonts.labelMedium, {color: colors.gray, textTransform: 'uppercase'}]}>
+            In Milk
+          </Text>
+        </View>
+      </View>
+
       <View style={styles.grid}>
         <Card
           title="Doctor Consultation"
           descr="Find Nearby Vets"
-          emoji="🩺"
+          iconName="stethoscope"
+          color={colors.tileRed}
+          delay={100}
           onPress={() => navigation.navigate("DoctorDiscovery")}
         />
 
         <Card
           title="Cattle Management"
           descr="View / Add cattle"
-          emoji="🐄"
+          iconName="cow"
+          color={colors.tileGreen}
+          delay={200}
           onPress={() => navigation.navigate("CattleMgmtStack")}
         />
 
         <Card
-          title="Feed & Milk Utilities"
-          descr="Cattle Feed and Milk Management"
-          emoji="🌾🍼"
-          onPress={() => navigation.navigate("FeedMilk")}
-        />
-
-
-        <Card
-          title="Family Health"
-          descr="View Complete Records of Your Cattles"
-          emoji="📝"
+          title="Milk Production"
+          descr="Record Daily Milk"
+          iconName="water"
+          color={colors.tileBlue}
+          delay={300}
+          onPress={() => {}}
         />
 
         <Card
-          title="Trade Cattles"
-          descr="Buy or Sell Cattles"
-          emoji="💵"
+          title="Feed Management"
+          descr="Track Feed Stock"
+          iconName="barley"
+          color={colors.tileOrange}
+          delay={400}
+          onPress={() => {}}
         />
 
         <Card
-          title="Knowledge"
-          descr="Learn More About Animal Husbandry"
-          emoji="🧠"
+          title="Cattle Trading"
+          descr="Buy / Sell Cattle"
+          iconName="handshake"
+          color={colors.tilePurple}
+          delay={500}
+          onPress={() => {}}
         />
-
+        
         <Card
-          title="Notifications"
-          descr="View Your Notifications"
-          emoji="🔔"
-        />
-
-        <Card
-          title="Analytics"
-          descr="View Cattle Analytics"
-          emoji="📊"
-          onPress={() => navigation.navigate("Analytics")}
+          title="Reports"
+          descr="Health & Milk Stats"
+          iconName="file-chart"
+          color={colors.tileTeal}
+          delay={600}
+          onPress={() => {}}
         />
       </View>
-
     </ScrollView>
   );
 }
 
-/* ---------- Styles ---------- */
-
 const styles = StyleSheet.create({
-
-  grid: {
-  flexDirection: "row",
-  flexWrap: "wrap",
-  justifyContent: "space-between",
-  marginTop: 10,
-  paddingRight: 10,
-  paddingLeft: 10
-},
-
-tile: {
-  width: "48%",
-  aspectRatio: 1,              // square but not huge
-  backgroundColor: "#FFFFFF",  // clean white
-  borderRadius: 16,
-  padding: 14,                 // reduced padding
-  marginBottom: 14,
-
-  // subtle elevation
-  shadowColor: "#000",
-  shadowOpacity: 0.08,
-  shadowRadius: 6,
-  shadowOffset: { width: 0, height: 3 },
-  elevation: 2,
-},
-
-tileEmoji: {
-  fontSize: 26,   // smaller, not screaming
-  marginBottom: 10,
-},
-
-tileTitle: {
-  fontSize: 14,
-  fontWeight: "700",
-  color: "#1A1C1E",
-},
-
-tileDesc: {
-  fontSize: 11,
-  color: "#6C727A",
-  marginTop: 2,
-},
-
-
-  gridContainer: {
-  flexDirection: "row",
-  flexWrap: "wrap",
-  justifyContent: "space-between",
-},
-
-gridCard: {
-  width: "48%",
-  aspectRatio: 1, // 🔑 makes it square
-  backgroundColor: "#1A1C1E",
-  borderRadius: 20,
-  padding: 16,
-  marginBottom: 15,
-  justifyContent: "space-between",
-},
-
-gridEmoji: {
-  fontSize: 34,
-},
-
-gridTitle: {
-  fontSize: 16,
-  fontWeight: "700",
-  color: "#FFF",
-  marginTop: 10,
-},
-
-gridDesc: {
-  fontSize: 12,
-  color: "#94A3B8",
-},
-
-  container: { flex: 1, backgroundColor: "#F5F7FA" },
-  content: { padding: 20 },
-
-  card: {
-    padding: 10,
-    borderRadius: 10,
-    backgroundColor: "black",
-    flexDirection: "row",
-    justifyContent: "space-between"
+  container: {
+    flex: 1,
   },
-
   center: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
   },
-
-  chartPlaceholder: {
-    height: 180,
-    backgroundColor: "#FFF",
-    borderRadius: 24,
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 24,
+    paddingBottom: 10,
+  },
+  statsContainer: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    marginHorizontal: 20,
+    marginTop: 10,
     marginBottom: 30,
-    justifyContent: "center",
-    alignItems: "center",
-    elevation: 3,
+    borderRadius: theme.roundness,
+    paddingVertical: 20,
+    elevation: 2,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
   },
-
-  chartText: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#6C727A",
-  },
-
-  greeting: {
-    fontSize: 26,
-    fontWeight: "800",
-    color: "#1A1C1E",
-  },
-  subtext: {
-    fontSize: 16,
-    color: "#6C727A",
-    marginBottom: 25,
-  },
-
-  statsRow: {
-    flexDirection: "row",
-    gap: 15,
-    marginBottom: 25,
-  },
-  statCard: {
+  statBox: {
     flex: 1,
-    backgroundColor: "#FFF",
-    padding: 20,
-    borderRadius: 20,
-    borderLeftWidth: 5,
-    borderLeftColor: "#2196F3",
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+  },
+  tile: {
+    backgroundColor: colors.surface,
+    borderRadius: theme.roundness,
+    padding: 16,
+    height: 160,
+    justifyContent: 'space-between',
     elevation: 3,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    borderTopWidth: 4, 
   },
-  statNumber: {
-    fontSize: 24,
-    fontWeight: "800",
-    color: "#1A1C1E",
+  iconCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
   },
-  statLabel: {
-    fontSize: 12,
-    color: "#6C727A",
-    fontWeight: "600",
-    marginTop: 4,
+  textContainer: {
+    flex: 1,
+    justifyContent: 'flex-end',
   },
-
-  actionCard: {
-    backgroundColor: "#1A1C1E",
-    padding: 25,
-    borderRadius: 24,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+  tileTitle: {
+    marginBottom: 4,
   },
-  actionTitle: {
-    color: "#FFF",
-    fontSize: 18,
-    fontWeight: "700",
-  },
-  actionSub: {
-    color: "#94A3B8",
-    fontSize: 13,
-    marginTop: 4,
-  },
-  actionEmoji: {
-    fontSize: 30,
+  tileDesc: {
+    opacity: 0.8,
   },
 });

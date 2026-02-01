@@ -66,6 +66,10 @@ const FEED_FORM_SCHEMA = [
   },
 ];
 
+import { colors } from "../../../theme/colors";
+import { theme } from "../../../theme/theme";
+import FadeInView from "../../../components/animations/FadeInView";
+
 export default function FeedMilkHomeScreen({navigation}) {
   const [currentMode, selectCurrentMode] = useState("FEED");
   const [currentSlot, setCurrentSlot] = useState("MORNING");
@@ -452,18 +456,18 @@ export default function FeedMilkHomeScreen({navigation}) {
           alignItems: "center", 
           gap: 12 }}>
           <TouchableOpacity style={{
-            borderColor: "black",
+            borderColor: colors.border,
             borderWidth: 1,
             borderRadius: 5,
             padding: 10
           }} onPress={() => setShowDatePicker(true)}>
-            <Text>{date.toDateString()}</Text>
+            <Text style={{color: colors.textPrimary}}>{date.toDateString()}</Text>
           </TouchableOpacity>
 
           <Picker
             selectedValue={currentSlot}
             onValueChange={setCurrentSlot}
-            style={{ width: 140, color: "black" , backgroundColor: "#e5e7e8"}}
+            style={{ width: 140, color: colors.textPrimary , backgroundColor: colors.surfaceVariant}}
           >
             <Picker.Item label="MORNING" value="MORNING" />
             <Picker.Item label="EVENING " value="EVENING" />
@@ -535,7 +539,7 @@ export default function FeedMilkHomeScreen({navigation}) {
             index={-1}
             enablePanDownToClose={true}
             onClose={() => setSheetMode(null)}
-            style={{borderColor: "black", borderWidth: 1, borderRadius: 12}}
+            style={{borderColor: colors.border, borderWidth: 1, borderRadius: 12}}
             >
             {/* <BottomSheetView style={{ flex: 1, padding: 16 }}>
                 <Text style={styles.sheetTitle}>Selected Values Appear Here:</Text> */}
@@ -555,8 +559,7 @@ export default function FeedMilkHomeScreen({navigation}) {
                           <TextInput
                             keyboardType="numeric"
                             placeholder="0"
-                            placeholderColor={"black"}
-                            textColor="black"
+                            placeholderTextColor={colors.gray}
                             value={
                               cattleFeeds[selectedTagId]?.[field.key]?.toString() ?? "0"
                             }
@@ -594,14 +597,15 @@ const styles = StyleSheet.create({
   container: {
     padding: 10,
     flex: 1,
+    backgroundColor: colors.background,
   },
 
   topToggleBar: {
     flexDirection: "row",
-    borderRadius: 12,
-    backgroundColor: "#E5E7EB", 
+    borderRadius: theme.roundness,
+    backgroundColor: colors.surfaceVariant, 
     overflow: "hidden",        // 🔥 THIS is critical
-    borderColor: "black",
+    borderColor: colors.border,
     borderWidth: 1,
     marginBottom: 10
   },
@@ -616,11 +620,11 @@ const styles = StyleSheet.create({
   buttonTextStyle: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#374151",
+    color: colors.gray,
   },
 
   isActive: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
   },
 
   dropdownAnchor: {
@@ -642,6 +646,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "700",
     marginBottom: 12,
+    color: colors.textPrimary,
   },
 
   groupBlock: {
@@ -651,7 +656,7 @@ const styles = StyleSheet.create({
   groupTitle: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.textPrimary,
     marginBottom: 8,
   },
 
@@ -664,7 +669,7 @@ const styles = StyleSheet.create({
   label: {
     flex: 1,
     fontSize: 13,
-    color: "#374151",
+    color: colors.textSecondary,
   },
 
   input: {
@@ -672,9 +677,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 8,
     borderWidth: 1,
-    borderColor: "#D1D5DB",
+    borderColor: colors.border,
     borderRadius: 6,
     textAlign: "right",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
+    color: colors.textPrimary,
   },
 });

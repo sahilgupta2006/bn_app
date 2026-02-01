@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { StyleSheet, TouchableOpacity, View, Text, Alert, FlatList, RefreshControl, ImageBackground } from "react-native";
+import { StyleSheet, TouchableOpacity, View, Text, Alert, FlatList, RefreshControl, ImageBackground, ActivityIndicator } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import FeedingMilkChart from "../../../components/FeedingMilkChart";
 // import { FlatList, RefreshControl } from "react-native";
@@ -11,14 +11,27 @@ import { cattleMilkApi } from "../../../api/cattleMilk";
 import Image from "react-native-image-fallback";
 import { cattleApi } from "../../../api/cattles";
 
+import { colors } from "../../../theme/colors";
+import { theme } from "../../../theme/theme";
+import FadeInView from "../../../components/animations/FadeInView";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
+
 const FALLBACK_IMAGE = require("../../../assets/photo_not_loaded_placeholder.jpg")
 
-const CattleCard = ({ cattle, color, onPress }) => {
+const CattleCard = ({ cattle, color, onPress, isSelected }) => {
   return (
     <TouchableOpacity
       activeOpacity={0.8}
       onPress={onPress}
-      style={[styles.cardWrapper, { backgroundColor: color, marginLeft: 10 }]}
+      style={[
+        styles.cardWrapper, 
+        { 
+            backgroundColor: color, 
+            marginLeft: 10,
+            borderColor: isSelected ? colors.primary : colors.border,
+            borderWidth: isSelected ? 2 : 1
+        }
+      ]}
     >
       <View style={styles.imageWrapper}>
         <ImageBackground
@@ -35,12 +48,12 @@ const CattleCard = ({ cattle, color, onPress }) => {
         </ImageBackground>
       </View>
 
-      <Text numberOfLines={1} style={styles.cardName}>
+      <Text numberOfLines={1} style={[styles.cardName, {color: isSelected ? colors.white : colors.textPrimary}]}>
         {cattle.name || "TEST_NAME"}
       </Text>
-      <Text style={styles.cardSub}>Tag ID: {cattle.tag_id}</Text>
-      <Text style={styles.cardSub}>{cattle.type}</Text>
-      <Text style={styles.cardSub}>{cattle.breed}</Text>
+      <Text style={[styles.cardSub, {color: isSelected ? colors.surfaceVariant : colors.textSecondary}]}>Tag ID: {cattle.tag_id}</Text>
+      <Text style={[styles.cardSub, {color: isSelected ? colors.surfaceVariant : colors.textSecondary}]}>{cattle.type}</Text>
+      <Text style={[styles.cardSub, {color: isSelected ? colors.surfaceVariant : colors.textSecondary}]}>{cattle.breed}</Text>
 
     </TouchableOpacity>
   );
@@ -138,13 +151,13 @@ export default function AnalyticsHomeScreen() {
                             sum += obj[tslot].quantity_ml;
                         }
                     }
-
-                    sum /= 1000.0;
-
-                    milkValues[formattedDate][tslot] = sum;
                 }
-                
+
+                sum /= 1000.0;
+
+                milkValues[formattedDate][tslot] = sum;
             }
+            
         }
         // setXPoints(dates);
 
@@ -253,43 +266,52 @@ export default function AnalyticsHomeScreen() {
         switch (item) {
             case "TOTAL_ANALYTICS":
                 return (
-                    <>
-                    <Text style={{fontSize: 18, fontWeight: "bold"
-                        ,marginBottom: 10
-                    }}>{(selectedCattle === null) ? "Overall Summary of All Cattles: " : "Summary for selected cattle: "}</Text>
-                    {(Object.keys(feedDataTotal).length === 7 && Object.keys(milkDataTotal).length === 7) ? (
-                        <FeedingMilkChart date={date} setShowDatePicker={setShowDatePicker}
-                        feed_data={feedDataTotal}
-                        milk_data={milkDataTotal}
-                    slot={slot} setSlot={setSlot}/>) : (
-                        <View style={{justifyContent: "center", alignItems: "center"}}>
-                            <Text style={{fontSize: 14, fontWeight: "bold"}}>Preparing Chart...</Text>
-                        </View>
-                    )}
-                    </>
+                    <FadeInView>
+                        <Text style={[theme.fonts.headlineSmall, {color: colors.textPrimary, marginBottom: 10}]}>
+                            {(selectedCattle === null) ? "Overall Summary of All Cattles: " : "Summary for selected cattle: "}
+                        </Text>
+                        {(Object.keys(feedDataTotal).length === 7 && Object.keys(milkDataTotal).length === 7) ? (
+                            <FeedingMilkChart date={date} setShowDatePicker={setShowDatePicker}
+                            feed_data={feedDataTotal}
+                            milk_data={milkDataTotal}
+                        slot={slot} setSlot={setSlot}/>) : (
+                            <View style={{justifyContent: "center", alignItems: "center", padding: 20}}>
+                                <ActivityIndicator size="large" color={colors.primary} />
+                                <Text style={{fontSize: 14, fontWeight: "bold", color: colors.gray, marginTop: 10}}>Preparing Chart...</Text>
+                            </View>
+                        )}
+                    </FadeInView>
                 )
         
             case "CATTLE_LIST":
                 if (cattleList.length === 0) {
                     return (
-                        <Text>No Cattles Found! Maybe network error, refresh!</Text>
+                        <FadeInView style={{marginTop: 20}}>
+                             <Text style={{color: colors.gray, textAlign: 'center'}}>No Cattles Found! Maybe network error, refresh!</Text>
+                        </FadeInView>
                     );
                 } else {
                     return (
                         // <Text>TODO: cattle list to individually show a cattles analytics</Text>
-                        <>
-                            <Text style={{fontSize: 18, fontWeight: "bold"}}>Your Cattles:</Text>
+                        <FadeInView style={{marginTop: 20}}>
+                            <Text style={[theme.fonts.titleMedium, {color: colors.textPrimary, marginBottom: 10}]}>Your Cattles:</Text>
                             <FlatList 
                             data={cattleList}
                             keyExtractor={(item) => item.id}
                             // style={{height: 120}}
                             showsHorizontalScrollIndicator={false}
                             horizontal
+                            contentContainerStyle={{paddingBottom: 10}}
                             renderItem={({item}) => (
-                                <CattleCard cattle={item} color={(selectedCattle === item.id) ? "#3461eb" : "#ffffff"} onPress={() => handleShowCattleStat(item.id)}/>
+                                <CattleCard 
+                                    cattle={item} 
+                                    color={(selectedCattle === item.id) ? colors.primary : colors.surface} 
+                                    isSelected={selectedCattle === item.id}
+                                    onPress={() => handleShowCattleStat(item.id)}
+                                />
                             )}
                             />
-                        </>
+                        </FadeInView>
                         
                     )
                 }
@@ -304,8 +326,9 @@ export default function AnalyticsHomeScreen() {
         <View style={styles.container}>
             <FlatList 
                 data={SECTIONS}
+                contentContainerStyle={{paddingBottom: 20}}
                 refreshControl={(
-                    <RefreshControl onRefresh={fetchData} refreshing={refreshing}/>
+                    <RefreshControl onRefresh={fetchData} refreshing={refreshing} colors={[colors.primary]} />
                 )}
                 renderItem={({item}) => (decide(item))}
             />
@@ -322,8 +345,8 @@ export default function AnalyticsHomeScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        padding: 10,
-        backgroundColor: "#F7F8FA"
+        padding: 16,
+        backgroundColor: colors.background
     },
     datePickerRowStyle: {
         flexDirection: "row",
@@ -331,35 +354,49 @@ const styles = StyleSheet.create({
         marginBottom: 10
     },
     smallCard: {
-    width: 90,
-    alignItems: "center",
-    padding: 10,
-    borderRadius: 10
+        width: 90,
+        alignItems: "center",
+        padding: 10,
+        borderRadius: 10
     },
     avatarStyle: {
-    width: 50,
-    height: 50,
-    borderRadius: 25
+        width: 50,
+        height: 50,
+        borderRadius: 25
     },
     cardWrapper: {
-//   width: 100,
-  alignItems: "center",
-  padding: 10,
-  borderRadius: 12,
-},
+        //   width: 100,
+        alignItems: "center",
+        padding: 10,
+        borderRadius: 12,
+        elevation: 2,
+        shadowColor: colors.shadow,
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.2,
+        shadowRadius: 1.41,
+    },
 
-imageWrapper: {
-  width: 100,
-  height: 100,
-  borderRadius: 10,
-  overflow: "hidden",
-  marginBottom: 6,
-  backgroundColor: "#EEE", // 👈 helps placeholder feel intentional
-},
+    imageWrapper: {
+        width: 100,
+        height: 100,
+        borderRadius: 10,
+        overflow: "hidden",
+        marginBottom: 8,
+        backgroundColor: colors.surfaceVariant, // 👈 helps placeholder feel intentional
+    },
 
-image: {
-  width: "100%",
-  height: "100%",
-},
+    image: {
+        width: "100%",
+        height: "100%",
+    },
+
+    cardName: {
+        fontWeight: 'bold',
+        fontSize: 14,
+        marginBottom: 2
+    },
+    cardSub: {
+        fontSize: 12,
+    }
 
 });

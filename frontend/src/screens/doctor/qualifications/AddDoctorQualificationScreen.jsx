@@ -9,11 +9,16 @@ import {
   ActivityIndicator,
   Linking,
 } from "react-native";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 
 // 1. Updated Import
 import { pick, isCancel, types } from "@react-native-documents/picker"; 
 import { doctorQualificationsApi } from "../../../api/doctorQualificationsApi";
 import { uploadApi } from "../../../api/uploadApi";
+
+import { colors } from "../../../theme/colors";
+import { theme } from "../../../theme/theme";
+import FadeInView from "../../../components/animations/FadeInView";
 
 export default function AddDoctorQualificationScreen({ navigation }) {
   const [form, setForm] = useState({
@@ -76,10 +81,10 @@ export default function AddDoctorQualificationScreen({ navigation }) {
   };
 
   return (
-    <View style={styles.container}>
+    <FadeInView style={styles.container}>
       <TextInput
         placeholder="Degree"
-        placeholderTextColor={"gray"}
+        placeholderTextColor={colors.gray}
         style={styles.input}
         value={form.degree_qualification}
         onChangeText={(v) => setForm({ ...form, degree_qualification: v })}
@@ -87,7 +92,7 @@ export default function AddDoctorQualificationScreen({ navigation }) {
 
       <TextInput
         placeholder="Institution"
-        placeholderTextColor={"gray"}
+        placeholderTextColor={colors.gray}
         style={styles.input}
         value={form.institution}
         onChangeText={(v) => setForm({ ...form, institution: v })}
@@ -105,20 +110,28 @@ export default function AddDoctorQualificationScreen({ navigation }) {
         disabled={uploading}
       >
         {uploading ? (
-          <ActivityIndicator />
+          <ActivityIndicator color={colors.primary} />
         ) : (
-          <Text style={styles.docText}>
-            {form.proof_document
-              ? "📄 View uploaded document"
-              : "📤 Upload PDF document"}
-          </Text>
+          <View style={{flexDirection: 'row', alignItems: 'center'}}>
+            <Icon 
+              name={form.proof_document ? "file-check" : "cloud-upload"} 
+              size={24} 
+              color={form.proof_document ? colors.primary : colors.gray}
+              style={{marginRight: 10}}
+            />
+            <Text style={[styles.docText, form.proof_document && {color: colors.primary}]}>
+              {form.proof_document
+                ? "View uploaded document"
+                : "Upload PDF document"}
+            </Text>
+          </View>
         )}
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.btn} onPress={submit}>
         <Text style={styles.btnText}>Save</Text>
       </TouchableOpacity>
-    </View>
+    </FadeInView>
   );
 }
 
@@ -127,50 +140,52 @@ export default function AddDoctorQualificationScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     padding: 20,
-    backgroundColor: "#F5F7FA",
+    backgroundColor: colors.background,
     flex: 1,
   },
 
   input: {
     borderBottomWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: colors.border,
     marginBottom: 20,
     paddingVertical: 6,
     fontSize: 16,
+    color: colors.textPrimary,
   },
 
   label: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#6C727A",
+    color: colors.gray,
     marginBottom: 6,
   },
 
   docBox: {
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: colors.border,
     padding: 16,
     borderRadius: 12,
-    backgroundColor: "#FFF",
+    backgroundColor: colors.surface,
     marginBottom: 30,
     alignItems: "center",
+    borderStyle: 'dashed',
   },
 
   docText: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#1A1C1E",
+    color: colors.textPrimary,
   },
 
   btn: {
-    backgroundColor: "#1A1C1E",
+    backgroundColor: colors.primary,
     padding: 16,
-    borderRadius: 14,
+    borderRadius: theme.roundness,
     alignItems: "center",
   },
 
   btnText: {
-    color: "#FFF",
+    color: colors.white,
     fontWeight: "700",
   },
 });

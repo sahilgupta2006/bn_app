@@ -19,6 +19,10 @@ import Geolocation from "react-native-geolocation-service";
 import Image from "react-native-image-fallback";
 import { doctorApi } from "../../../api/doctors";
 
+import { colors } from "../../../theme/colors";
+import { theme } from "../../../theme/theme";
+import FadeInView from "../../../components/animations/FadeInView";
+
 const FALLBACK_IMAGE = require("../../../assets/profile_placeholder.jpg");
 
 /* ---------------- CARDS ---------------- */
@@ -34,7 +38,7 @@ const DoctorCard = ({ doctor, navigation }) => {
         source={FALLBACK_IMAGE}
         style={styles.imageWrapperSmall}
         resizeMode="contain"
-        imageStyle={{ borderRadius: 10 }}
+        imageStyle={{ borderRadius: theme.roundness }}
       >
         <Image
           source={{ uri: doctor.photo }}
@@ -43,67 +47,69 @@ const DoctorCard = ({ doctor, navigation }) => {
         />
       </ImageBackground>
 
-      <Text numberOfLines={1} style={styles.cardName}>
+      <Text numberOfLines={1} style={[styles.cardName, theme.fonts.labelLarge]}>
         {doctor.full_name}
       </Text>
-      <Text style={styles.cardSub}>{doctor.phone_number}</Text>
+      <Text style={[styles.cardSub, theme.fonts.bodySmall]}>{doctor.phone_number}</Text>
     </TouchableOpacity>
   );
 };
 
 const DoctorListCard = ({ doctor, navigation }) => {
   return (
-    <TouchableOpacity
-      activeOpacity={0.8}
-      style={styles.listCard}
-      onPress={() => navigation.navigate("ViewDoctor", { doctor })}
-    >
-      <ImageBackground
-        source={FALLBACK_IMAGE}
-        style={styles.imageWrapperList}
-        resizeMode="contain"
-        imageStyle={{ borderRadius: 10 }}
-      >
-        <Image
-          source={{ uri: doctor.photo }}
-          style={styles.image}
-          resizeMode="cover"
-        />
-      </ImageBackground>
-
-      <View style={{ flex: 1, marginLeft: 10 }}>
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            marginBottom: 4,
-          }}
+    <FadeInView>
+        <TouchableOpacity
+        activeOpacity={0.8}
+        style={styles.listCard}
+        onPress={() => navigation.navigate("ViewDoctor", { doctor })}
         >
-          <Text numberOfLines={1} style={styles.cardName}>
-            {doctor.full_name}
-          </Text>
-          <Text style={styles.cardSub}>
-            {Math.round(doctor.distance)} m
-          </Text>
+        <ImageBackground
+            source={FALLBACK_IMAGE}
+            style={styles.imageWrapperList}
+            resizeMode="contain"
+            imageStyle={{ borderRadius: theme.roundness }}
+        >
+            <Image
+            source={{ uri: doctor.photo }}
+            style={styles.image}
+            resizeMode="cover"
+            />
+        </ImageBackground>
+
+        <View style={{ flex: 1, marginLeft: 10 }}>
+            <View
+            style={{
+                flexDirection: "row",
+                justifyContent: "space-between",
+                marginBottom: 4,
+            }}
+            >
+            <Text numberOfLines={1} style={[styles.cardName, theme.fonts.titleSmall]}>
+                {doctor.full_name}
+            </Text>
+            <Text style={[styles.cardSub, theme.fonts.bodySmall]}>
+                {Math.round(doctor.distance)} m
+            </Text>
+            </View>
+
+            <FlatList
+            data={[
+                "General Veterinary Practice",
+                "Artificial Insemination [AI]",
+                "Surgery",
+            ]}
+            keyExtractor={(item, i) => `${item}-${i}`}
+            renderItem={({ item }) => (
+                <View style={styles.tag}>
+                <Text style={[styles.tagText, theme.fonts.labelSmall]}>{item}</Text>
+                </View>
+            )}
+            />
         </View>
 
-        <FlatList
-          data={[
-            "General Veterinary Practice",
-            "Artificial Insemination [AI]",
-            "Surgery",
-          ]}
-          keyExtractor={(item, i) => `${item}-${i}`}
-          renderItem={({ item }) => (
-            <View style={styles.tag}>
-              <Text style={styles.tagText}>{item}</Text>
-            </View>
-          )}
-        />
-      </View>
-
-      <Icon name="chevron-right" size={20} color="#9CA3AF" />
-    </TouchableOpacity>
+        <Icon name="chevron-right" size={20} color={colors.gray} />
+        </TouchableOpacity>
+    </FadeInView>
   );
 };
 
@@ -180,22 +186,22 @@ export default function FindDoctorsScreen({ navigation }) {
     switch (item) {
       case "HEADER":
         return (
-          <View style={styles.searchRow}>
+          <FadeInView delay={100} style={styles.searchRow}>
             <TextInput
-              style={styles.searchBar}
-              placeholderTextColor={"gray"}
+              style={[styles.searchBar, theme.fonts.bodyMedium]}
+              placeholderTextColor={colors.gray}
               placeholder="Search a doctor..."
               value={searchString}
               onChangeText={setSearchString}
             />
-            <Icon style={{backgroundColor: "#ffffff", padding: 8, borderRadius: 5, elevation: 2}} name="magnify" size={22} color="#111827" />
-          </View>
+            <Icon style={{backgroundColor: colors.surface, padding: 8, borderRadius: 5, elevation: 2}} name="magnify" size={22} color={colors.textPrimary} />
+          </FadeInView>
         );
 
       case "FAVORITES":
         return (
-          <>
-            <Text style={styles.sectionTitle}>Favorite Doctors</Text>
+          <FadeInView delay={200}>
+            <Text style={[styles.sectionTitle, theme.fonts.titleMedium]}>Favorite Doctors</Text>
             <FlatList
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -205,16 +211,16 @@ export default function FindDoctorsScreen({ navigation }) {
                 <DoctorCard doctor={item} navigation={navigation} />
               )}
             />
-          </>
+          </FadeInView>
         );
 
       case "TITLE":
         return (
-          <View style={styles.titleRow}>
-            <Text style={styles.sectionTitle}>Doctors Nearby You</Text>
+          <FadeInView delay={300} style={styles.titleRow}>
+            <Text style={[styles.sectionTitle, theme.fonts.titleMedium]}>Doctors Nearby You</Text>
               <View style={{flexDirection: "row"}}>
                 <TouchableOpacity onPress={handleRangeClick}>
-                  <Text style={[styles.linkText, {color: "gray", marginRight: 8}]}>{range} KM</Text>
+                  <Text style={[styles.linkText, {color: colors.gray, marginRight: 8}]}>{range} KM</Text>
                 </TouchableOpacity>
 
               <TouchableOpacity onPress={() => navigation.navigate("DoctorsOnMap", {nearbyDoctors})}>
@@ -224,7 +230,7 @@ export default function FindDoctorsScreen({ navigation }) {
               </TouchableOpacity>
               </View>
             
-          </View>
+          </FadeInView>
         );
 
       case "NEARBY":
@@ -254,6 +260,7 @@ export default function FindDoctorsScreen({ navigation }) {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={fetchCoordinates}
+          colors={[colors.primary]}
         />
       }
       contentContainerStyle={styles.container}
@@ -275,17 +282,17 @@ export default function FindDoctorsScreen({ navigation }) {
             <TouchableOpacity
               onPress={() => setRange(item)}
               style={{
-                backgroundColor: range === item ? "#2563EB" : "#FFF",
+                backgroundColor: range === item ? colors.primary : colors.surface,
                 paddingVertical: 12,
                 paddingHorizontal: 16,
                 marginRight: 10,
-                borderRadius: 10,
+                borderRadius: theme.roundness,
                 elevation: 3,
               }}
             >
               <Text
                 style={{
-                  color: range === item ? "#FFF" : "#000",
+                  color: range === item ? colors.white : colors.textPrimary,
                   fontWeight: "600",
                 }}
               >
@@ -309,7 +316,7 @@ export default function FindDoctorsScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     padding: 16,
-    backgroundColor: "#F7F8FA",
+    backgroundColor: colors.background,
   },
 
   searchRow: {
@@ -320,17 +327,18 @@ const styles = StyleSheet.create({
 
   searchBar: {
     flex: 1,
-    backgroundColor: "#FFF",
-    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderRadius: theme.roundness,
     paddingHorizontal: 14,
     paddingVertical: 10,
     marginRight: 8,
+    color: colors.textPrimary,
+    elevation: 2,
   },
 
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: "600",
     marginVertical: 12,
+    color: colors.textSecondary,
   },
 
   titleRow: {
@@ -341,42 +349,45 @@ const styles = StyleSheet.create({
 
   linkText: {
     fontSize: 12,
-    color: "#2563EB",
+    color: colors.primary,
+    fontWeight: 'bold',
   },
 
   smallCard: {
     width: 100,
-    backgroundColor: "#FFF",
-    borderRadius: 14,
+    backgroundColor: colors.surface,
+    borderRadius: theme.roundness,
     padding: 8,
     alignItems: "center",
     marginRight: 10,
+    elevation: 2,
   },
 
   listCard: {
     flexDirection: "row",
-    backgroundColor: "#FFF",
-    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderRadius: theme.roundness,
     padding: 12,
     marginBottom: 10,
     alignItems: "center",
+    elevation: 1,
   },
 
   imageWrapperSmall: {
     width: 80,
     height: 80,
-    borderRadius: 10,
+    borderRadius: theme.roundness,
     overflow: "hidden",
-    backgroundColor: "#EEE",
+    backgroundColor: colors.background,
     marginBottom: 6,
   },
 
   imageWrapperList: {
     width: 42,
     height: 42,
-    borderRadius: 10,
+    borderRadius: theme.roundness,
     overflow: "hidden",
-    backgroundColor: "#EEE",
+    backgroundColor: colors.background,
   },
 
   image: {
@@ -385,27 +396,26 @@ const styles = StyleSheet.create({
   },
 
   cardName: {
-    fontSize: 13,
-    fontWeight: "600",
+    color: colors.textPrimary,
+    marginTop: 4,
   },
 
   cardSub: {
-    fontSize: 11,
-    color: "#6B7280",
+    color: colors.textSecondary,
   },
 
   tag: {
     borderWidth: 1,
-    borderColor: "#D1D5DB",
+    borderColor: colors.border,
     borderRadius: 6,
     paddingHorizontal: 6,
     paddingVertical: 2,
     marginBottom: 4,
     alignSelf: "flex-start",
+    backgroundColor: colors.background,
   },
 
   tagText: {
-    fontSize: 10,
-    color: "#374151",
+    color: colors.textSecondary,
   },
 });

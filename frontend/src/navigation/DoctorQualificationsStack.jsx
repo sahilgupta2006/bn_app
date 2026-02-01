@@ -4,12 +4,19 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import DoctorQualificationsScreen from "../screens/doctor/qualifications/DoctorQualificationsListScreen";
 import AddDoctorQualificationScreen from "../screens/doctor/qualifications/AddDoctorQualificationScreen";
 import EditDoctorQualificationScreen from "../screens/doctor/qualifications/EditDoctorQualificationScreen";
+import { colors } from "../theme/colors";
 
 const Stack = createNativeStackNavigator();
 
 export default function DoctorQualificationsStack() {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.primary },
+        headerTintColor: colors.white,
+        headerTitleStyle: { fontWeight: "bold" },
+      }}
+    >
       <Stack.Screen
         name="DoctorQualifications"
         component={DoctorQualificationsScreen}

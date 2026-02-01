@@ -10,8 +10,12 @@ import {
   Linking,
 } from "react-native";
 import { doctorQualificationsApi } from "../../../api/doctorQualificationsApi";
-
 import { useFocusEffect } from "@react-navigation/native";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
+
+import { colors } from "../../../theme/colors";
+import { theme } from "../../../theme/theme";
+import FadeInView from "../../../components/animations/FadeInView";
 
 export default function DoctorQualificationsListScreen({ navigation }) {
   const [items, setItems] = useState([]);
@@ -61,12 +65,13 @@ export default function DoctorQualificationsListScreen({ navigation }) {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   return (
+    <View style={{flex: 1, backgroundColor: colors.background}}>
     <FlatList
       data={items}
       keyExtractor={(i) => String(i.id)}
@@ -79,7 +84,8 @@ export default function DoctorQualificationsListScreen({ navigation }) {
           <Text style={styles.addText}>+ Add Qualification</Text>
         </TouchableOpacity>
       }
-      renderItem={({ item }) => (
+      renderItem={({ item, index }) => (
+        <FadeInView delay={index * 100}>
         <View style={styles.card}>
           {/* LEFT */}
           <View style={{ flex: 1 }}>
@@ -95,7 +101,7 @@ export default function DoctorQualificationsListScreen({ navigation }) {
               style={styles.pdfPreview}
               onPress={() => Linking.openURL(item.proof_document)}
             >
-              <Text style={styles.pdfIcon}>📄</Text>
+              <Icon name="file-pdf-box" size={24} color={colors.textPrimary} style={{ marginRight: 10 }} />
               <Text style={styles.pdfText}>
                 View uploaded document
               </Text>
@@ -103,12 +109,14 @@ export default function DoctorQualificationsListScreen({ navigation }) {
           </View>
 
           {/* RIGHT */}
-          <TouchableOpacity onPress={() => deleteItem(item.id)}>
-            <Text style={styles.delete}>Delete</Text>
+          <TouchableOpacity onPress={() => deleteItem(item.id)} style={{justifyContent: 'center', paddingLeft: 10}}>
+            <Icon name="trash-can-outline" size={24} color={colors.error} />
           </TouchableOpacity>
         </View>
+        </FadeInView>
       )}
     />
+    </View>
   );
 }
 
@@ -119,37 +127,42 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
+    backgroundColor: colors.background,
   },
 
   addBtn: {
-    backgroundColor: "#1A1C1E",
+    backgroundColor: colors.primary,
     padding: 16,
-    borderRadius: 14,
+    borderRadius: theme.roundness,
     marginBottom: 20,
     alignItems: "center",
   },
 
   addText: {
-    color: "#FFF",
+    color: colors.white,
     fontWeight: "700",
   },
 
   card: {
-    backgroundColor: "#FFF",
+    backgroundColor: colors.surface,
     padding: 16,
     borderRadius: 16,
     marginBottom: 12,
     flexDirection: "row",
     justifyContent: "space-between",
+    borderWidth: 1,
+    borderColor: colors.border,
+    elevation: 1,
   },
 
   title: {
     fontWeight: "800",
     fontSize: 16,
+    color: colors.textPrimary,
   },
 
   sub: {
-    color: "#6C727A",
+    color: colors.gray,
     marginTop: 2,
     marginBottom: 10,
   },
@@ -159,21 +172,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: 12,
     borderRadius: 12,
-    backgroundColor: "#F1F5F9",
-  },
-
-  pdfIcon: {
-    fontSize: 20,
-    marginRight: 10,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
 
   pdfText: {
     fontWeight: "600",
-    color: "#1A1C1E",
-  },
-
-  delete: {
-    color: "#EF4444",
-    fontWeight: "700",
+    color: colors.textPrimary,
   },
 });

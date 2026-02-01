@@ -8,9 +8,12 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isDemo, setIsDemo] = useState(false);
  
   useEffect(() => {
     const unsubscribe = auth().onAuthStateChanged(async (firebaseUser) => {
+      if (isDemo) return;
+
       setUser(firebaseUser);
 
       if (firebaseUser) {
@@ -24,22 +27,34 @@ export const AuthProvider = ({ children }) => {
     });
 
     return unsubscribe;
-  }, []);
+  }, [isDemo]);
 
   const login = async (userRole) => {
     await AsyncStorage.setItem("role", userRole);
     setRole(userRole);
   };
 
+  const demoLogin = async (userRole) => {
+    setIsDemo(true);
+    setUser({ uid: 'demo_user', phoneNumber: '+919999999999' });
+    await AsyncStorage.setItem("role", userRole);
+    setRole(userRole);
+    setLoading(false);
+  };
+
   const logout = async () => {
-    await auth().signOut();
+    if (isDemo) {
+        setIsDemo(false);
+    } else {
+        await auth().signOut();
+    }
     await AsyncStorage.clear();
     setUser(null);
     setRole(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, role, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, role, loading, login, logout, demoLogin }}>
       {children}
     </AuthContext.Provider>
   );

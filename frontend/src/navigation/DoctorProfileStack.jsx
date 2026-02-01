@@ -8,13 +8,20 @@ import DoctorQualificationsScreen from "../screens/doctor/qualifications/DoctorQ
 import EditDoctorProfileScreen from "../screens/doctor/profile/EditDoctorProfileScreen";
 import DoctorLicensesStack from "./DoctorLicensesStack";
 import DoctorQualificationsStack from "./DoctorQualificationsStack";
+import { colors } from "../theme/colors";
 
 
 const Stack = createNativeStackNavigator();
 
 export default function DoctorProfileStack() {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.primary },
+        headerTintColor: colors.white,
+        headerTitleStyle: { fontWeight: "bold" },
+      }}
+    >
       <Stack.Screen
         name="DoctorProfile"
         component={DoctorProfileScreen}

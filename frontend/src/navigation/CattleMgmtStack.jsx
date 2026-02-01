@@ -6,12 +6,20 @@ import AddCattleScreen from "../screens/owner/cattle_management/AddCattleScreen"
 
 import EditCattleScreen from "../screens/owner/cattle_management/EditCattleScreen";
 import CattleDetailScreen from "../screens/owner/cattle_management/CattleDetailScreen";
+import { colors } from "../theme/colors";
 
 const Stack = createNativeStackNavigator();
 
 export default function CattleMgmtStack() {
   return (
-    <Stack.Navigator screenOptions={{title: "Cattle Management"}}>
+    <Stack.Navigator 
+      screenOptions={{
+        title: "Cattle Management",
+        headerStyle: { backgroundColor: colors.primary },
+        headerTintColor: colors.white,
+        headerTitleStyle: { fontWeight: "bold" },
+      }}
+    >
       <Stack.Screen
         name="CattleHome"
         component={CattleMgmtHomeScreen}

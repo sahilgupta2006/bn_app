@@ -10,6 +10,9 @@ import {
   Linking,
 } from "react-native";
 import { doctorLicensesApi } from "../../../api/doctorLicensesApi";
+import { colors } from "../../../theme/colors";
+import { theme } from "../../../theme/theme";
+import FadeInView from "../../../components/animations/FadeInView";
 
 import { useFocusEffect } from "@react-navigation/native";
 
@@ -76,12 +79,13 @@ export default function DoctorLicensesListScreen({ navigation }) {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   return (
+    <FadeInView style={{flex: 1, backgroundColor: colors.background}}>
     <FlatList
       data={items}
       keyExtractor={(i) => i.type}
@@ -91,15 +95,15 @@ export default function DoctorLicensesListScreen({ navigation }) {
           style={styles.addBtn}
           onPress={() => navigation.navigate("AddDoctorLicense")}
         >
-          <Text style={styles.addText}>+ Add License</Text>
+          <Text style={[styles.addText, theme.fonts.labelLarge]}>+ Add License</Text>
         </TouchableOpacity>
       }
       renderItem={({ item }) => (
         <View style={styles.card}>
           {/* LEFT */}
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>{item.type}</Text>
-            <Text style={styles.status}>
+            <Text style={[styles.title, theme.fonts.titleMedium]}>{item.type}</Text>
+            <Text style={[styles.status, theme.fonts.bodySmall]}>
               Status: {item.verification_status}
             </Text>
 
@@ -109,7 +113,7 @@ export default function DoctorLicensesListScreen({ navigation }) {
               onPress={() => openPdf(item.license_photo)}
             >
               <Text style={styles.pdfIcon}>📄</Text>
-              <Text style={styles.pdfText}>View License Document</Text>
+              <Text style={[styles.pdfText, theme.fonts.labelMedium]}>View License Document</Text>
             </TouchableOpacity>
           </View>
 
@@ -122,57 +126,70 @@ export default function DoctorLicensesListScreen({ navigation }) {
                 })
               }
             >
-              <Text style={styles.edit}>Edit</Text>
+              <Text style={[styles.edit, theme.fonts.labelMedium]}>Edit</Text>
             </TouchableOpacity>
 
             <TouchableOpacity onPress={() => deleteLicense(item.type)}>
-              <Text style={styles.delete}>Delete</Text>
+              <Text style={[styles.delete, theme.fonts.labelMedium]}>Delete</Text>
             </TouchableOpacity>
           </View>
         </View>
       )}
       ListEmptyComponent={
-        <Text style={styles.empty}>No licenses added yet</Text>
+        <Text style={[styles.empty, theme.fonts.bodyMedium]}>No licenses added yet</Text>
       }
     />
+    </FadeInView>
   );
 }
 
 /* ---------------- STYLES ---------------- */
 const styles = StyleSheet.create({
-  center: { flex: 1, justifyContent: "center", alignItems: "center" },
+  center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: colors.background },
 
   addBtn: {
-    backgroundColor: "#1A1C1E",
+    backgroundColor: colors.primary,
     padding: 16,
-    borderRadius: 14,
+    borderRadius: theme.roundness,
     marginBottom: 20,
     alignItems: "center",
+    elevation: 2,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
-  addText: { color: "#FFF", fontWeight: "700" },
+  addText: { color: colors.white },
 
   card: {
-    backgroundColor: "#FFF",
+    backgroundColor: colors.surface,
     padding: 16,
-    borderRadius: 16,
+    borderRadius: 12,
     marginBottom: 12,
     flexDirection: "row",
     justifyContent: "space-between",
+    elevation: 2,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
   },
 
-  title: { fontWeight: "800", fontSize: 15 },
-  status: { marginTop: 4, color: "#6C727A", fontSize: 12 },
+  title: { color: colors.textPrimary },
+  status: { marginTop: 4, color: colors.gray },
 
   pdfBox: {
     marginTop: 10,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F1F5F9",
+    backgroundColor: colors.background,
     padding: 10,
-    borderRadius: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  pdfIcon: { fontSize: 18, marginRight: 8 },
-  pdfText: { fontSize: 13, fontWeight: "600" },
+  pdfIcon: { fontSize: 18, marginRight: 8, color: colors.textPrimary },
+  pdfText: { color: colors.textSecondary },
 
   row: {
     justifyContent: "space-between",
@@ -180,12 +197,12 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
 
-  edit: { color: "#2563EB", fontWeight: "700", marginBottom: 6 },
-  delete: { color: "#EF4444", fontWeight: "700" },
+  edit: { color: colors.secondary, marginBottom: 12 },
+  delete: { color: colors.error },
 
   empty: {
     textAlign: "center",
     marginTop: 40,
-    color: "#6C727A",
+    color: colors.gray,
   },
 });

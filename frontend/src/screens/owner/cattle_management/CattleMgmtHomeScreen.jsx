@@ -12,7 +12,10 @@ import {
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { ownerApi } from '../../../api/owners';
 
-import FeedingMilkChart from '../../../components/FeedingMilkChart';
+import { colors } from "../../../theme/colors";
+import { theme } from "../../../theme/theme";
+import FadeInView from "../../../components/animations/FadeInView";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 
 export default function CattleMgmtHomeScreen() {
   const [loading, setLoading] = useState(true);
@@ -49,7 +52,7 @@ export default function CattleMgmtHomeScreen() {
   if (loading && !owner) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -57,7 +60,7 @@ export default function CattleMgmtHomeScreen() {
   if (!owner) {
     return (
       <View style={styles.center}>
-        <Text>Unable to load data</Text>
+        <Text style={{color: colors.textSecondary}}>Unable to load data</Text>
       </View>
     );
   }
@@ -70,47 +73,51 @@ export default function CattleMgmtHomeScreen() {
     <ScrollView
       style={styles.container}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
       }
     >
      
       
       <View style={styles.content}>
-        <Text style={styles.greeting}>
-          Hello, {owner.full_name}! 👋
-        </Text>
+        <FadeInView delay={100}>
+            <Text style={[styles.greeting, theme.fonts.headlineMedium]}>
+            Hello, {owner.full_name}! 👋
+            </Text>
 
-        <Text style={styles.subtext}>
-          Here is your herd&apos;s status today.
-        </Text>
+            <Text style={[styles.subtext, theme.fonts.bodyMedium]}>
+            Here is your herd&apos;s status today.
+            </Text>
+        </FadeInView>
 
         {/* Stats Section */}
-        <View style={styles.statsRow}>
+        <FadeInView delay={200} style={styles.statsRow}>
           <View style={styles.statCard}>
-            <Text style={styles.statNumber}>{totalCattles}</Text>
-            <Text style={styles.statLabel}>Total Cattle</Text>
+            <Text style={[styles.statNumber, theme.fonts.displaySmall]}>{totalCattles}</Text>
+            <Text style={[styles.statLabel, theme.fonts.labelMedium]}>Total Cattle</Text>
           </View>
 
-          <View style={[styles.statCard, { borderLeftColor: '#FF5252' }]}>
-            <Text style={styles.statNumber}>{inMilk}</Text>
-            <Text style={styles.statLabel}>In Milk</Text>
+          <View style={[styles.statCard, { borderLeftColor: colors.error }]}>
+            <Text style={[styles.statNumber, theme.fonts.displaySmall]}>{inMilk}</Text>
+            <Text style={[styles.statLabel, theme.fonts.labelMedium]}>In Milk</Text>
           </View>
-        </View>
+        </FadeInView>
 
         {/* Action Card */}
-        <TouchableOpacity
-          style={styles.actionCard}
-          activeOpacity={0.9}
-          onPress={() => navigation.navigate("HerdStatus")}
-        >
-          <View>
-            <Text style={styles.actionTitle}>View Herd Status</Text>
-            <Text style={styles.actionSub}>
-              Manage cattle, add or remove animals
-            </Text>
-          </View>
-          <Text style={styles.actionEmoji}>🐄</Text>
-        </TouchableOpacity>
+        <FadeInView delay={300}>
+            <TouchableOpacity
+            style={styles.actionCard}
+            activeOpacity={0.9}
+            onPress={() => navigation.navigate("HerdStatus")}
+            >
+            <View>
+                <Text style={[styles.actionTitle, theme.fonts.titleMedium]}>View Herd Status</Text>
+                <Text style={[styles.actionSub, theme.fonts.bodySmall]}>
+                Manage cattle, add or remove animals
+                </Text>
+            </View>
+            <Icon name="cow" size={32} color={colors.white} />
+            </TouchableOpacity>
+        </FadeInView>
 
       </View>
     </ScrollView>
@@ -120,7 +127,7 @@ export default function CattleMgmtHomeScreen() {
 /* ---------- Styles (UNCHANGED) ---------- */
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F5F7FA' },
+  container: { flex: 1, backgroundColor: colors.background },
   content: { padding: 20 },
 
   center: {
@@ -130,13 +137,10 @@ const styles = StyleSheet.create({
   },
 
   greeting: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: '#1A1C1E',
+    color: colors.textPrimary,
   },
   subtext: {
-    fontSize: 16,
-    color: '#6C727A',
+    color: colors.textSecondary,
     marginBottom: 25,
   },
 
@@ -147,41 +151,43 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    backgroundColor: '#FFF',
+    backgroundColor: colors.surface,
     padding: 20,
-    borderRadius: 20,
+    borderRadius: theme.roundness,
     borderLeftWidth: 5,
-    borderLeftColor: '#2196F3',
+    borderLeftColor: colors.primary,
     elevation: 3,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
   statNumber: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#1A1C1E',
+    color: colors.textPrimary,
   },
   statLabel: {
-    fontSize: 12,
-    color: '#6C727A',
-    fontWeight: '600',
+    color: colors.textSecondary,
     marginTop: 4,
   },
 
   actionCard: {
-    backgroundColor: '#1A1C1E',
+    backgroundColor: colors.primary,
     padding: 25,
-    borderRadius: 24,
+    borderRadius: theme.roundness,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    elevation: 4,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
   },
   actionTitle: {
-    color: '#FFF',
-    fontSize: 18,
-    fontWeight: '700',
+    color: colors.white,
   },
   actionSub: {
-    color: '#94A3B8',
-    fontSize: 13,
+    color: colors.lightGray,
     marginTop: 4,
   },
   actionEmoji: {

@@ -13,7 +13,7 @@ export default function RootNavigator() {
   if (loading) { 
     return (
       <View style={{ flex: 1, justifyContent: "center" }}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color="#2E7D32" />
       </View>
     );
   }

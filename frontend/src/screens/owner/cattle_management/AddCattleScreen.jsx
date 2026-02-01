@@ -21,6 +21,10 @@ import { launchImageLibrary } from "react-native-image-picker";
 import { uploadApi } from "../../../api/uploadApi";
 
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { colors } from "../../../theme/colors";
+import { theme } from "../../../theme/theme";
+import FadeInView from "../../../components/animations/FadeInView";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 
 const CATTLE_SEX = {
   MALE: "MALE",
@@ -174,7 +178,7 @@ export default function AddCattleScreen({ navigation }) {
   const Radio = ({ label, selected, onPress }) => (
     <TouchableOpacity style={styles.radio} onPress={onPress}>
       <View style={[styles.radioDot, selected && styles.radioDotActive]} />
-      <Text style={styles.radioLabel}>{label}</Text>
+      <Text style={[styles.radioLabel, theme.fonts.bodyMedium]}>{label}</Text>
     </TouchableOpacity>
   );
 
@@ -182,16 +186,18 @@ export default function AddCattleScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.container}>
-      <Text style={styles.title}>Add Cattle</Text>
+      <FadeInView delay={100}>
+        <Text style={[styles.title, theme.fonts.headlineMedium]}>Add Cattle</Text>
+      </FadeInView>
 
       {/* -------- TAG STEP -------- */}
       {step === "TAG" && (
-        <>
-          <Text style={styles.label}>Tag ID *</Text>
+        <FadeInView delay={200}>
+          <Text style={[styles.label, theme.fonts.labelLarge]}>Tag ID *</Text>
           <TextInput
-            style={styles.input}
+            style={[styles.input, theme.fonts.bodyLarge]}
             placeholder="Enter cattle tag ID"
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor={colors.gray}
             value={tagId}
             onChangeText={setTagId}
           />
@@ -202,32 +208,37 @@ export default function AddCattleScreen({ navigation }) {
             disabled={saving}
           >
             {saving ? (
-              <ActivityIndicator color="#FFF" />
+              <ActivityIndicator color={colors.white} />
             ) : (
               <Text style={styles.submitText}>Check Tag</Text>
             )}
           </TouchableOpacity>
-        </>
+        </FadeInView>
       )}
 
       {/* -------- CREATE STEP -------- */}
       {step === "CREATE" && (
-        <>
-          <Text style={styles.sectionTitle}>Create New Cattle</Text>
+        <FadeInView delay={200}>
+          <Text style={[styles.sectionTitle, theme.fonts.titleLarge]}>Create New Cattle</Text>
 
           {/* PHOTO */}
-          <Text style={styles.label}>Photo URL *</Text>
+          <Text style={[styles.label, theme.fonts.labelLarge]}>Photo URL *</Text>
           
           <TouchableOpacity 
           style={styles.imageWrapper}
           onPress={() => loadImage()}
           >
             {imageMeta && imageMeta.uri ? (<Image source={{uri: imageMeta.uri}} style={styles.image}/>): 
-            (<Image source={require("../../../assets/photo_not_loaded_placeholder.jpg")} style={styles.image}/>)}
+            (
+              <View style={styles.placeholderContainer}>
+                 <Icon name="camera-plus" size={40} color={colors.primary} />
+                 <Text style={{color: colors.primary, marginTop: 5}}>Tap to add photo</Text>
+              </View>
+            )}
           </TouchableOpacity>
 
           {/* TYPE */}
-          <Text style={styles.label}>Type *</Text>
+          <Text style={[styles.label, theme.fonts.labelLarge]}>Type *</Text>
           <View style={styles.row}>
             {Object.values(CATTLE_TYPES).map((t) => (
               <TouchableOpacity
@@ -241,9 +252,10 @@ export default function AddCattleScreen({ navigation }) {
                 }
               >
                 <Text
-                  style={
-                    form.type === t && styles.chipTextActive
-                  }
+                  style={[
+                    theme.fonts.labelLarge,
+                    form.type === t ? styles.chipTextActive : {color: colors.textPrimary}
+                  ]}
                 >
                   {t}
                 </Text>
@@ -252,7 +264,7 @@ export default function AddCattleScreen({ navigation }) {
           </View>
 
           {/* SEX */}
-          <Text style={styles.label}>Sex *</Text>
+          <Text style={[styles.label, theme.fonts.labelLarge]}>Sex *</Text>
           <View style={styles.row}>
             <Radio
               label="Female"
@@ -271,7 +283,7 @@ export default function AddCattleScreen({ navigation }) {
           </View>
 
           {/* IN MILK */}
-          <Text style={styles.label}>In Milk *</Text>
+          <Text style={[styles.label, theme.fonts.labelLarge]}>In Milk *</Text>
           <View style={styles.row}>
             <Radio
               label="Yes"
@@ -286,7 +298,7 @@ export default function AddCattleScreen({ navigation }) {
           </View>
 
           {/* DOB */}
-          <Text style={styles.label}>Date of Birth *</Text>
+          <Text style={[styles.label, theme.fonts.labelLarge]}>Date of Birth *</Text>
           <TouchableOpacity
             style={styles.dateInput}
             onPress={() => setShowDatePicker(true)}
@@ -294,7 +306,8 @@ export default function AddCattleScreen({ navigation }) {
             <Text
               style={[
                 styles.dateText,
-                !form.dob && { color: "#94A3B8" },
+                theme.fonts.bodyLarge,
+                !form.dob && { color: colors.gray },
               ]}
             >
               {form.dob || "Select date"}
@@ -302,7 +315,8 @@ export default function AddCattleScreen({ navigation }) {
           </TouchableOpacity>
 
           {/* BREED */}
-          <Text style={styles.label}>Breed *</Text>
+          <Text style={[styles.label, theme.fonts.labelLarge]}>Breed *</Text>
+          <View style={{marginTop: 10}}>
           {breeds.map((b) => (
             <TouchableOpacity
               key={b}
@@ -312,9 +326,11 @@ export default function AddCattleScreen({ navigation }) {
               ]}
               onPress={() => setForm({ ...form, breed: b })}
             >
-              <Text>{b}</Text>
+              <Text style={[theme.fonts.bodyMedium, {color: colors.textPrimary}]}>{b}</Text>
+              {form.breed === b && <Icon name="check" size={20} color={colors.primary} />}
             </TouchableOpacity>
           ))}
+          </View>
 
           {/* SUBMIT */}
           <TouchableOpacity
@@ -323,12 +339,12 @@ export default function AddCattleScreen({ navigation }) {
             disabled={saving}
           >
             {saving ? (
-              <ActivityIndicator color="#FFF" />
+              <ActivityIndicator color={colors.white} />
             ) : (
               <Text style={styles.submitText}>Create Cattle</Text>
             )}
           </TouchableOpacity>
-        </>
+        </FadeInView>
       )}
 
       {showDatePicker && (
@@ -338,9 +354,11 @@ export default function AddCattleScreen({ navigation }) {
           display="default"
           maximumDate={new Date()}
           onChange={onDateChange}
+          themeVariant="light"
         />
       )}
 
+      <View style={{height: 40}} />
     </ScrollView>
   );
 }
@@ -348,27 +366,23 @@ export default function AddCattleScreen({ navigation }) {
 /* ---------------- STYLES ---------------- */
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F5F7FA", padding: 20 },
-  title: { fontSize: 24, fontWeight: "800", marginBottom: 20 },
+  container: { flex: 1, backgroundColor: colors.background, padding: 20 },
+  title: { color: colors.textPrimary, marginBottom: 20 },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: "800",
+    color: colors.textPrimary,
     marginVertical: 20,
   },
 
   label: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#6C727A",
+    color: colors.gray,
     marginTop: 20,
   },
 
   input: {
     borderBottomWidth: 1,
-    borderColor: "#E2E8F0",
-    fontSize: 16,
+    borderColor: colors.border,
     paddingVertical: 6,
-    color: "#1A1C1E",
+    color: colors.textPrimary,
   },
 
   row: {
@@ -382,10 +396,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 18,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  chipActive: { backgroundColor: "#1A1C1E" },
-  chipTextActive: { color: "#FFF", fontWeight: "700" },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipTextActive: { color: colors.white, fontWeight: "700" },
 
   radio: {
     flexDirection: "row",
@@ -393,32 +409,37 @@ const styles = StyleSheet.create({
     marginRight: 20,
   },
   radioDot: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     borderWidth: 2,
-    borderColor: "#1A1C1E",
+    borderColor: colors.textPrimary,
     marginRight: 8,
   },
-  radioDotActive: { backgroundColor: "#1A1C1E" },
-  radioLabel: { fontSize: 14 },
+  radioDotActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  radioLabel: { color: colors.textPrimary },
 
   breedItem: {
     paddingVertical: 12,
+    paddingHorizontal: 10,
     borderBottomWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: colors.border,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  breedActive: { backgroundColor: "#E2E8F0" },
+  breedActive: { backgroundColor: colors.primary + "10" },
 
   submitBtn: {
-    backgroundColor: "#1A1C1E",
+    backgroundColor: colors.primary,
     padding: 18,
-    borderRadius: 16,
+    borderRadius: theme.roundness,
     alignItems: "center",
     marginTop: 40,
+    elevation: 2,
   },
   submitText: {
-    color: "#FFF",
+    color: colors.white,
     fontSize: 16,
     fontWeight: "700",
   },
@@ -426,10 +447,19 @@ const styles = StyleSheet.create({
   imageWrapper: {
     width: "100%",
     aspectRatio: 4 / 3,   // 👈 controls height safely
-    borderRadius: 12,
+    borderRadius: theme.roundness,
     overflow: "hidden",
-    backgroundColor: "#E2E8F0",
+    backgroundColor: colors.surface,
     marginTop: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  placeholderContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 
   image: {
@@ -439,14 +469,12 @@ const styles = StyleSheet.create({
 
   dateInput: {
     borderBottomWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: colors.border,
     paddingVertical: 12,
   },
 
   dateText: {
     fontSize: 16,
-    color: "#1A1C1E",
+    color: colors.textPrimary,
   },
-
-
 });

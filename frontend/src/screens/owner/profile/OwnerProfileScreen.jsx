@@ -17,6 +17,9 @@ import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useAuth } from "../../../context/AuthContext";
 
 import { launchImageLibrary } from "react-native-image-picker";
+import { colors } from "../../../theme/colors";
+import { theme } from "../../../theme/theme";
+import FadeInView from "../../../components/animations/FadeInView";
 
 /* ---------------- HELPERS ---------------- */
 const formatDob = (dob) => {
@@ -141,7 +144,7 @@ export default function OwnerProfileScreen() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -149,7 +152,7 @@ export default function OwnerProfileScreen() {
   if (!owner) {
     return (
       <View style={styles.center}>
-        <Text>Unable to load profile</Text>
+        <Text style={{ color: colors.textPrimary }}>Unable to load profile</Text>
       </View>
     );
   }
@@ -158,15 +161,19 @@ export default function OwnerProfileScreen() {
   const initials = getInitials(owner.full_name);
 
   return (
-    <ScrollView style={styles.container}
-    refreshControl={
+    <FadeInView style={styles.container}>
+      <ScrollView 
+        contentContainerStyle={{ paddingBottom: 40 }}
+        refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={["#2196F3"]}     // Android spinner color
-            tintColor="#2196F3"      // iOS spinner color
-          />}>
-      <Modal
+            colors={[colors.primary]}     // Android spinner color
+            tintColor={colors.primary}      // iOS spinner color
+          />
+        }
+      >
+        <Modal
           visible={photoModalVisible}
           transparent
           animationType="fade"
@@ -189,7 +196,7 @@ export default function OwnerProfileScreen() {
                   style={styles.modalPhoto}
                   resizeMode="cover"
                 ></Image>)
-                : (<View style={[styles.modalPhotoFallback, {borderWidth: 1, borderColor: "black"}]}>
+                : (<View style={[styles.modalPhotoFallback, {borderWidth: 1, borderColor: colors.border}]}>
                   <Text style={styles.modalInitials}>{initials}</Text>
                 </View>)
               )}
@@ -284,6 +291,7 @@ export default function OwnerProfileScreen() {
         <Text style={styles.logoutText}>Log Out</Text>
       </TouchableOpacity>
     </ScrollView>
+    </FadeInView>
   );
 }
 
@@ -300,7 +308,7 @@ const InfoRow = ({ label, value }) => (
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F5F7FA",
+    backgroundColor: colors.background,
   },
 
   center: {
@@ -312,20 +320,27 @@ const styles = StyleSheet.create({
   header: {
     alignItems: "center",
     paddingVertical: 40,
-    backgroundColor: "#FFF",
+    backgroundColor: colors.surface,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
+    elevation: 4,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
 
   avatarWrapper: {
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: colors.surface,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 15,
     overflow: "hidden",
-    borderWidth: 2,
-    borderColor: "black"
+    borderWidth: 3,
+    borderColor: colors.primary,
   },
 
   avatarImage: {
@@ -336,18 +351,18 @@ const styles = StyleSheet.create({
   avatarInitials: {
     fontSize: 32,
     fontWeight: "800",
-    color: "#1A1C1E",
+    color: colors.primary,
   },
 
   userName: {
     fontSize: 22,
     fontWeight: "800",
-    color: "#1A1C1E",
+    color: colors.textPrimary,
   },
 
   userPhone: {
     fontSize: 14,
-    color: "#6C727A",
+    color: colors.gray,
     marginTop: 4,
   },
 
@@ -366,26 +381,26 @@ const styles = StyleSheet.create({
   completionText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#6C727A",
+    color: colors.gray,
   },
 
   completionPercent: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#2196F3",
+    color: colors.primary,
   },
 
   progressBarBg: {
     height: 8,
     width: "100%",
-    backgroundColor: "#E2E8F0",
+    backgroundColor: colors.border,
     borderRadius: 6,
     overflow: "hidden",
   },
 
   progressBarFill: {
     height: "100%",
-    backgroundColor: "#2196F3",
+    backgroundColor: colors.primary,
   },
 
   editButton: {
@@ -394,12 +409,13 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: colors.border,
+    backgroundColor: colors.background,
   },
 
   editButtonText: {
     fontWeight: "600",
-    color: "#1A1C1E",
+    color: colors.textPrimary,
   },
 
   infoSection: {
@@ -409,31 +425,36 @@ const styles = StyleSheet.create({
 
   infoRow: {
     marginBottom: 14,
+    backgroundColor: colors.surface,
+    padding: 16,
+    borderRadius: theme.roundness,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
 
   infoLabel: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#6C727A",
+    color: colors.gray,
   },
 
   infoValue: {
     fontSize: 15,
-    color: "#1A1C1E",
-    marginTop: 2,
+    color: colors.textPrimary,
+    marginTop: 4,
   },
 
   logoutButton: {
     margin: 20,
-    marginTop: 40,
-    backgroundColor: "#FFEBEB",
+    marginTop: 20,
+    backgroundColor: colors.errorContainer,
     paddingVertical: 18,
-    borderRadius: 16,
+    borderRadius: theme.roundness,
     alignItems: "center",
   },
 
   logoutText: {
-    color: "#FF5252",
+    color: colors.error,
     fontSize: 16,
     fontWeight: "700",
   },
@@ -444,7 +465,7 @@ const styles = StyleSheet.create({
   },
 
   modalCard: {
-    width: "85%", backgroundColor: "#FFF",
+    width: "85%", backgroundColor: colors.surface,
     borderRadius: 24, padding: 28, alignItems: "center",
   },
 
@@ -452,7 +473,7 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 260,
     borderRadius: 18,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: colors.border,
     overflow: "hidden",
     marginBottom: 24,
   },
@@ -471,16 +492,16 @@ const styles = StyleSheet.create({
   modalInitials: {
     fontSize: 48,
     fontWeight: "800",
-    color: "#1A1C1E",
+    color: colors.textPrimary,
   },
 
 
   modalPrimaryBtn: {
-    width: "100%", backgroundColor: "#2196F3",
-    paddingVertical: 16, borderRadius: 16,
+    width: "100%", backgroundColor: colors.primary,
+    paddingVertical: 16, borderRadius: theme.roundness,
     alignItems: "center", marginBottom: 12,
   },
 
-  modalPrimaryText: { color: "#FFF", fontWeight: "700" },
-  modalSecondaryText: { color: "#6C727A", fontWeight: "600" },
+  modalPrimaryText: { color: colors.white, fontWeight: "700" },
+  modalSecondaryText: { color: colors.gray, fontWeight: "600" },
 });

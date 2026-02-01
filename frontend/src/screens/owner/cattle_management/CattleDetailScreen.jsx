@@ -11,6 +11,11 @@ import {
 } from "react-native";
 import { cattleApi } from "../../../api/cattles";
 
+import { colors } from "../../../theme/colors";
+import { theme } from "../../../theme/theme";
+import FadeInView from "../../../components/animations/FadeInView";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
+
 export default function CattleDetailScreen({ route, navigation }) {
   const { tag_id } = route.params;
 
@@ -41,7 +46,7 @@ export default function CattleDetailScreen({ route, navigation }) {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -49,7 +54,7 @@ export default function CattleDetailScreen({ route, navigation }) {
   if (!cattle) {
     return (
       <View style={styles.center}>
-        <Text>Unable to load cattle</Text>
+        <Text style={{color: colors.textSecondary}}>Unable to load cattle</Text>
       </View>
     );
   }
@@ -57,7 +62,7 @@ export default function CattleDetailScreen({ route, navigation }) {
   return (
     <ScrollView style={styles.container}>
       {/* IMAGE */}
-      <View style={styles.imageWrapper}>
+      <FadeInView delay={100} style={styles.imageWrapper}>
         <Image
           source={
             !imageError && cattle.photo
@@ -67,86 +72,91 @@ export default function CattleDetailScreen({ route, navigation }) {
           style={styles.image}
           onError={() => setImageError(true)}
         />
-      </View>
+      </FadeInView>
 
       {/* HEADER */}
-      <View style={styles.header}>
-        <Text style={styles.tag}>TAG: {cattle.tag_id}</Text>
-        <Text style={styles.sub}>
+      <FadeInView delay={200} style={styles.header}>
+        <Text style={[styles.tag, theme.fonts.headlineMedium]}>TAG: {cattle.tag_id}</Text>
+        <Text style={[styles.sub, theme.fonts.bodyLarge]}>
           {cattle.type} · {cattle.breed}
         </Text>
-      </View>
+      </FadeInView>
 
       {/* DETAILS */}
-      <View style={styles.card}>
+      <FadeInView delay={300} style={styles.card}>
         <Detail label="Sex" value={cattle.sex} />
         <Detail label="In Milk" value={cattle.in_milk ? "Yes" : "No"} />
         <Detail label="Date of Birth" value={formatDate(cattle.dob)} />
         <Detail label="Created At" value={formatDate(cattle.created_at)} />
-      </View>
+      </FadeInView>
 
       {/* ACTIONS */}
-      <TouchableOpacity
-        style={styles.editBtn}
-        onPress={() =>
-          navigation.navigate("EditCattle", {
-            tag_id: cattle.tag_id,
-            cattle: cattle,
-          })
-        }
-      >
-        <Text style={styles.editText}>Edit Cattle</Text>
-      </TouchableOpacity>
+      <FadeInView delay={400}>
+        <TouchableOpacity
+            style={styles.editBtn}
+            onPress={() =>
+            navigation.navigate("EditCattle", {
+                tag_id: cattle.tag_id,
+                cattle: cattle,
+            })
+            }
+        >
+            <Icon name="pencil" size={20} color={colors.white} style={{marginRight: 8}} />
+            <Text style={[styles.editText, theme.fonts.labelLarge]}>Edit Cattle</Text>
+        </TouchableOpacity>
 
-      <TouchableOpacity
-        style={styles.disownBtn}
-        onPress={() =>
-          Alert.alert(
-            "Disown Cattle",
-            "Are you sure you want to disown this cattle?",
-            [
-              { text: "Cancel", style: "cancel" },
-              {
-                text: "Disown",
-                style: "destructive",
-                onPress: async () => {
-                  try {
-                    await cattleApi.disownCattle(cattle.tag_id);
-                    navigation.goBack();
-                  } catch (err) {
-                    Alert.alert("Error", err.error || "Failed to disown");
-                  }
+        <TouchableOpacity
+            style={styles.disownBtn}
+            onPress={() =>
+            Alert.alert(
+                "Disown Cattle",
+                "Are you sure you want to disown this cattle?",
+                [
+                { text: "Cancel", style: "cancel" },
+                {
+                    text: "Disown",
+                    style: "destructive",
+                    onPress: async () => {
+                    try {
+                        await cattleApi.disownCattle(cattle.tag_id);
+                        navigation.goBack();
+                    } catch (err) {
+                        Alert.alert("Error", err.error || "Failed to disown");
+                    }
+                    },
                 },
-              },
-            ]
-          )
-        }
-      >
-        <Text style={styles.disownText}>Disown Cattle</Text>
-      </TouchableOpacity>
+                ]
+            )
+            }
+        >
+            <Icon name="delete" size={20} color={colors.error} style={{marginRight: 8}} />
+            <Text style={[styles.disownText, theme.fonts.labelLarge]}>Disown Cattle</Text>
+        </TouchableOpacity>
+      </FadeInView>
     </ScrollView>
   );
 }
 
 const Detail = ({ label, value }) => (
   <View style={styles.row}>
-    <Text style={styles.label}>{label}</Text>
-    <Text style={styles.value}>{value || "-"}</Text>
+    <Text style={[styles.label, theme.fonts.bodyMedium]}>{label}</Text>
+    <Text style={[styles.value, theme.fonts.titleMedium]}>{value || "-"}</Text>
   </View>
 );
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F5F7FA", padding: 20 },
+  container: { flex: 1, backgroundColor: colors.background, padding: 20 },
 
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
 
   imageWrapper: {
     width: "100%",
     aspectRatio: 4 / 3,
-    borderRadius: 16,
+    borderRadius: theme.roundness,
     overflow: "hidden",
-    backgroundColor: "#E2E8F0",
+    backgroundColor: colors.surface,
     marginBottom: 20,
+    elevation: 3,
   },
 
   image: {
@@ -155,39 +165,46 @@ const styles = StyleSheet.create({
   },
 
   header: { marginBottom: 20 },
-  tag: { fontSize: 24, fontWeight: "800" },
-  sub: { fontSize: 14, color: "#6C727A", marginTop: 4 },
+  tag: { color: colors.textPrimary },
+  sub: { color: colors.textSecondary, marginTop: 4 },
 
   card: {
-    backgroundColor: "#FFF",
+    backgroundColor: colors.surface,
     padding: 20,
-    borderRadius: 16,
+    borderRadius: theme.roundness,
+    elevation: 2,
+    marginBottom: 20,
   },
 
   row: {
     flexDirection: "row",
     justifyContent: "space-between",
     marginBottom: 14,
+    alignItems: 'center',
   },
 
-  label: { fontSize: 13, color: "#6C727A", fontWeight: "600" },
-  value: { fontSize: 14, fontWeight: "700" },
+  label: { color: colors.textSecondary },
+  value: { color: colors.textPrimary },
 
   editBtn: {
-    marginTop: 30,
-    backgroundColor: "#1A1C1E",
+    backgroundColor: colors.primary,
     padding: 16,
-    borderRadius: 16,
+    borderRadius: theme.roundness,
     alignItems: "center",
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginBottom: 14,
+    elevation: 2,
   },
-  editText: { color: "#FFF", fontWeight: "800" },
+  editText: { color: colors.white },
 
   disownBtn: {
-    marginTop: 14,
-    backgroundColor: "#FFEBEB",
+    backgroundColor: colors.error + "20", // 20 is hex opacity ~12%
     padding: 16,
-    borderRadius: 16,
+    borderRadius: theme.roundness,
     alignItems: "center",
+    flexDirection: 'row',
+    justifyContent: 'center',
   },
-  disownText: { color: "#FF5252", fontWeight: "800" },
+  disownText: { color: colors.error },
 });

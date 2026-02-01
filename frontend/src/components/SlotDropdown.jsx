@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { colors } from "../theme/colors";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 
 export default function SlotDropdown({ value, onChange, open, setOpen }) {
 
@@ -13,7 +15,7 @@ export default function SlotDropdown({ value, onChange, open, setOpen }) {
         activeOpacity={0.8}
       >
         <Text style={styles.buttonText}>{value}</Text>
-        <Text style={styles.chevron}>▾</Text>
+        <Icon name={open ? "chevron-up" : "chevron-down"} size={20} color={colors.text.secondary} />
       </TouchableOpacity>
 
       {open && (
@@ -30,7 +32,7 @@ export default function SlotDropdown({ value, onChange, open, setOpen }) {
               <Text
                 style={[
                   styles.optionText,
-                  opt === value && { fontWeight: "700" },
+                  opt === value && { fontWeight: "700", color: colors.primary },
                 ]}
               >
                 {opt}
@@ -46,7 +48,7 @@ export default function SlotDropdown({ value, onChange, open, setOpen }) {
 
 const styles = StyleSheet.create({
   wrapper: {
-    width: 130,
+    width: 140,
     position: "relative"
   },
 
@@ -55,39 +57,36 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: "#F1F5F9",
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
 
   buttonText: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#1A1C1E",
-  },
-
-  chevron: {
-    fontSize: 14,
-    color: "#6B7280",
+    color: colors.text.primary,
   },
 
   dropdown: {
     position: "absolute",
-    top: 42,                 // height of button + gap
+    top: 48,                 // height of button + gap
     left: 0,
     right: 0,
 
-    backgroundColor: "#FFFFFF",
-    borderRadius: 10,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.border,
 
     zIndex: 2000,            // iOS
-    elevation: 20,           // Android
+    elevation: 8,           // Android
 
-    shadowColor: "#000",
+    shadowColor: colors.shadow,
     shadowOpacity: 0.15,
-    shadowRadius: 10,
+    shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },
 
     overflow: "hidden",
@@ -96,12 +95,14 @@ const styles = StyleSheet.create({
 
   option: {
     paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: "#FFFFFF"
+    paddingVertical: 12,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 0.5,
+    borderBottomColor: colors.border,
   },
 
   optionText: {
     fontSize: 14,
-    color: "#1A1C1E",
+    color: colors.text.primary,
   },
 });

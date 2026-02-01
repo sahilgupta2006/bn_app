@@ -12,38 +12,48 @@ import {
 } from "react-native";
 import { cattleApi } from "../../../api/cattles";
 import { useFocusEffect } from "@react-navigation/native";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
+
+import { colors } from "../../../theme/colors";
+import { theme } from "../../../theme/theme";
+import FadeInView from "../../../components/animations/FadeInView";
 
 const CattleCard = ({ item, navigation, onDisown }) => {
   const [imageFailed, setImageFailed] = useState(false);
 
-  const imageSource =
-    !imageFailed && item.photo
-      ? { uri: item.photo }
-      : require("../../../assets/photo_not_loaded_placeholder.jpg");
-
   return (
-    <TouchableOpacity
+    <View
       style={styles.card}
-      onPress={() =>
-        navigation.navigate("CattleDetail", {
-          tag_id: item.tag_id,
-        })
-      }
     >
-      {/* LEFT: IMAGE */}
-      <Image
-        source={imageSource}
-        style={styles.cattleImage}
-        onError={() => setImageFailed(true)}
-      />
+      <TouchableOpacity
+        style={{ flexDirection: "row", alignItems: "center", flex: 1 }}
+        onPress={() =>
+          navigation.navigate("CattleDetail", {
+            tag_id: item.tag_id,
+          })
+        }
+      >
+        {/* LEFT: IMAGE */}
+        {!imageFailed && item.photo ? (
+          <Image
+            source={{ uri: item.photo }}
+            style={styles.cattleImage}
+            onError={() => setImageFailed(true)}
+          />
+        ) : (
+          <View style={[styles.cattleImage, { justifyContent: 'center', alignItems: 'center' }]}>
+            <Icon name="cow" size={32} color={colors.gray} />
+          </View>
+        )}
 
-      {/* MIDDLE: INFO */}
-      <View style={{ flex: 1, marginLeft: 12 }}>
-        <Text style={styles.tag}>TAG: {item.tag_id}</Text>
-        <Text style={styles.meta}>
-          {item.breed} · {item.sex}
-        </Text>
-      </View>
+        {/* MIDDLE: INFO */}
+        <View style={{ flex: 1, marginLeft: 12 }}>
+          <Text style={styles.tag}>TAG: {item.tag_id}</Text>
+          <Text style={styles.meta}>
+            {item.breed} · {item.sex}
+          </Text>
+        </View>
+      </TouchableOpacity>
 
       {/* RIGHT: ACTIONS */}
       <View style={{ alignItems: "flex-end" }}>
@@ -54,15 +64,16 @@ const CattleCard = ({ item, navigation, onDisown }) => {
               cattle: item,
             })
           }
+          style={{ marginBottom: 12 }}
         >
-          <Text style={styles.edit}>Edit</Text>
+          <Icon name="pencil" size={20} color={colors.primary} />
         </TouchableOpacity>
 
         <TouchableOpacity onPress={() => onDisown(item.tag_id)}>
-          <Text style={styles.remove}>Disown</Text>
+          <Icon name="delete" size={20} color={colors.error} />
         </TouchableOpacity>
       </View>
-    </TouchableOpacity>
+    </View>
   );
 };
 
@@ -122,17 +133,18 @@ export default function HerdStatusScreen({ navigation }) {
   if (loading && !cattles.length) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   return (
+    <View style={{flex: 1, backgroundColor: colors.background}}>
     <FlatList
       data={cattles}
       keyExtractor={(item) => item.tag_id}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} tintColor={colors.primary} />
       }
       contentContainerStyle={{ padding: 20 }}
       ListHeaderComponent={
@@ -140,56 +152,65 @@ export default function HerdStatusScreen({ navigation }) {
           style={styles.addButton}
           onPress={() => navigation.navigate("AddCattle")}
         >
-          <Text style={styles.addText}>+ Add New Cattle</Text>
+          <Icon name="plus" size={20} color={colors.white} style={{marginRight: 8}} />
+          <Text style={styles.addText}>Add New Cattle</Text>
         </TouchableOpacity>
       }
-      renderItem={({ item }) => (
-        // inside renderItem
+      renderItem={({ item, index }) => (
+        <FadeInView delay={index * 100}>
         <CattleCard
         item={item}
         navigation={navigation}
         onDisown={disownCattle}
-      />
+        />
+        </FadeInView>
       )}
       ListEmptyComponent={
         <Text style={styles.empty}>No cattle registered yet</Text>
       }
     />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, justifyContent: "center", alignItems: "center" },
+  center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: colors.background },
 
   addButton: {
-    backgroundColor: "#1A1C1E",
+    backgroundColor: colors.primary,
     padding: 16,
-    borderRadius: 16,
+    borderRadius: theme.roundness,
     alignItems: "center",
     marginBottom: 20,
+    flexDirection: 'row',
+    justifyContent: 'center',
   },
-  addText: { color: "#FFF", fontWeight: "800" },
+  addText: { color: colors.white, fontWeight: "800" },
 
   card: {
-    backgroundColor: "#FFF",
+    backgroundColor: colors.surface,
     padding: 16,
     borderRadius: 16,
     marginBottom: 12,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    borderWidth: 1,
+    borderColor: colors.border,
+    elevation: 1,
   },
-  tag: { fontSize: 16, fontWeight: "800" },
-  meta: { fontSize: 12, color: "#6C727A", marginTop: 4 },
-  remove: { color: "#FF5252", fontWeight: "700" },
-
-  empty: { textAlign: "center", marginTop: 40, color: "#6C727A" },
+  tag: { fontSize: 16, fontWeight: "800", color: colors.textPrimary },
+  meta: { fontSize: 12, color: colors.gray, marginTop: 4 },
+  
+  empty: { textAlign: "center", marginTop: 40, color: colors.gray },
 
   cattleImage: {
     width: 64,
     height: 64,
     borderRadius: 12,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
 
 });

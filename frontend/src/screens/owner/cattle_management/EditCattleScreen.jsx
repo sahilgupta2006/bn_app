@@ -19,6 +19,11 @@ import {
   BUFFALO_BREEDS,
 } from "../../../constants/cattleBreeds";
 
+import { colors } from "../../../theme/colors";
+import { theme } from "../../../theme/theme";
+import FadeInView from "../../../components/animations/FadeInView";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
+
 const CATTLE_SEX = {
   MALE: "MALE",
   FEMALE: "FEMALE",
@@ -105,7 +110,7 @@ export default function EditCattleScreen({ route, navigation }) {
   const Radio = ({ label, selected, onPress }) => (
     <TouchableOpacity style={styles.radio} onPress={onPress}>
       <View style={[styles.radioDot, selected && styles.radioDotActive]} />
-      <Text>{label}</Text>
+      <Text style={[styles.radioLabel, theme.fonts.bodyMedium]}>{label}</Text>
     </TouchableOpacity>
   );
 
@@ -113,98 +118,108 @@ export default function EditCattleScreen({ route, navigation }) {
 
   return (
     <ScrollView style={styles.container}>
-      <Text style={styles.title}>Edit Cattle</Text>
-      <Text style={styles.sub}>Tag ID: {tag_id}</Text>
+      <FadeInView delay={100}>
+        <Text style={[styles.title, theme.fonts.headlineMedium]}>Edit Cattle</Text>
+        <Text style={[styles.sub, theme.fonts.bodyMedium]}>Tag ID: {tag_id}</Text>
 
-      {/* PHOTO */}
-      <Text style={styles.label}>Photo</Text>
+        {/* PHOTO */}
+        <Text style={[styles.label, theme.fonts.labelLarge]}>Photo</Text>
 
-      <TouchableOpacity style={styles.imageWrapper} onPress={loadImage}>
-        <Image
-          source={
-            imageMeta?.uri
-              ? { uri: imageMeta.uri }
-              : photoUrl
-              ? { uri: photoUrl }
-              : require("../../../assets/photo_not_loaded_placeholder.jpg")
-          }
-          style={styles.image}
-        />
-      </TouchableOpacity>
-
-      <Text style={styles.hint}>Tap image to update photo (optional)</Text>
-
-      {/* SEX */}
-      <Text style={styles.label}>Sex</Text>
-      <View style={styles.row}>
-        <Radio
-          label="Female"
-          selected={form.sex === CATTLE_SEX.FEMALE}
-          onPress={() =>
-            setForm({ ...form, sex: CATTLE_SEX.FEMALE })
-          }
-        />
-        <Radio
-          label="Male"
-          selected={form.sex === CATTLE_SEX.MALE}
-          onPress={() =>
-            setForm({ ...form, sex: CATTLE_SEX.MALE })
-          }
-        />
-      </View>
-
-      {/* IN MILK */}
-      <Text style={styles.label}>In Milk</Text>
-      <View style={styles.row}>
-        <Radio
-          label="Yes"
-          selected={form.in_milk === true}
-          onPress={() => setForm({ ...form, in_milk: true })}
-        />
-        <Radio
-          label="No"
-          selected={form.in_milk === false}
-          onPress={() => setForm({ ...form, in_milk: false })}
-        />
-      </View>
-
-      {/* DOB */}
-      <Text style={styles.label}>Date of Birth</Text>
-      <TextInput
-        style={styles.input}
-        value={form.dob}
-        onChangeText={(v) => setForm({ ...form, dob: v })}
-        placeholder="YYYY-MM-DD"
-        placeholderTextColor="#94A3B8"
-      />
-
-      {/* BREED */}
-      <Text style={styles.label}>Breed</Text>
-      {breeds.map((b) => (
-        <TouchableOpacity
-          key={b}
-          style={[
-            styles.breedItem,
-            form.breed === b && styles.breedActive,
-          ]}
-          onPress={() => setForm({ ...form, breed: b })}
-        >
-          <Text>{b}</Text>
+        <TouchableOpacity style={styles.imageWrapper} onPress={loadImage}>
+          <Image
+            source={
+              imageMeta?.uri
+                ? { uri: imageMeta.uri }
+                : photoUrl
+                ? { uri: photoUrl }
+                : require("../../../assets/photo_not_loaded_placeholder.jpg")
+            }
+            style={styles.image}
+          />
+          <View style={styles.editIconOverlay}>
+            <Icon name="pencil" size={20} color={colors.white} />
+          </View>
         </TouchableOpacity>
-      ))}
 
-      {/* SAVE */}
-      <TouchableOpacity
-        style={styles.submitBtn}
-        onPress={saveChanges}
-        disabled={saving}
-      >
-        {saving ? (
-          <ActivityIndicator color="#FFF" />
-        ) : (
-          <Text style={styles.submitText}>Save Changes</Text>
-        )}
-      </TouchableOpacity>
+        <Text style={[styles.hint, theme.fonts.bodySmall]}>Tap image to update photo (optional)</Text>
+
+        {/* SEX */}
+        <Text style={[styles.label, theme.fonts.labelLarge]}>Sex</Text>
+        <View style={styles.row}>
+          <Radio
+            label="Female"
+            selected={form.sex === CATTLE_SEX.FEMALE}
+            onPress={() =>
+              setForm({ ...form, sex: CATTLE_SEX.FEMALE })
+            }
+          />
+          <Radio
+            label="Male"
+            selected={form.sex === CATTLE_SEX.MALE}
+            onPress={() =>
+              setForm({ ...form, sex: CATTLE_SEX.MALE })
+            }
+          />
+        </View>
+
+        {/* IN MILK */}
+        <Text style={[styles.label, theme.fonts.labelLarge]}>In Milk</Text>
+        <View style={styles.row}>
+          <Radio
+            label="Yes"
+            selected={form.in_milk === true}
+            onPress={() => setForm({ ...form, in_milk: true })}
+          />
+          <Radio
+            label="No"
+            selected={form.in_milk === false}
+            onPress={() => setForm({ ...form, in_milk: false })}
+          />
+        </View>
+
+        {/* DOB */}
+        <Text style={[styles.label, theme.fonts.labelLarge]}>Date of Birth</Text>
+        <TextInput
+          style={[styles.input, theme.fonts.bodyLarge]}
+          value={form.dob}
+          onChangeText={(v) => setForm({ ...form, dob: v })}
+          placeholder="YYYY-MM-DD"
+          placeholderTextColor={colors.gray}
+        />
+
+        {/* BREED */}
+        <Text style={[styles.label, theme.fonts.labelLarge]}>Breed</Text>
+        <View style={{ marginTop: 10 }}>
+          {breeds.map((b) => (
+            <TouchableOpacity
+              key={b}
+              style={[
+                styles.breedItem,
+                form.breed === b && styles.breedActive,
+              ]}
+              onPress={() => setForm({ ...form, breed: b })}
+            >
+              <Text style={[theme.fonts.bodyMedium, { color: colors.textPrimary }]}>{b}</Text>
+              {form.breed === b && <Icon name="check" size={20} color={colors.primary} />}
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* SAVE */}
+        <TouchableOpacity
+          style={styles.submitBtn}
+          onPress={saveChanges}
+          disabled={saving}
+        >
+          {saving ? (
+            <ActivityIndicator color={colors.white} />
+          ) : (
+            <Text style={styles.submitText}>Save Changes</Text>
+          )}
+        </TouchableOpacity>
+
+        <View style={{ height: 40 }} />
+      </FadeInView>
     </ScrollView>
   );
 }
@@ -212,29 +227,25 @@ export default function EditCattleScreen({ route, navigation }) {
 /* ---------------- STYLES ---------------- */
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F5F7FA", padding: 20 },
-  title: { fontSize: 24, fontWeight: "800" },
-  sub: { color: "#6C727A", marginBottom: 20 },
+  container: { flex: 1, backgroundColor: colors.background, padding: 20 },
+  title: { color: colors.textPrimary },
+  sub: { color: colors.gray, marginBottom: 20 },
 
   label: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#6C727A",
+    color: colors.gray,
     marginTop: 20,
   },
 
   hint: {
-    fontSize: 12,
-    color: "#94A3B8",
+    color: colors.gray,
     marginTop: 6,
   },
 
   input: {
     borderBottomWidth: 1,
-    borderColor: "#E2E8F0",
-    fontSize: 16,
+    borderColor: colors.border,
     paddingVertical: 6,
-    color: "#1A1C1E",
+    color: colors.textPrimary,
   },
 
   row: {
@@ -250,37 +261,47 @@ const styles = StyleSheet.create({
   },
 
   radioDot: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     borderWidth: 2,
-    borderColor: "#1A1C1E",
+    borderColor: colors.textPrimary,
   },
 
   radioDotActive: {
-    backgroundColor: "#1A1C1E",
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  
+  radioLabel: {
+    color: colors.textPrimary,
   },
 
   breedItem: {
     paddingVertical: 12,
+    paddingHorizontal: 10,
     borderBottomWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: colors.border,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
 
   breedActive: {
-    backgroundColor: "#E2E8F0",
+    backgroundColor: colors.primary + "10", // 10% opacity
   },
 
   submitBtn: {
-    backgroundColor: "#1A1C1E",
+    backgroundColor: colors.primary,
     padding: 18,
-    borderRadius: 16,
+    borderRadius: theme.roundness,
     alignItems: "center",
     marginTop: 40,
+    elevation: 2,
   },
 
   submitText: {
-    color: "#FFF",
+    color: colors.white,
     fontSize: 16,
     fontWeight: "700",
   },
@@ -288,14 +309,25 @@ const styles = StyleSheet.create({
   imageWrapper: {
     width: "100%",
     aspectRatio: 4 / 3,
-    borderRadius: 12,
+    borderRadius: theme.roundness,
     overflow: "hidden",
-    backgroundColor: "#E2E8F0",
+    backgroundColor: colors.surface,
     marginTop: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
 
   image: {
     width: "100%",
     height: "100%",
+  },
+
+  editIconOverlay: {
+    position: "absolute",
+    bottom: 10,
+    right: 10,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    padding: 8,
+    borderRadius: 20,
   },
 });

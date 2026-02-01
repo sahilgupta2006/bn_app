@@ -3,72 +3,39 @@ import {
   View,
   Text,
   StyleSheet,
-  FlatList,
-  ActivityIndicator,
   ScrollView,
   TouchableOpacity,
+  ActivityIndicator,
   RefreshControl,
   Alert,
 } from "react-native";
 import { doctorApi } from "../../api/doctors";
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { colors } from '../../theme/colors';
+import { theme } from '../../theme/theme';
+import FadeInView from '../../components/animations/FadeInView';
 
-// /* ---------------- DUMMY VISITS (DEMO DATA) ---------------- */
-
-// const DUMMY_VISITS = [
-//   {
-//     id: "1",
-//     farmer: "Ramesh Yadav",
-//     address: "Bhadohi",
-//     cattle: "Cow · Jersey",
-//     issue: "Fever & loss of appetite",
-//     date: "2025-01-12",
-//   },
-//   {
-//     id: "2",
-//     farmer: "Suresh Patel",
-//     address: "Mirzapur",
-//     cattle: "Buffalo · Murrah",
-//     issue: "Artificial Insemination",
-//     date: "2025-01-10",
-//   },
-//   {
-//     id: "3",
-//     farmer: "Mahesh Kumar",
-//     address: "Prayagraj",
-//     cattle: "Cow · Sahiwal",
-//     issue: "Mastitis treatment",
-//     date: "2025-01-08",
-//   },
-// ];
-
-const Card = ({title, descr, emoji}) => {
+const Card = ({ title, descr, iconName, onPress, delay = 0 }) => {
   return (
-    <View style={{
-      paddingLeft: 5,
-      paddingRight: 5,
-      paddingBottom: 10
-    }}>
-          <TouchableOpacity style={
-            {
-            padding: 10,
-            borderRadius: 10,
-            backgroundColor: "black",
-            flexDirection: "row",
-            justifyContent: "space-between"
-          }
-          }>
-          <View>
-            <Text style={{fontSize: 18, color: "white", fontWeight: "bold"}}>{title}</Text>
-            <Text style={{fontSize: 10, color: "white"}}>{descr}</Text>
+    <FadeInView delay={delay} style={{ marginBottom: 16 }}>
+      <TouchableOpacity
+        style={styles.card}
+        onPress={onPress}
+        activeOpacity={0.8}
+      >
+        <View style={styles.cardContent}>
+          <View style={styles.textContainer}>
+            <Text style={[styles.cardTitle, theme.fonts.titleMedium, { color: colors.textPrimary }]}>{title}</Text>
+            <Text style={[styles.cardDesc, theme.fonts.bodySmall, { color: colors.gray }]}>{descr}</Text>
           </View>
-            <Text style={{fontSize: 24}}>{emoji}</Text>
-            
-          </TouchableOpacity>
+          <View style={[styles.iconContainer, { backgroundColor: colors.secondary + "15" }]}>
+            <Icon name={iconName} size={32} color={colors.secondary} />
+          </View>
         </View>
-  )
-}
-
-/* ---------------------------------------------------------- */
+      </TouchableOpacity>
+    </FadeInView>
+  );
+};
 
 export default function DoctorHomeScreen() {
   const [loading, setLoading] = useState(true);
@@ -100,7 +67,7 @@ export default function DoctorHomeScreen() {
   if (loading && !doctor) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -108,7 +75,7 @@ export default function DoctorHomeScreen() {
   if (!doctor) {
     return (
       <View style={styles.center}>
-        <Text>Unable to load data</Text>
+        <Text style={{color: colors.gray}}>Unable to load data</Text>
       </View>
     );
   }
@@ -116,100 +83,106 @@ export default function DoctorHomeScreen() {
   return (
     <ScrollView
       style={styles.container}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
+      }
     >
       <View style={styles.content}>
 
-        <View style={styles.greetingWrapper}>
-          <Text style={styles.greetingText}>
-            Hello, Dr. Sahil! 👋
+        <FadeInView delay={100} style={styles.greetingWrapper}>
+          <Text style={[styles.greetingText, theme.fonts.headlineSmall, {color: colors.textPrimary}]}>
+            Hello, Dr. {doctor.full_name?.split(' ')[0]}! 👋
           </Text>
-        </View>
+          <Text style={[styles.subtext, theme.fonts.bodyMedium, {color: colors.gray}]}>
+            Here is your daily summary
+          </Text>
+        </FadeInView>
 
         <Card
-        title={"Previous Medical Visits"}
-        descr={"View your previous medical visits"}
-        emoji={"📝"}>
-        </Card>
+          title="Previous Medical Visits"
+          descr="View your past consultations"
+          iconName="clipboard-text-clock"
+          delay={200}
+          onPress={() => {}}
+        />
 
-        <Card title={"Schedule Appointment"} 
-        descr={"Schedule a new medical visit"}
-        emoji={"🧑‍⚕️"}>
-        </Card>
+        <Card
+          title="Schedule Appointment"
+          descr="Schedule a new medical visit"
+          iconName="calendar-plus"
+          delay={300}
+          onPress={() => {}}
+        />
         
+        <Card
+          title="My Profile"
+          descr="Manage your licenses and qualifications"
+          iconName="account-details"
+          delay={400}
+          onPress={() => {}}
+        />
+
       </View>
     </ScrollView>
   );
 }
 
-/* --------------------------- STYLES --------------------------- */
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F5F7FA" },
-  content: { padding: 20 },
+  container: { 
+    flex: 1, 
+    backgroundColor: colors.background 
+  },
+  content: { 
+    padding: 24 
+  },
   center: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
+    backgroundColor: colors.background
   },
-
   greetingWrapper: {
-    marginBottom: 6,
-    paddingBottom: 10
+    marginBottom: 24,
   },
-
   greetingText: {
-    fontSize: 26,
-    fontWeight: "800",
-    color: "#1A1C1E",
+    marginBottom: 4,
   },
-
   subtext: {
-    fontSize: 15,
-    color: "#6C727A",
-    marginBottom: 25,
+    marginBottom: 10,
   },
-
   card: {
-    backgroundColor: "#FFF",
-    padding: 18,
-    borderRadius: 18,
-    marginBottom: 14,
-    elevation: 2,
+    backgroundColor: colors.surface,
+    padding: 20,
+    borderRadius: theme.roundness,
+    elevation: 3,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.secondary,
   },
-
-  cardHeader: {
+  cardContent: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
-
-  farmer: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: "#1A1C1E",
+  textContainer: {
+    flex: 1,
+    paddingRight: 10,
   },
-
-  date: {
-    fontSize: 12,
-    color: "#94A3B8",
+  cardTitle: {
+    marginBottom: 4,
+    fontWeight: 'bold',
   },
-
-  meta: {
-    fontSize: 12,
-    color: "#6C727A",
-    marginTop: 4,
+  cardDesc: {
+    opacity: 0.8,
   },
-
-  issue: {
-    marginTop: 10,
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#111827",
-  },
-
-  empty: {
-    textAlign: "center",
-    marginTop: 40,
-    color: "#6C727A",
+  iconContainer: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });

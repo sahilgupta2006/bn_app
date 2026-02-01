@@ -11,21 +11,24 @@ import {
   KeyboardAvoidingView,
   Platform,
   Image,
-  PermissionsAndroid, // 🆕
+  PermissionsAndroid,
 } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { launchImageLibrary } from "react-native-image-picker"; // 🆕
+import { launchImageLibrary } from "react-native-image-picker";
 
 import { authService } from "../../api/authService";
-import { uploadApi } from "../../api/uploadApi"; // 🆕
+import { uploadApi } from "../../api/uploadApi";
 import { useAuth } from "../../context/AuthContext";
 
-import Icon from "react-native-vector-icons/MaterialIcons";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 import Geocoder from "react-native-geocoding";
 
 import Geolocation from "react-native-geolocation-service";
 
 import { Linking } from "react-native";
+import { colors } from "../../theme/colors";
+import { theme } from "../../theme/theme";
+import FadeInView from "../../components/animations/FadeInView";
 
 export default function SignupScreen({ route }) {
 
@@ -89,7 +92,6 @@ export default function SignupScreen({ route }) {
   
     const fillAddress = async (fill) => {
         const b = await requestPermissions();
-        // Alert.alert(String(b));
     
         if (b) {    
           const coords = {lat: null, lng: null};
@@ -97,7 +99,6 @@ export default function SignupScreen({ route }) {
           setLoading(true);
     
           Geolocation.getCurrentPosition(async (position) => {
-              // Linking.openSettings();
               coords.lat = position.coords.latitude;
               coords.lng = position.coords.longitude;
 
@@ -188,7 +189,6 @@ export default function SignupScreen({ route }) {
   };
 
   const handleRole = (x) => {
-    // const prev = roleObj;
     setRoleObj((prev) => ({...prev, [x]: !prev[x]}));
   }
 
@@ -204,12 +204,9 @@ export default function SignupScreen({ route }) {
     setLoading(true);
 
     try {
-      // 🆕 1. upload profile photo
-
       if (role === "owner") {
         const { photo_url } = await uploadApi.uploadProfilePhoto(photo);
 
-        // 2. signup
         await authService.signup("owner", {
           profile_photo: photo_url,
           full_name: form.full_name,
@@ -230,7 +227,6 @@ export default function SignupScreen({ route }) {
 
         if (!is_vp && !is_vd && !is_ait) throw new Error("NO_DOCTOR_ROLE_SELECTED");
 
-        // 2. signup
         await authService.signup("doctor", {
           profile_photo: photo_url,
           full_name: form.full_name,
@@ -267,56 +263,76 @@ export default function SignupScreen({ route }) {
       <ScrollView contentContainerStyle={styles.content}>
 
         {loading && (
-          <View style={{justifyContent: "center", alignItems: "center"}}>
-            <ActivityIndicator color="#000" />
-            <Text>Fetching location coordinates</Text>
-          </View>
-        )
-        }
+          <FadeInView style={{justifyContent: "center", alignItems: "center", marginBottom: 20}}>
+            <ActivityIndicator color={colors.primary} size="large" />
+            <Text style={[theme.fonts.bodyMedium, {color: colors.gray}]}>Fetching location coordinates...</Text>
+          </FadeInView>
+        )}
 
         {/* PROFILE PHOTO */}
-        <TouchableOpacity style={styles.photoWrapper} onPress={pickPhoto}>
-          {photo ? (
-            <Image source={{ uri: photo.uri }} style={styles.photo} />
-          ) : (
-            <View style={styles.photoPlaceholder}>
-              <Text style={styles.photoText}>Add Photo</Text>
-            </View>
-          )}
-        </TouchableOpacity>
+        <FadeInView delay={100}>
+          <TouchableOpacity style={styles.photoWrapper} onPress={pickPhoto}>
+            {photo ? (
+              <Image source={{ uri: photo.uri }} style={styles.photo} />
+            ) : (
+              <View style={styles.photoPlaceholder}>
+                <Icon name="camera-plus" size={32} color={colors.primary} />
+                <Text style={styles.photoText}>Add Photo</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </FadeInView>
 
         {/* ROLE SWITCH */}
-        <View style={styles.switchRow}>
-          <TouchableOpacity
-            style={[styles.switchBtn, role === "owner" && styles.ownerActive]}
-            onPress={() => setRole("owner")}
-          >
-            <Text style={[styles.switchText, role === "owner" && styles.switchTextActive]}>
-              OWNER
-            </Text>
-          </TouchableOpacity>
+        <FadeInView delay={200}>
+          <View style={styles.switchRow}>
+            <TouchableOpacity
+              style={[styles.switchBtn, role === "owner" && styles.ownerActive]}
+              onPress={() => setRole("owner")}
+            >
+              <Text style={[styles.switchText, role === "owner" && styles.switchTextActive]}>
+                OWNER
+              </Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.switchBtn, role === "doctor" && styles.doctorActive]}
-            onPress={() => setRole("doctor")}
-          >
-            <Text style={[styles.switchText, role === "doctor" && styles.switchTextActive]}>
-              DOCTOR
-            </Text>
-          </TouchableOpacity>
-        </View>
+            <TouchableOpacity
+              style={[styles.switchBtn, role === "doctor" && styles.doctorActive]}
+              onPress={() => setRole("doctor")}
+            >
+              <Text style={[styles.switchText, role === "doctor" && styles.switchTextActive]}>
+                DOCTOR
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </FadeInView>
 
-        <Text style={styles.title}>
-          Signup as {role === "owner" ? "Cattle Owner" : "Doctor"}
-        </Text>
+        <FadeInView delay={300}>
+          <Text style={[styles.title, theme.fonts.headlineMedium]}>
+            Signup as {role === "owner" ? "Cattle Owner" : "Doctor"}
+          </Text>
+        </FadeInView>
 
+        <FadeInView delay={400}>
         {roleSelected && role === "doctor" ? (
           <View>
             {
               ["Veterinary Doctor", "Veterinary Professional", "AI Technician"]
-              .map((item) => (
-                <TouchableOpacity key={item} onPress={() => handleRole(item)} style={[styles.submitBtn, {backgroundColor: (roleObj[item] ? "gray" : "white"), borderWidth: 1, borderColor: "#1A1C1E"}]}>
-                  <Text style={[styles.submitText, {color: roleObj[item] ? "white" : "black"}]}>{item}</Text>
+              .map((item, index) => (
+                <TouchableOpacity 
+                  key={item} 
+                  onPress={() => handleRole(item)} 
+                  style={[
+                    styles.submitBtn, 
+                    {
+                      backgroundColor: (roleObj[item] ? colors.primary : colors.surface), 
+                      borderWidth: 1, 
+                      borderColor: colors.border,
+                      marginBottom: 10,
+                      marginTop: 0
+                    }
+                  ]}
+                >
+                  <Text style={[styles.submitText, {color: roleObj[item] ? colors.white : colors.textPrimary}]}>{item}</Text>
                 </TouchableOpacity>
               ))
               }
@@ -324,8 +340,8 @@ export default function SignupScreen({ route }) {
             <View>
               <TextInput
                 placeholder="Full Name"
-                style={styles.input}
-                placeholderTextColor="#6C727A"
+                style={[styles.input, theme.fonts.bodyLarge]}
+                placeholderTextColor={colors.gray}
                 onChangeText={(v) => setForm((prev) => ({ ...prev, full_name: v }))}
               />
 
@@ -345,138 +361,136 @@ export default function SignupScreen({ route }) {
               </View>
 
               {/* DOB */}
-              <TouchableOpacity style={styles.input} onPress={() => setShowDatePicker(true)}>
-                <Text style={styles.dateText}>
+              <TouchableOpacity style={[styles.input]} onPress={() => setShowDatePicker(true)}>
+                <Text style={[styles.dateText, !form.dob && {color: colors.gray}]}>
                   {form.dob || "Date of Birth (YYYY-MM-DD)"}
                 </Text>
               </TouchableOpacity>
 
               {showDatePicker && (
                 <DateTimePicker value={new Date()} mode="date" onChange={onDateChange} />
-                // alert("Hello World!")
               )}
 
               <TextInput
                 placeholder="Aadhar Number"
                 keyboardType="numeric"
                 maxLength={12}
-                style={styles.input}
-                placeholderTextColor="#6C727A"
+                style={[styles.input, theme.fonts.bodyLarge]}
+                placeholderTextColor={colors.gray}
                 onChangeText={(v) => setForm((prev) => ({ ...prev, aadhar: v }))}
               />
 
-              <View style={
-                styles.addressInputView
-              }>
+              <View style={styles.addressInputView}>
                 <TextInput
                   placeholder="Address"
                   value={form.address}
-                  style={[styles.input, {flex: 1, marginBottom: 0}]}
-                  placeholderTextColor="#6C727A"
+                  style={[styles.input, {flex: 1, marginBottom: 0}, theme.fonts.bodyLarge]}
+                  placeholderTextColor={colors.gray}
                   onChangeText={(v) => setForm((prev) => ({ ...form, address: v }))}
                 />
-                <TouchableOpacity
-                onPress={fillAddress}>
-                  <Icon name="my-location" size={24} color={"#000"}/>
+                <TouchableOpacity onPress={() => fillAddress(true)} style={styles.locationBtn}>
+                  <Icon name="crosshairs-gps" size={24} color={colors.primary}/>
                 </TouchableOpacity>
               </View>
             </View>
           )}
+        </FadeInView>
 
-        {
-          role === "owner" ? (
-            <TouchableOpacity style={styles.submitBtn} onPress={handleSignup}>
-              <Text style={styles.submitText}>Create Account</Text>
-            </TouchableOpacity>
-          ) : (!roleSelected ? (
-            <TouchableOpacity style={styles.submitBtn}
-            onPress={() => setRoleSelected(true)}>
-              <Text style={styles.submitText}>Select Your Role</Text>
-            </TouchableOpacity>
-          ) : (
-            <View>
-              <TouchableOpacity style={styles.submitBtn}
-              onPress={() => setRoleSelected(false)}>
-                <Text style={styles.submitText}>Go Back</Text>
-              </TouchableOpacity>
+        <FadeInView delay={500}>
+          {
+            role === "owner" ? (
               <TouchableOpacity style={styles.submitBtn} onPress={handleSignup}>
                 <Text style={styles.submitText}>Create Account</Text>
               </TouchableOpacity>
-            </View>
-          ))
-        }
+            ) : (!roleSelected ? (
+              <TouchableOpacity style={styles.submitBtn}
+              onPress={() => setRoleSelected(true)}>
+                <Text style={styles.submitText}>Select Your Role</Text>
+              </TouchableOpacity>
+            ) : (
+              <View style={{gap: 10}}>
+                <TouchableOpacity style={[styles.submitBtn, {backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border}]}
+                onPress={() => setRoleSelected(false)}>
+                  <Text style={[styles.submitText, {color: colors.textPrimary}]}>Go Back</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.submitBtn} onPress={handleSignup}>
+                  <Text style={styles.submitText}>Create Account</Text>
+                </TouchableOpacity>
+              </View>
+            ))
+          }
+        </FadeInView>
 
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-
-
 const styles = StyleSheet.create({
   addressInputView: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between"
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 20,
+  },
+  locationBtn: {
+    padding: 10,
+    marginLeft: 5,
   },
   container: {
     flex: 1,
-    backgroundColor: "#F5F7FA",
+    backgroundColor: colors.background,
   },
   content: {
     padding: 30,
   },
-
   title: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: "#1A1C1E",
+    color: colors.textPrimary,
     marginVertical: 25,
+    textAlign: 'center',
   },
-
   input: {
     borderBottomWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: colors.border,
     paddingVertical: 10,
     marginBottom: 20,
-    fontSize: 16,
-    color: "#1A1C1E",
+    color: colors.textPrimary,
   },
-
   dateText: {
     fontSize: 16,
-    color: "#1A1C1E",
+    color: colors.textPrimary,
+    paddingVertical: 5,
   },
-
-  /* ROLE SWITCH */
   switchRow: {
     flexDirection: "row",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 20,
+    backgroundColor: colors.surface,
+    borderRadius: theme.roundness,
     padding: 6,
-    elevation: 4,
+    elevation: 2,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
   },
   switchBtn: {
     flex: 1,
     paddingVertical: 12,
-    borderRadius: 14,
+    borderRadius: theme.roundness - 4,
     alignItems: "center",
   },
   ownerActive: {
-    backgroundColor: "#4CAF50",
+    backgroundColor: colors.primary,
   },
   doctorActive: {
-    backgroundColor: "#2196F3",
+    backgroundColor: colors.secondary,
   },
   switchText: {
     fontWeight: "700",
-    color: "#1A1C1E",
+    color: colors.textPrimary,
   },
   switchTextActive: {
-    color: "#FFFFFF",
+    color: colors.white,
   },
-
-  /* SEX TOGGLE */
   toggleRow: {
     flexDirection: "row",
     marginBottom: 20,
@@ -485,36 +499,36 @@ const styles = StyleSheet.create({
   toggleBtn: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: colors.border,
     paddingVertical: 12,
-    borderRadius: 14,
+    borderRadius: theme.roundness,
     alignItems: "center",
+    backgroundColor: colors.surface
   },
   toggleActive: {
-    backgroundColor: "#1A1C1E",
-    borderColor: "#1A1C1E",
+    backgroundColor: colors.textPrimary,
+    borderColor: colors.textPrimary,
   },
   toggleText: {
-    color: "#1A1C1E",
+    color: colors.textPrimary,
     fontWeight: "600",
   },
   toggleTextActive: {
-    color: "#FFFFFF",
+    color: colors.white,
   },
-
   submitBtn: {
-    backgroundColor: "#1A1C1E",
-    paddingVertical: 18,
-    borderRadius: 20,
+    backgroundColor: colors.primary,
+    paddingVertical: 16,
+    borderRadius: theme.roundness,
     alignItems: "center",
     marginTop: 10,
+    elevation: 2,
   },
   submitText: {
-    color: "#FFFFFF",
+    color: colors.white,
     fontSize: 16,
     fontWeight: "700",
   },
-
   photoWrapper: {
     alignSelf: "center",
     marginBottom: 20,
@@ -528,12 +542,17 @@ const styles = StyleSheet.create({
     width: 110,
     height: 110,
     borderRadius: 55,
-    backgroundColor: "#E5E7EB",
+    backgroundColor: colors.surface,
     justifyContent: "center",
     alignItems: "center",
+    borderWidth: 2,
+    borderColor: colors.border,
+    borderStyle: 'dashed',
   },
   photoText: {
+    marginTop: 5,
     fontWeight: "600",
-    color: "#1A1C1E",
+    color: colors.primary,
+    fontSize: 12,
   },
 });

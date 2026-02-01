@@ -5,7 +5,8 @@ import {
   TouchableOpacity,
   Image,
   Alert,
-  Linking
+  Linking,
+  ActivityIndicator
 } from "react-native";
 
 import { useCallback, useState } from "react";
@@ -13,6 +14,10 @@ import { FlatList, TextInput } from "react-native-gesture-handler";
 
 import hashColorFromId from "../utils/hashColorFromId";
 import { Checkbox } from "react-native-paper";
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { colors } from '../theme/colors';
+import { theme } from '../theme/theme';
+import FadeInView from './animations/FadeInView';
 
 export default function CattleCard({
   tag_id,
@@ -117,19 +122,16 @@ export default function CattleCard({
         }
 
         return newSet;
-      })
+      });
     }
     
-  }, [feedMasterTagId, tag_id, setSelectedFeedTagIds, setFeedMasterTagId, milkMasterTagId, setMilkMasterTagId, setSelectedMilkTagIds,
-    setMilkMasterTagId
-  ]); // Dependencies
+  }, [feedMasterTagId, tag_id, setSelectedFeedTagIds, setFeedMasterTagId, milkMasterTagId, setMilkMasterTagId, setSelectedMilkTagIds]);
 
   const addItem = useCallback(({ item, currentMode }) => {
     if (currentMode === "FEED") {
       setSelectedFeedTagIds((prev) => {
         const newSet = new Set(prev);
         newSet.add(item);
-        // Linking.openSettings();
         return newSet;
       });
     } else {
@@ -144,31 +146,33 @@ export default function CattleCard({
 
 
   return (
-    <View style={{flexDirection: "column"}}>
+    <FadeInView style={{flexDirection: "column", marginBottom: 10}}>
       {((currentMode === "FEED" && selectionFeedMode) || (currentMode === "MILK" && selectionMilkMode)) && (
-        <Checkbox
-        status={(selectedFeedTagIds.has(tag_id) || selectedMilkTagIds.has(tag_id)) ? 'checked' : 'unchecked'}
-        onPress={() => {
-          // Alert.alert("", currentMode);
-          if (currentMode === "FEED") {
-            if (selectedFeedTagIds.has(tag_id)) {
-              removeItem({ item: tag_id, currentMode: currentMode });
-            } else {
-              addItem({ item: tag_id, currentMode: currentMode });
-            }
-          } else {
-            // Alert.alert("", currentMode);
-            if (selectedMilkTagIds.has(tag_id)) {
-              removeItem({ item: tag_id, currentMode: currentMode });
-            } else {
-              addItem({ item: tag_id, currentMode: currentMode });
-            }
-          }
-        }}
-        />
-        )}
+        <View style={{flexDirection: 'row', alignItems: 'center', marginBottom: 4}}>
+           <Checkbox
+            status={(selectedFeedTagIds.has(tag_id) || selectedMilkTagIds.has(tag_id)) ? 'checked' : 'unchecked'}
+            onPress={() => {
+              if (currentMode === "FEED") {
+                if (selectedFeedTagIds.has(tag_id)) {
+                  removeItem({ item: tag_id, currentMode: currentMode });
+                } else {
+                  addItem({ item: tag_id, currentMode: currentMode });
+                }
+              } else {
+                if (selectedMilkTagIds.has(tag_id)) {
+                  removeItem({ item: tag_id, currentMode: currentMode });
+                } else {
+                  addItem({ item: tag_id, currentMode: currentMode });
+                }
+              }
+            }}
+            color={colors.primary}
+          />
+          <Text style={{color: colors.textPrimary, fontWeight: 'bold'}}>Select #{tag_id}</Text>
+        </View>
+      )}
 
-      <View style={[styles.container, color && {backgroundColor: color}]}>
+      <View style={[styles.container, color && {backgroundColor: color}, {borderRadius: theme.roundness}]}>
       {/* TOP ROW: IMAGE + DETAILS */}
       <View style={{ flexDirection: "row" }}>
         {/* IMAGE */}
@@ -178,7 +182,6 @@ export default function CattleCard({
               ? require("../assets/photo_not_loaded_placeholder.jpg")
               : {uri: photo} 
           }
-          // source
           onError={() => {setImgError(true)}}
           defaultSource={require("../assets/photo_not_loaded_placeholder.jpg")}
           style={styles.photo}
@@ -186,18 +189,20 @@ export default function CattleCard({
         />
 
         {/* TEXT CONTENT */}
-        <View style={{ flex: 1, marginLeft: 10 }}>
+        <View style={{ flex: 1, marginLeft: 16 }}>
           <View
             style={{
               flexDirection: "row",
               justifyContent: "space-between",
+              alignItems: 'center'
             }}
           >
-            <Text style={styles.titleText}>{tag_id}</Text>
+            <Text style={[styles.titleText, theme.fonts.titleMedium, {color: colors.textPrimary}]}>#{tag_id}</Text>
 
             {in_milk && (
               <View style={styles.inMilkMarkerStyle}>
-                <Text style={{ fontSize: 12 }}>In Milk</Text>
+                <Icon name="water" size={14} color={colors.primary} style={{marginRight: 4}} />
+                <Text style={{ fontSize: 12, color: colors.primary, fontWeight: 'bold' }}>In Milk</Text>
               </View>
             )}
           </View>
@@ -207,17 +212,21 @@ export default function CattleCard({
               flexDirection: "row",
               justifyContent: "space-between",
               alignItems: "center",
+              marginTop: 6
             }}
           >
-            <Text >
-              {type} · {breed} · {sex}
-            </Text>
+            <View style={{flexDirection: 'row', alignItems: 'center'}}>
+               <Icon name="cow" size={16} color={colors.gray} style={{marginRight: 6}} />
+               <Text style={[theme.fonts.bodyMedium, {color: colors.gray}]}>
+                 {type} • {breed} • {sex}
+               </Text>
+            </View>
 
             {currentMode === "FEED" && (<TouchableOpacity
               style={styles.chevronStyle}
               onPress={handleDropDown}
             >
-              <Text>{expandedMode ? "▴" : "▾"}</Text>
+              <Icon name={expandedMode ? "chevron-up" : "chevron-down"} size={20} color={colors.textPrimary} />
             </TouchableOpacity>)}
             
           </View>
@@ -225,7 +234,7 @@ export default function CattleCard({
       </View>
 
       {currentMode === "MILK" && <View 
-          style={{flexDirection: "row", alignItems: "center"}}>
+          style={{flexDirection: "row", alignItems: "center", marginTop: 12}}>
             <Checkbox 
             status={(selectionMilkMode && milkMasterTagId === tag_id) ? "checked" : "unchecked"}
             onPress={() => {
@@ -241,18 +250,20 @@ export default function CattleCard({
                 setMilkMasterTagId(tag_id);
                 setSelectedMilkTagIds(() => new Set([tag_id]));
               }
-            }}/>
-            <Text>Apply For...</Text>
+            }}
+            color={colors.secondary}
+            />
+            <Text style={{color: colors.textPrimary, marginLeft: 8}}>Apply this value to others...</Text>
             </View>
             }
 
       {currentMode === "MILK" && (
         <TextInput 
-          value={cattleMilkData[tag_id]}
+          value={cattleMilkData[tag_id] ? String(cattleMilkData[tag_id]) : ''}
           keyboardType="numeric"
           placeholder="Milk extracted (in ml)"
-          placeholderTextColor={"gray"}
-          style={{color: "black"}}
+          placeholderTextColor={colors.gray}
+          style={[styles.input, {fontFamily: theme.fonts.bodyMedium.fontFamily}]}
           onChangeText={(v) => {
             const n = Number(v) || 0; 
 
@@ -265,11 +276,12 @@ export default function CattleCard({
 
       {/* EXPANDED ACTIONS */}
       {(currentMode === "FEED" && expandedMode) && (
-        <View style={{ marginTop: 10 }}>
+        <View style={{ marginTop: 16, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 }}>
           <View 
             style={{
               flexDirection: "row",
-              justifyContent: "space-evenly",
+              justifyContent: "space-between",
+              gap: 10
             }}
           >
             <TouchableOpacity
@@ -278,6 +290,7 @@ export default function CattleCard({
                 handleDietPlanButtonClick();
               }}
             >
+              <Icon name={!showDietPlans ? "silverware-fork-knife" : "arrow-left"} size={16} color={colors.primary} style={{marginRight: 6}} />
               <Text style={styles.primaryText}>{!showDietPlans ? "Apply Diet Plan" : "Go Back"}</Text>
             </TouchableOpacity>
 
@@ -285,22 +298,24 @@ export default function CattleCard({
               style={[styles.actionBtn, styles.secondaryBtn]}
               onPress={() => manualHandler(tag_id)}
             >
+              <Icon name="pencil" size={16} color={colors.textPrimary} style={{marginRight: 6}} />
               <Text style={styles.secondaryText}>Fill Manually</Text>
             </TouchableOpacity>
 
             {showDietPlans && (
               <TouchableOpacity
-              style={[styles.actionBtn, styles.secondaryBtn]}
-              onPress={() => setColor("#FFFFFF")}
+              style={[styles.actionBtn, {backgroundColor: colors.error + '20'}]}
+              onPress={() => setColor(colors.white)}
             >
-              <Text style={styles.secondaryText}>X</Text>
+              <Icon name="close" size={16} color={colors.error} />
             </TouchableOpacity>
             )}
           </View>
-          <Text></Text>
-          {loading && <Text>Fetching your diet plans...</Text>}
+          
+          {loading && <ActivityIndicator size="small" color={colors.primary} style={{marginTop: 10}} />}
+          
           <View 
-          style={{flexDirection: "row", alignItems: "center"}}>
+          style={{flexDirection: "row", alignItems: "center", marginTop: 12}}>
             {currentMode === "FEED" && (<Checkbox 
             status={(selectionFeedMode && feedMasterTagId === tag_id) || (selectionMilkMode && milkMasterTagId === tag_id) ? "checked" : "unchecked"}
             onPress={() => {
@@ -332,18 +347,21 @@ export default function CattleCard({
                 }
               }
               
-            }}/>)}
+            }}
+            color={colors.secondary}
+            />)}
 
-            <Text>Apply For...</Text>
+            <Text style={{color: colors.textPrimary, marginLeft: 8}}>Apply this plan to others...</Text>
           </View>
           
-          <View>
+          <View style={{marginTop: 10}}>
             {(showDietPlans) && (
               (dietPlans && dietPlans.length > 0) ?
                 (
                   <FlatList
                   data={dietPlans}
                   horizontal={true}
+                  showsHorizontalScrollIndicator={false}
                   keyExtractor={(item) => item.diet_plan_id}
                   renderItem={({item, idx}) => (
                     <TouchableOpacity style={[
@@ -358,12 +376,12 @@ export default function CattleCard({
                     }}
                     onLongPress={() => dietHandler(tag_id)}
                     >
-                      <Text>{item.name}</Text>
+                      <Text style={{color: colors.white, fontWeight: 'bold'}}>{item.name}</Text>
                     </TouchableOpacity>
                   )}
                   />
                 ) : (
-                  <Text>You don't have any diet plans!</Text>
+                  <Text style={{color: colors.gray, fontStyle: 'italic'}}>You don't have any diet plans!</Text>
                 )
             )
             }
@@ -372,77 +390,93 @@ export default function CattleCard({
         </View>
       )}
     </View>
-    </View>
+    </FadeInView>
   );
 }
 
 const styles = StyleSheet.create({
   dietPlanButtonStyle: {
-    padding: 5,
-    borderColor: "black",
-    borderWidth: 1,
-    borderRadius: 5,
-    marginRight: 5
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    marginRight: 8,
+    elevation: 2,
   },
   container: {
-    padding: 10,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    borderRadius: 10,
-    marginBottom: 10,
-    backgroundColor: "#FFFFFF",
+    padding: 16,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    elevation: 2,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
   },
 
   photo: {
-    width: 60,
-    height: 60,
-    borderRadius: 8,
-    backgroundColor: "#E5E7EB",
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    backgroundColor: colors.border,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
 
   titleText: {
-    fontSize: 15,
+    fontSize: 18,
     fontWeight: "bold",
   },
 
   chevronStyle: {
-    borderColor: "#E7E5EB",
-    borderWidth: 1,
-    borderRadius: 5,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    padding: 4,
   },
 
   inMilkMarkerStyle: {
-    backgroundColor: "#E0F2FE",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.primary + '15',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
   },
 
   actionBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 6,
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 8,
   },
 
   primaryBtn: {
-    backgroundColor: "#DBEAFE",
+    backgroundColor: colors.primary + '15',
   },
 
   secondaryBtn: {
-    backgroundColor: "#F3F4F6",
+    backgroundColor: colors.surfaceVariant,
   },
 
   primaryText: {
-    color: "#1D4ED8",
+    color: colors.primary,
     fontWeight: "600",
     fontSize: 13,
   },
 
   secondaryText: {
-    color: "#374151",
+    color: colors.textPrimary,
     fontWeight: "600",
     fontSize: 13,
   },
+  
+  input: {
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    padding: 10,
+    marginTop: 12,
+    color: colors.textPrimary,
+  }
 });

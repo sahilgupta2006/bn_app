@@ -7,47 +7,61 @@ import { PermissionsAndroid, Platform, Linking } from "react-native";
 import Geocoder from "react-native-geocoding";
 
 import Geolocation from "react-native-geolocation-service";
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { colors } from '../../theme/colors';
+import { theme } from '../../theme/theme';
+import FadeInView from '../../components/animations/FadeInView';
 
 export default function RoleSelectScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
       {/* 1. Header Section */}
-      <View style={styles.header}>
-        <Text style={styles.title}>Welcome</Text>
-        <Text style={styles.subtitle}>Please select your role to continue</Text>
-      </View>
+      <FadeInView style={styles.header} delay={100}>
+        <Text style={[styles.title, theme.fonts.displaySmall]}>Welcome</Text>
+        <Text style={[styles.subtitle, theme.fonts.bodyLarge]}>Please select your role to continue</Text>
+      </FadeInView>
 
       {/* 2. Selection Buttons */}
       <View style={styles.buttonContainer}>
-        <TouchableOpacity 
-          style={[styles.card, styles.ownerCard]} 
-          activeOpacity={0.8}
-          onPress={() => navigation.navigate("Login", { role: "owner" })}
-        >
-          <Text style={styles.cardEmoji}>🤠</Text>
-          <Text style={styles.cardText}>I am a cattle owner</Text>
-        </TouchableOpacity>
+        <FadeInView delay={300}>
+          <TouchableOpacity 
+            style={[styles.card, styles.ownerCard]} 
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate("Login", { role: "owner" })}
+          >
+            <View style={[styles.iconContainer, { backgroundColor: colors.primary + "15" }]}>
+               <Icon name="cow" size={32} color={colors.primary} />
+            </View>
+            <Text style={[styles.cardText, theme.fonts.titleMedium]}>I am a cattle owner</Text>
+          </TouchableOpacity>
+        </FadeInView>
 
-        <TouchableOpacity 
-          style={[styles.card, styles.doctorCard]} 
-          activeOpacity={0.8}
-          onPress={() => navigation.navigate("Login", { role: "doctor" })}
-        >
-          <Text style={styles.cardEmoji}>🩺</Text>
-          <Text style={styles.cardText}>I am a veterinarian</Text>
-        </TouchableOpacity>
+        <FadeInView delay={500}>
+          <TouchableOpacity 
+            style={[styles.card, styles.doctorCard]} 
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate("Login", { role: "doctor" })}
+          >
+            <View style={[styles.iconContainer, { backgroundColor: colors.secondary + "15" }]}>
+               <Icon name="doctor" size={32} color={colors.secondary} />
+            </View>
+            <Text style={[styles.cardText, theme.fonts.titleMedium]}>I am a veterinarian</Text>
+          </TouchableOpacity>
+        </FadeInView>
       </View>
 
       {/* 3. Footer Section */}
-      <TouchableOpacity 
-        onPress={() => navigation.navigate("EnterPhone")}
-        style={styles.signupLink}
-      >
-        <Text style={styles.footerText}>
-          Don't have an account? <Text style={styles.signupText}>Sign Up</Text>
-        </Text>
-      </TouchableOpacity>
+      <FadeInView delay={700}>
+        <TouchableOpacity 
+          onPress={() => navigation.navigate("EnterPhone")}
+          style={styles.signupLink}
+        >
+          <Text style={[styles.footerText, theme.fonts.bodyMedium]}>
+            Don't have an account? <Text style={styles.signupText}>Sign Up</Text>
+          </Text>
+        </TouchableOpacity>
+      </FadeInView>
     </View>
   );
 }
@@ -55,7 +69,7 @@ export default function RoleSelectScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F5F7FA", // Light professional grey/blue
+    backgroundColor: colors.background, // Light professional grey/blue
     paddingHorizontal: 30,
     justifyContent: "center",
   },
@@ -63,26 +77,23 @@ const styles = StyleSheet.create({
     marginBottom: 50,
   },
   title: {
-    fontSize: 32,
-    fontWeight: "800",
-    color: "#1A1C1E",
+    color: colors.textPrimary,
   },
   subtitle: {
-    fontSize: 16,
-    color: "#6C727A",
+    color: colors.textSecondary,
     marginTop: 8,
   },
   buttonContainer: {
     gap: 20, // Space between cards
   },
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     padding: 24,
-    borderRadius: 20,
+    borderRadius: theme.roundness,
     flexDirection: "row",
     alignItems: "center",
     // Shadow for iOS
-    shadowColor: "#000",
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 10,
@@ -91,31 +102,32 @@ const styles = StyleSheet.create({
   },
   ownerCard: {
     borderLeftWidth: 6,
-    borderLeftColor: "#4CAF50", // Green for owners
+    borderLeftColor: colors.primary, // Green for owners
   },
   doctorCard: {
     borderLeftWidth: 6,
-    borderLeftColor: "#2196F3", // Blue for doctors
+    borderLeftColor: colors.secondary, // Blue for doctors
   },
-  cardEmoji: {
-    fontSize: 30,
-    marginRight: 20,
+  iconContainer: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 20
   },
   cardText: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: "#1A1C1E",
+    color: colors.textPrimary,
   },
   signupLink: {
-    marginTop: 40,
+    marginTop: 50,
     alignItems: "center",
   },
   footerText: {
-    color: "#6C727A",
-    fontSize: 14,
+    color: colors.gray,
   },
   signupText: {
-    color: "#2196F3",
     fontWeight: "700",
+    color: colors.primary,
   },
 });

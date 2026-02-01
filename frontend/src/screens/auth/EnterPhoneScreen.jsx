@@ -1,9 +1,13 @@
 import { StyleSheet, Text, View, Alert, KeyboardAvoidingView, TextInput , ScrollView,
-TouchableOpacity } from 'react-native';
+TouchableOpacity, Platform } from 'react-native';
 import { useEffect, useState } from 'react';
 import auth from '@react-native-firebase/auth';
 
 import { ActivityIndicator } from "react-native";
+import { colors } from "../../theme/colors";
+import { theme } from "../../theme/theme";
+import FadeInView from "../../components/animations/FadeInView";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 
 export default function EnterPhoneScreen({navigation}) {
   const [numberEntered, setNumberEntered] = useState(false);
@@ -63,36 +67,60 @@ export default function EnterPhoneScreen({navigation}) {
   return (
 
     <KeyboardAvoidingView
-    style={{ flex: 1 }}
+    style={{ flex: 1, backgroundColor: colors.background }}
     behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
     <ScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
     >
-        <View style={styles.form}>
+        <FadeInView delay={100} style={styles.headerContainer}>
+             <Icon name="cellphone-check" size={60} color={colors.primary} style={{marginBottom: 10}} />
+             <Text style={[theme.fonts.headlineMedium, {color: colors.primary, textAlign: 'center'}]}>
+                {numberEntered ? "Verify OTP" : "Login"}
+             </Text>
+             <Text style={[theme.fonts.bodyMedium, {color: colors.gray, textAlign: 'center', marginTop: 8, maxWidth: '80%'}]}>
+                {numberEntered ? `Enter the code sent to ${phoneNumber}` : "Enter your phone number to continue"}
+             </Text>
+        </FadeInView>
+
+        <FadeInView delay={200} style={styles.form}>
         {
             !numberEntered ? 
-            <TextInput placeholderTextColor={"gray"} value={phoneNumber} onChangeText={setPhoneNumber} keyboardType="phone-pad" placeholder="+911234567890" style={styles.phoneNumberInput}>
-            </TextInput>
-            : <TextInput placeholderTextColor={"gray"} value={otpCode} onChangeText={setOtpCode} keyboardType="number-pad" placeholder="Enter the otp" style={styles.phoneNumberInput}>
-            </TextInput>
+            <TextInput 
+                placeholderTextColor={colors.gray} 
+                value={phoneNumber} 
+                onChangeText={setPhoneNumber} 
+                keyboardType="phone-pad" 
+                placeholder="+91 12345 67890" 
+                style={[styles.phoneNumberInput, theme.fonts.bodyLarge]}
+            />
+            : 
+            <TextInput 
+                placeholderTextColor={colors.gray} 
+                value={otpCode} 
+                onChangeText={setOtpCode} 
+                keyboardType="number-pad" 
+                placeholder="Enter OTP" 
+                style={[styles.phoneNumberInput, theme.fonts.bodyLarge]}
+            />
         } 
         <TouchableOpacity
             style={styles.buttonStyle}
             onPress={handleNumberEntered}
             disabled={loading}
+            activeOpacity={0.8}
             >
             {loading ? (
                 <ActivityIndicator color="#fff" />
             ) : (
-                <Text style={styles.buttonTextStyle}>
-                {!numberEntered ? "Send OTP" : "Enter details"}
+                <Text style={[styles.buttonTextStyle, theme.fonts.labelLarge]}>
+                {!numberEntered ? "Send OTP" : "Verify & Login"}
                 </Text>
             )}
             </TouchableOpacity>
 
-        </View>
+        </FadeInView>
     </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -101,47 +129,55 @@ export default function EnterPhoneScreen({navigation}) {
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    backgroundColor: "#ecf0f1",
-    paddingTop: 80,   // 👈 pushes content down from top
+    backgroundColor: colors.background,
+    paddingTop: 60,
+    alignItems: 'center',
+    },
+    headerContainer: {
+        alignItems: 'center',
+        marginBottom: 40,
+        width: '100%',
+        paddingHorizontal: 20,
     },
     form: {
     paddingHorizontal: 20,
-    gap: 16,
+    gap: 20,
+    width: '100%',
+    maxWidth: 400,
     },
 
   phoneNumberInput: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 14,
+    backgroundColor: colors.surface,
+    borderRadius: theme.roundness,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    fontSize: 16,
-    color: "#1A1C1E",
+    color: colors.textPrimary,
 
     // subtle border
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: colors.border,
 
     // Android elevation
     elevation: 2,
 
     // iOS shadow
-    shadowColor: "#000",
+    shadowColor: colors.shadow,
     shadowOpacity: 0.05,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 3 },
     },
 
   buttonStyle: {
-    padding: 10,
-    color: "white",
-    backgroundColor: "black",
+    paddingVertical: 14,
+    backgroundColor: colors.primary,
     justifyContent: 'center',
-    borderRadius: 10,
-    marginLeft: 10,
-    marginRight: 10
+    borderRadius: theme.roundness,
+    elevation: 2,
+    marginTop: 10,
   },
   buttonTextStyle: {
-    color: "white",
-    textAlign: 'center'
+    color: colors.white,
+    textAlign: 'center',
+    fontWeight: 'bold',
   }
 });

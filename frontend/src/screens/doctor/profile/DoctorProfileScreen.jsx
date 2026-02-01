@@ -14,10 +14,15 @@ import {
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { doctorApi } from "../../../api/doctors";
 import { useAuth } from "../../../context/AuthContext";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 
 import { launchImageLibrary } from "react-native-image-picker";
 import { updateProfile } from "@react-native-firebase/auth";
 import { uploadApi } from "../../../api/uploadApi";
+
+import { colors } from "../../../theme/colors";
+import { theme } from "../../../theme/theme";
+import FadeInView from "../../../components/animations/FadeInView";
 
 /* ---------------- HELPERS ---------------- */
 const formatDob = (dob) => (dob ? dob.split("T")[0] : "—");
@@ -142,7 +147,7 @@ export default function DoctorProfileScreen() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -150,7 +155,7 @@ export default function DoctorProfileScreen() {
   if (!doctor) {
     return (
       <View style={styles.center}>
-        <Text>Unable to load profile</Text>
+        <Text style={{color: colors.textPrimary}}>Unable to load profile</Text>
       </View>
     );
   }
@@ -168,8 +173,8 @@ export default function DoctorProfileScreen() {
       <RefreshControl
         refreshing={refreshing}
         onRefresh={onRefresh}
-        colors={["#2196F3"]}     // Android spinner color
-        tintColor="#2196F3"      // iOS spinner color
+        colors={[colors.primary]}     // Android spinner color
+        tintColor={colors.primary}      // iOS spinner color
       />}>
 
       {/* ================= MODAL ================= */}
@@ -229,6 +234,7 @@ export default function DoctorProfileScreen() {
       {/* ======================================== */}
 
       {/* ---------------- HEADER ---------------- */}
+      <FadeInView>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => setPhotoModalVisible(true)}>
           <View style={styles.avatarWrapper}>
@@ -307,21 +313,28 @@ export default function DoctorProfileScreen() {
         style={styles.card}
         onPress={() => navigation.navigate("DoctorQualificationsStack")}
       >
-        <Text style={styles.cardText}>🎓 Qualifications</Text>
-        <Text style={styles.arrow}>›</Text>
+        <View style={{flexDirection: 'row', alignItems: 'center'}}>
+          <Icon name="school" size={20} color={colors.primary} style={{marginRight: 10}} />
+          <Text style={styles.cardText}>Qualifications</Text>
+        </View>
+        <Icon name="chevron-right" size={20} color={colors.gray} />
       </TouchableOpacity>
 
       <TouchableOpacity
         style={styles.card}
         onPress={() => navigation.navigate("DoctorLicensesStack")}
       >
-        <Text style={styles.cardText}>🪪 Licenses</Text>
-        <Text style={styles.arrow}>›</Text>
+        <View style={{flexDirection: 'row', alignItems: 'center'}}>
+          <Icon name="card-account-details" size={20} color={colors.primary} style={{marginRight: 10}} />
+          <Text style={styles.cardText}>Licenses</Text>
+        </View>
+        <Icon name="chevron-right" size={20} color={colors.gray} />
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.logoutButton} onPress={logout}>
         <Text style={styles.logoutText}>Log Out</Text>
       </TouchableOpacity>
+      </FadeInView>
     </ScrollView>
   );
 }
@@ -336,73 +349,80 @@ const InfoRow = ({ label, value }) => (
 
 /* ---------------- STYLES ---------------- */
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F5F7FA" },
-  center: { flex: 1, justifyContent: "center", alignItems: "center" },
+  container: { flex: 1, backgroundColor: colors.background },
+  center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: colors.background },
 
-  header: { alignItems: "center", paddingVertical: 40, backgroundColor: "#FFF" },
+  header: { alignItems: "center", paddingVertical: 40, backgroundColor: colors.surface },
 
   avatarWrapper: {
     width: 100, height: 100, borderRadius: 50,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: colors.surface,
     justifyContent: "center", alignItems: "center",
     overflow: "hidden", marginBottom: 15,
     borderWidth: 2,
-    borderColor: "black"
+    borderColor: colors.primary
   },
 
   avatarImage: { width: "100%", height: "100%" },
-  avatarInitials: { fontSize: 32, fontWeight: "800" },
+  avatarInitials: { fontSize: 32, fontWeight: "800", color: colors.primary },
 
-  userName: { fontSize: 22, fontWeight: "800" },
-  userSub: { color: "#6C727A", marginTop: 4 },
+  userName: { fontSize: 22, fontWeight: "800", color: colors.textPrimary },
+  userSub: { color: colors.gray, marginTop: 4 },
 
   completionWrapper: { width: "100%", marginTop: 20, paddingHorizontal: 30 },
   completionHeader: { flexDirection: "row", justifyContent: "space-between" },
-  completionText: { fontSize: 13, color: "#6C727A" },
-  completionPercent: { fontWeight: "800", color: "#2196F3" },
+  completionText: { fontSize: 13, color: colors.gray },
+  completionPercent: { fontWeight: "800", color: colors.primary },
 
   progressBarBg: {
-    height: 8, backgroundColor: "#E2E8F0",
+    height: 8, backgroundColor: colors.border,
     borderRadius: 6, overflow: "hidden",
   },
-  progressBarFill: { height: "100%", backgroundColor: "#2196F3" },
+  progressBarFill: { height: "100%", backgroundColor: colors.primary },
 
   editButton: {
-    marginTop: 20, borderWidth: 1, borderColor: "#E2E8F0",
+    marginTop: 20, borderWidth: 1, borderColor: colors.border,
     borderRadius: 20, paddingHorizontal: 20, paddingVertical: 8,
   },
+  editButtonText: { color: colors.textPrimary, fontWeight: "600" },
 
   infoSection: { marginTop: 20, paddingHorizontal: 20 },
-  sectionTitle: { fontSize: 13, color: "#94A3B8", marginBottom: 10 },
+  sectionTitle: { fontSize: 13, color: colors.gray, marginBottom: 10 },
 
   infoRow: { marginBottom: 14 },
-  infoLabel: { fontSize: 12, color: "#6C727A" },
-  infoValue: { fontSize: 15, marginTop: 2 },
+  infoLabel: { fontSize: 12, color: colors.gray },
+  infoValue: { fontSize: 15, marginTop: 2, color: colors.textPrimary },
 
   roleRow: {
-    backgroundColor: "#FFF",
+    backgroundColor: colors.surface,
     padding: 14, borderRadius: 14, marginBottom: 8,
+    borderWidth: 1, borderColor: colors.border
   },
+  roleText: { color: colors.textPrimary, fontWeight: "500" },
 
   card: {
-    backgroundColor: "#FFF", padding: 18,
-    borderRadius: 16, margin: 20,
-    flexDirection: "row", justifyContent: "space-between",
+    backgroundColor: colors.surface, padding: 18,
+    borderRadius: 16, marginHorizontal: 20, marginBottom: 12,
+    flexDirection: "row", justifyContent: "space-between", alignItems: 'center',
+    borderWidth: 1, borderColor: colors.border,
+    elevation: 1
   },
+  cardText: { fontSize: 16, fontWeight: "600", color: colors.textPrimary },
 
   logoutButton: {
-    margin: 20, backgroundColor: "#FFEBEB",
+    margin: 20, backgroundColor: colors.errorContainer,
     paddingVertical: 18, borderRadius: 16, alignItems: "center",
   },
+  logoutText: { color: colors.error, fontWeight: "700" },
 
   /* MODAL */
   modalBackdrop: {
-    flex: 1, backgroundColor: "rgba(0,0,0,0.45)",
+    flex: 1, backgroundColor: colors.backdrop,
     justifyContent: "center", alignItems: "center",
   },
 
   modalCard: {
-    width: "85%", backgroundColor: "#FFF",
+    width: "85%", backgroundColor: colors.surface,
     borderRadius: 24, padding: 28, alignItems: "center",
   },
 
@@ -410,7 +430,7 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 260,
     borderRadius: 18,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: colors.border,
     overflow: "hidden",
     marginBottom: 24,
   },
@@ -429,16 +449,17 @@ const styles = StyleSheet.create({
   modalInitials: {
     fontSize: 48,
     fontWeight: "800",
-    color: "#1A1C1E",
+    color: colors.textPrimary,
   },
 
 
   modalPrimaryBtn: {
-    width: "100%", backgroundColor: "#2196F3",
-    paddingVertical: 16, borderRadius: 16,
+    width: "100%", backgroundColor: colors.primary,
+    paddingVertical: 16, borderRadius: theme.roundness,
     alignItems: "center", marginBottom: 12,
   },
 
-  modalPrimaryText: { color: "#FFF", fontWeight: "700" },
-  modalSecondaryText: { color: "#6C727A", fontWeight: "600" },
+  modalPrimaryText: { color: colors.white, fontWeight: "700" },
+  modalSecondaryBtn: { paddingVertical: 10 },
+  modalSecondaryText: { color: colors.gray, fontWeight: "600" },
 });

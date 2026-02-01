@@ -19,6 +19,7 @@ const { width } = Dimensions.get('window');
 
 import Geolocation from "react-native-geolocation-service";
 import { useFocusEffect } from '@react-navigation/native';
+import { colors } from "../../../theme/colors";
 
 function notifyMessage(msg) {
   if (Platform.OS === 'android') {
@@ -156,7 +157,7 @@ export default function DoctorsOnMapScreen({ navigation, route }) {
             {
                 (coordinates.lat === null || coordinates.lng === null) ?
                 (
-                    <ActivityIndicator size="large" color="#000000" />
+                    <ActivityIndicator size="large" color={colors.primary} />
                 ) 
                 : (
                     <MapView
@@ -225,9 +226,9 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#fff",
+    backgroundColor: colors.surface,
     borderWidth: 2,
-    borderColor: "#2563EB",
+    borderColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
     elevation: 5, // Android shadow
@@ -243,7 +244,7 @@ const styles = StyleSheet.create({
 
 labelContainer: {
   marginTop: 4,
-  backgroundColor: "white",
+  backgroundColor: colors.surface,
   paddingHorizontal: 6,
   paddingVertical: 2,
   borderRadius: 6,
@@ -253,14 +254,14 @@ labelContainer: {
 labelText: {
   fontSize: 11,
   fontWeight: "600",
-  color: "#111",
+  color: colors.textPrimary,
   maxWidth: 120,
   textAlign: "center",
 },
 
 subLabelText: {
   fontSize: 10,
-  color: "#555",
+  color: colors.textSecondary,
   textAlign: "center",
 },
 

@@ -20,7 +20,11 @@ import Geolocation from "react-native-geolocation-service";
 import Geocoder from "react-native-geocoding";
 
 import DateTimePicker from "@react-native-community/datetimepicker";
-import Icon from "react-native-vector-icons/MaterialIcons";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
+
+import { colors } from "../../../theme/colors";
+import { theme } from "../../../theme/theme";
+import FadeInView from "../../../components/animations/FadeInView";
 
 export default function EditDoctorProfileScreen() {
   Geocoder.init("REDACTED_GOOGLE_API_KEY");
@@ -167,7 +171,7 @@ export default function EditDoctorProfileScreen() {
   if (loading || !form) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -175,83 +179,87 @@ export default function EditDoctorProfileScreen() {
   /* -------- UI -------- */
   return (
     <ScrollView style={styles.container}>
-      <Text style={styles.title}>Edit Doctor Profile</Text>
+      <FadeInView delay={100}>
+        <Text style={[styles.title, theme.fonts.headlineMedium]}>Edit Profile</Text>
 
-      <Field label="Full Name" value={form.full_name}
-        onChange={(v) => setForm((p) => ({ ...p, full_name: v }))} />
+        <Field label="Full Name" value={form.full_name}
+          onChange={(v) => setForm((p) => ({ ...p, full_name: v }))} />
 
-      <Field label="Email" value={form.email}
-        onChange={(v) => setForm((p) => ({ ...p, email: v }))} />
+        <Field label="Email" value={form.email}
+          onChange={(v) => setForm((p) => ({ ...p, email: v }))} />
 
-      <Text style={styles.label}>Date of Birth</Text>
-      <TouchableOpacity style={styles.dateInput} onPress={() => setShowDatePicker(true)}>
-        <Text style={[styles.dateText, !form.dob && { color: "#94A3B8" }]}>
-          {form.dob || "Select date"}
-        </Text>
-      </TouchableOpacity>
-
-      {showDatePicker && (
-        <DateTimePicker
-          value={new Date(form.dob || Date.now())}
-          mode="date"
-          maximumDate={new Date()}
-          onChange={onDateChange}
-        />
-      )}
-
-      <Text style={styles.label}>Sex</Text>
-      <View style={styles.toggleRow}>
-        {["M", "F"].map((s) => (
-          <TouchableOpacity
-            key={s}
-            style={[styles.toggleBtn, form.sex === s && styles.toggleActive]}
-            onPress={() => setForm((p) => ({ ...p, sex: s }))}
-          >
-            <Text style={[styles.toggleText, form.sex === s && styles.toggleTextActive]}>
-              {s === "M" ? "Male" : "Female"}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      <Field label="Language Preference" value={form.language_pref}
-        onChange={(v) => setForm((p) => ({ ...p, language_pref: v }))} />
-
-      <Field label="Aadhar" value={form.aadhar}
-        onChange={(v) => setForm((p) => ({ ...p, aadhar: v }))} />
-
-      {/* -------- address + LOCATION -------- */}
-      <Text style={styles.label}>address</Text>
-
-      <View style={styles.addressRow}>
-        <TextInput
-          style={[styles.input, { flex: 1 }]}
-          value={form.address}
-          placeholder="address"
-          placeholderTextColor="#94A3B8"
-          onChangeText={(v) => setForm((p) => ({ ...p, address: v }))}
-        />
-        <TouchableOpacity style={styles.locationBtn} onPress={() => fillAddress(true)}>
-          <Icon name="my-location" size={22} />
+        <Text style={[styles.label, theme.fonts.labelLarge]}>Date of Birth</Text>
+        <TouchableOpacity style={styles.dateInput} onPress={() => setShowDatePicker(true)}>
+          <Text style={[styles.dateText, theme.fonts.bodyLarge, !form.dob && { color: colors.gray }]}>
+            {form.dob || "Select date"}
+          </Text>
         </TouchableOpacity>
-      </View>
 
-      {locationLoading && (
-        <View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
-          <ActivityIndicator />
-          <Text>Fetching current address</Text>
+        {showDatePicker && (
+          <DateTimePicker
+            value={new Date(form.dob || Date.now())}
+            mode="date"
+            maximumDate={new Date()}
+            onChange={onDateChange}
+          />
+        )}
+
+        <Text style={[styles.label, theme.fonts.labelLarge]}>Sex</Text>
+        <View style={styles.toggleRow}>
+          {["M", "F"].map((s) => (
+            <TouchableOpacity
+              key={s}
+              style={[styles.toggleBtn, form.sex === s && styles.toggleActive]}
+              onPress={() => setForm((p) => ({ ...p, sex: s }))}
+            >
+              <Text style={[styles.toggleText, form.sex === s && styles.toggleTextActive]}>
+                {s === "M" ? "Male" : "Female"}
+              </Text>
+            </TouchableOpacity>
+          ))}
         </View>
-      )}
 
-      <Field label="Facebook ID" value={form.facebook_id}
-        onChange={(v) => setForm((p) => ({ ...p, facebook_id: v }))} />
+        <Field label="Language Preference" value={form.language_pref}
+          onChange={(v) => setForm((p) => ({ ...p, language_pref: v }))} />
 
-      <Field label="Instagram ID" value={form.instagram_id}
-        onChange={(v) => setForm((p) => ({ ...p, instagram_id: v }))} />
+        <Field label="Aadhar" value={form.aadhar}
+          onChange={(v) => setForm((p) => ({ ...p, aadhar: v }))} />
 
-      <TouchableOpacity style={styles.saveBtn} onPress={saveChanges} disabled={saving}>
-        {saving ? <ActivityIndicator color="#FFF" /> : <Text style={styles.saveText}>Save Changes</Text>}
-      </TouchableOpacity>
+        {/* -------- address + LOCATION -------- */}
+        <Text style={[styles.label, theme.fonts.labelLarge]}>Address</Text>
+
+        <View style={styles.addressRow}>
+          <TextInput
+            style={[styles.input, { flex: 1 }, theme.fonts.bodyLarge]}
+            value={form.address}
+            placeholder="Address"
+            placeholderTextColor={colors.gray}
+            onChangeText={(v) => setForm((p) => ({ ...p, address: v }))}
+          />
+          <TouchableOpacity style={styles.locationBtn} onPress={() => fillAddress(true)}>
+            <Icon name="crosshairs-gps" size={24} color={colors.primary} />
+          </TouchableOpacity>
+        </View>
+
+        {locationLoading && (
+          <View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
+            <ActivityIndicator color={colors.primary} />
+            <Text style={{color: colors.gray}}>Fetching current address...</Text>
+          </View>
+        )}
+
+        <Field label="Facebook ID" value={form.facebook_id}
+          onChange={(v) => setForm((p) => ({ ...p, facebook_id: v }))} />
+
+        <Field label="Instagram ID" value={form.instagram_id}
+          onChange={(v) => setForm((p) => ({ ...p, instagram_id: v }))} />
+
+        <TouchableOpacity style={styles.saveBtn} onPress={saveChanges} disabled={saving}>
+          {saving ? <ActivityIndicator color={colors.white} /> : <Text style={styles.saveText}>Save Changes</Text>}
+        </TouchableOpacity>
+        
+        <View style={{height: 40}} />
+      </FadeInView>
     </ScrollView>
   );
 }
@@ -259,55 +267,66 @@ export default function EditDoctorProfileScreen() {
 /* -------- SMALL COMPONENT -------- */
 const Field = ({ label, value, onChange }) => (
   <>
-    <Text style={styles.label}>{label}</Text>
+    <Text style={[styles.label, theme.fonts.labelLarge]}>{label}</Text>
     <TextInput
-      style={styles.input}
+      style={[styles.input, theme.fonts.bodyLarge]}
       value={value}
       onChangeText={onChange}
       placeholder={label}
-      placeholderTextColor="#94A3B8"
+      placeholderTextColor={colors.gray}
     />
   </>
 );
 
 /* -------- STYLES -------- */
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F5F7FA", padding: 20 },
+  container: { flex: 1, backgroundColor: colors.background, padding: 20 },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
 
-  title: { fontSize: 24, fontWeight: "800", marginBottom: 20 },
-  label: { fontSize: 12, fontWeight: "700", color: "#6C727A", marginTop: 18 },
+  title: { color: colors.textPrimary, marginBottom: 20 },
+  label: { color: colors.gray, marginTop: 18 },
 
   input: {
     borderBottomWidth: 1,
-    borderColor: "#E2E8F0",
-    fontSize: 16,
+    borderColor: colors.border,
     paddingVertical: 6,
+    color: colors.textPrimary,
+  },
+  
+  dateText: {
+    color: colors.textPrimary,
+  },
+  
+  dateInput: {
+    borderBottomWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: 12,
   },
 
   addressRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   locationBtn: { padding: 6 },
 
   saveBtn: {
-    backgroundColor: "#1A1C1E",
+    backgroundColor: colors.primary,
     padding: 18,
-    borderRadius: 16,
+    borderRadius: theme.roundness,
     alignItems: "center",
     marginTop: 40,
+    elevation: 2,
   },
 
-  saveText: { color: "#FFF", fontWeight: "700" },
+  saveText: { color: colors.white, fontWeight: "700", fontSize: 16 },
 
   toggleRow: { flexDirection: "row", marginTop: 10, gap: 12 },
   toggleBtn: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: colors.border,
     paddingVertical: 12,
-    borderRadius: 14,
+    borderRadius: theme.roundness,
     alignItems: "center",
   },
-  toggleActive: { backgroundColor: "#1A1C1E", borderColor: "#1A1C1E" },
-  toggleText: { fontWeight: "600" },
-  toggleTextActive: { color: "#FFF" },
+  toggleActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  toggleText: { fontWeight: "600", color: colors.textPrimary },
+  toggleTextActive: { color: colors.white },
 });

@@ -13,6 +13,9 @@ import {
 import { pick, isCancel, types } from "@react-native-documents/picker";
 import { doctorLicensesApi } from "../../../api/doctorLicensesApi";
 import { uploadApi } from "../../../api/uploadApi";
+import { colors } from "../../../theme/colors";
+import { theme } from "../../../theme/theme";
+import FadeInView from "../../../components/animations/FadeInView";
 
 const LICENSE_TYPES = ["VD", "AIT", "VP"];
 
@@ -87,19 +90,19 @@ export default function AddDoctorLicenseScreen({ navigation }) {
 
   /* ---------------- UI ---------------- */
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Add License</Text>
+    <FadeInView style={styles.container}>
+      <Text style={[styles.title, theme.fonts.headlineMedium]}>Add License</Text>
 
       <TextInput
         placeholder="License ID"
-        placeholderTextColor="#94A3B8"
-        style={styles.input}
+        placeholderTextColor={colors.gray}
+        style={[styles.input, theme.fonts.bodyLarge]}
         value={form.license_id}
         onChangeText={(v) => setForm({ ...form, license_id: v })}
       />
 
       {/* LICENSE TYPE */}
-      <Text style={styles.label}>License Type</Text>
+      <Text style={[styles.label, theme.fonts.labelLarge]}>License Type</Text>
       <View style={styles.row}>
         {LICENSE_TYPES.map((t) => (
           <TouchableOpacity
@@ -113,6 +116,7 @@ export default function AddDoctorLicenseScreen({ navigation }) {
             <Text
               style={[
                 styles.chipText,
+                theme.fonts.labelMedium,
                 form.type === t && styles.chipTextActive
               ]}
             >
@@ -123,15 +127,15 @@ export default function AddDoctorLicenseScreen({ navigation }) {
       </View>
 
       {/* PDF PICKER */}
-      <Text style={styles.label}>License Document (PDF)</Text>
+      <Text style={[styles.label, theme.fonts.labelLarge]}>License Document (PDF)</Text>
       <TouchableOpacity 
         style={[
           styles.fileBox, 
-          fileMeta && { borderColor: '#1A1C1E', borderWidth: 1.5 }
+          fileMeta && { borderColor: colors.primary, borderWidth: 1.5 }
         ]} 
         onPress={pickDocument}
       >
-        <Text style={styles.fileText}>
+        <Text style={[styles.fileText, theme.fonts.bodyMedium]}>
           {fileMeta ? `✅ ${fileMeta.name}` : "Select PDF document"}
         </Text>
       </TouchableOpacity>
@@ -143,40 +147,35 @@ export default function AddDoctorLicenseScreen({ navigation }) {
         disabled={saving}
       >
         {saving ? (
-          <ActivityIndicator color="#FFF" />
+          <ActivityIndicator color={colors.white} />
         ) : (
-          <Text style={styles.btnText}>Save License</Text>
+          <Text style={[styles.btnText, theme.fonts.labelLarge]}>Save License</Text>
         )}
       </TouchableOpacity>
-    </View>
+    </FadeInView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F5F7FA",
+    backgroundColor: colors.background,
     padding: 20,
   },
   title: {
-    fontSize: 22,
-    fontWeight: "800",
     marginBottom: 20,
-    color: "#1A1C1E",
+    color: colors.textPrimary,
   },
   label: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#6C727A",
+    color: colors.gray,
     marginTop: 20,
   },
   input: {
     borderBottomWidth: 1,
-    borderColor: "#E2E8F0",
-    fontSize: 16,
+    borderColor: colors.border,
     marginBottom: 20,
     paddingVertical: 6,
-    color: "#1A1C1E",
+    color: colors.textPrimary,
   },
   row: {
     flexDirection: "row",
@@ -187,31 +186,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 18,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  chipActive: { backgroundColor: "#1A1C1E" },
-  chipText: { color: "#6C727A" },
-  chipTextActive: { color: "#FFF", fontWeight: "700" },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { color: colors.textSecondary },
+  chipTextActive: { color: colors.white, fontWeight: "700" },
   fileBox: {
     marginTop: 10,
     padding: 16,
-    backgroundColor: "#FFF",
+    backgroundColor: colors.surface,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: colors.border,
     borderStyle: 'dashed', // Visual cue that it's a drop/pick zone
   },
   fileText: {
-    color: "#1A1C1E",
-    fontSize: 14,
-    fontWeight: "500",
+    color: colors.textPrimary,
   },
   btn: {
     marginTop: "auto", // Push to bottom
-    backgroundColor: "#1A1C1E",
+    backgroundColor: colors.primary,
     padding: 16,
-    borderRadius: 14,
+    borderRadius: theme.roundness,
     alignItems: "center",
   },
-  btnText: { color: "#FFF", fontWeight: "700", fontSize: 16 },
+  btnText: { color: colors.white },
 });

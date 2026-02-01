@@ -1,6 +1,9 @@
 import { StyleSheet, Text, View, Image, TouchableOpacity, ScrollView } from "react-native";
 import { useEffect, useState } from "react";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
+import { colors } from "../../../theme/colors";
+import { theme } from "../../../theme/theme";
+import FadeInView from "../../../components/animations/FadeInView";
 
 export default function DoctorDetailsScreen({ route, navigation }) {
   const { doctor } = route.params;
@@ -20,7 +23,7 @@ export default function DoctorDetailsScreen({ route, navigation }) {
     <ScrollView contentContainerStyle={styles.container}>
       
       {/* Header */}
-      <View style={styles.header}>
+      <FadeInView style={styles.header}>
         <Image
           source={{ uri: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRMcL4AEbLTIBKLFW09-AXSjpXEPXAVBHF5Qw&s" }}
           style={styles.avatar}
@@ -29,20 +32,21 @@ export default function DoctorDetailsScreen({ route, navigation }) {
         <Text style={styles.type}>{(str === "") ? "Vet Doctor" : str}</Text>
 
         <View style={styles.ratingRow}>
-          <Icon name="star" size={16} color="#F59E0B" />
+          <Icon name="star" size={16} color={colors.accent} />
           <Text style={styles.ratingText}>{doctor.rating}</Text>
         </View>
-      </View>
+      </FadeInView>
 
       {/* Info Cards */}
-      <View style={styles.infoCard}>
+      <FadeInView delay={200} style={styles.infoCard}>
         <InfoRow icon="phone" label="Mobile" value={doctor.mobile_numbers[0]} />
         <InfoRow icon="email" label="Email" value={"abc@example.com"} />
         <InfoRow icon="briefcase" label="Speciality" value={["General Veterinary Practice | ", "Aritificial Insemination [AI] | ", "Surgery"]} />
         <InfoRow icon="map-marker" label="Address" value={doctor.address} />
-      </View>
+      </FadeInView>
 
       {/* CTA */}
+      <FadeInView delay={400}>
       <TouchableOpacity
         activeOpacity={0.8}
         style={styles.button}
@@ -53,6 +57,7 @@ export default function DoctorDetailsScreen({ route, navigation }) {
       >
         <Text style={styles.buttonText}>Schedule Appointment</Text>
       </TouchableOpacity>
+      </FadeInView>
 
     </ScrollView>
   );
@@ -63,7 +68,7 @@ export default function DoctorDetailsScreen({ route, navigation }) {
 const InfoRow = ({ icon, label, value }) => {
   return (
     <View style={styles.infoRow}>
-      <Icon name={icon} size={20} color="#2563EB" />
+      <Icon name={icon} size={20} color={colors.primary} />
       <View style={{ marginLeft: 10, flex: 1 }}>
         <Text style={styles.infoLabel}>{label}</Text>
         <Text style={styles.infoValue}>{value}</Text>
@@ -77,7 +82,7 @@ const InfoRow = ({ icon, label, value }) => {
 const styles = StyleSheet.create({
   container: {
     padding: 16,
-    backgroundColor: "#F7F8FA",
+    backgroundColor: colors.background,
     flexGrow: 1
   },
 
@@ -96,12 +101,12 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 18,
     fontWeight: "700",
-    color: "#111827"
+    color: colors.textPrimary
   },
 
   type: {
     fontSize: 13,
-    color: "#2563EB",
+    color: colors.primary,
     marginTop: 2
   },
 
@@ -114,15 +119,19 @@ const styles = StyleSheet.create({
   ratingText: {
     marginLeft: 4,
     fontSize: 13,
-    color: "#111827"
+    color: colors.textPrimary
   },
 
   infoCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderRadius: 14,
     padding: 14,
     marginBottom: 20,
-    elevation: 2
+    elevation: 2,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
   },
 
   infoRow: {
@@ -133,24 +142,24 @@ const styles = StyleSheet.create({
 
   infoLabel: {
     fontSize: 11,
-    color: "#6B7280"
+    color: colors.textSecondary
   },
 
   infoValue: {
     fontSize: 14,
     fontWeight: "500",
-    color: "#111827"
+    color: colors.textPrimary
   },
 
   button: {
-    backgroundColor: "#2563EB",
+    backgroundColor: colors.primary,
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: "center"
   },
 
   buttonText: {
-    color: "#FFFFFF",
+    color: colors.white,
     fontSize: 15,
     fontWeight: "600"
   }

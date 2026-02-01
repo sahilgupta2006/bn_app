@@ -1,14 +1,13 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
-import CattleMgmtStack from './CattleMgmtStack';
 import OwnerMapScreen from '../screens/owner/OwnerMapScreen';
 import OwnerProfileStack from "../navigation/OwnerProfileStack";
-import OwnerHomeScreen from '../screens/owner/OwnerHomeScreen';
 import OwnerHomeStack from './OwnerHomeStack';
-import FindDoctorsScreen from "../screens/owner/doctor_discovery/FindDoctorsScreen";
+
+import { colors } from '../theme/colors';
 
 const Tab = createBottomTabNavigator();
 
@@ -20,30 +19,31 @@ export default function OwnerTabs() {
       screenOptions={{
         headerShown: true,
         headerStyle: {
-          backgroundColor: '#F5F7FA',
+          backgroundColor: colors.primary,
           elevation: 0,
           shadowOpacity: 0,
         },
         headerTitleStyle: {
           fontWeight: '800',
-          color: '#1A1C1E',
+          color: colors.white,
           fontSize: 20,
         },
+        headerTintColor: colors.white,
 
         tabBarStyle: {
-          backgroundColor: '#FFFFFF',
+          backgroundColor: colors.surface,
           height: 60 + insets.bottom,
           paddingBottom: insets.bottom,
           borderTopWidth: 0,
           elevation: 20,
-          shadowColor: '#000',
+          shadowColor: colors.shadow,
           shadowOffset: { width: 0, height: -4 },
           shadowOpacity: 0.05,
           shadowRadius: 10,
         },
 
-        tabBarActiveTintColor: '#2196F3',
-        tabBarInactiveTintColor: '#94A3B8',
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.gray,
         tabBarShowLabel: true,
         tabBarLabelStyle: {
           fontWeight: '600',
@@ -56,8 +56,8 @@ export default function OwnerTabs() {
         component={OwnerHomeStack}
         options={{
           headerShown: false,
-          tabBarIcon: ({ color }) => (
-            <Text style={{ color, fontSize: 20 }}>🏠</Text>
+          tabBarIcon: ({ color, size }) => (
+            <Icon name="home" color={color} size={size || 24} />
           ),
         }}
       />
@@ -66,8 +66,8 @@ export default function OwnerTabs() {
         name="Map"
         component={OwnerMapScreen}
         options={{
-          tabBarIcon: ({ color }) => (
-            <Text style={{ color, fontSize: 20 }}>📍</Text>
+          tabBarIcon: ({ color, size }) => (
+            <Icon name="map-marker" color={color} size={size || 24} />
           ),
         }}
       />
@@ -77,8 +77,8 @@ export default function OwnerTabs() {
         component={OwnerProfileStack}
         options={{
           headerShown: false,
-          tabBarIcon: ({ color, fontSize = 20 }) => (
-            <Text style={{ color, fontSize }}>👤</Text>
+          tabBarIcon: ({ color, size }) => (
+            <Icon name="account" color={color} size={size || 24} />
           ),
         }}
       />

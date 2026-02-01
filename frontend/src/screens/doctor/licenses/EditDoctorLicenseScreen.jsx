@@ -9,12 +9,15 @@ import {
   ActivityIndicator,
   Linking,
 } from "react-native";
-
-// 1. Updated Imports
 import { pick, isCancel, types } from "@react-native-documents/picker";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 
 import { doctorLicensesApi } from "../../../api/doctorLicensesApi";
 import { uploadApi } from "../../../api/uploadApi";
+
+import { colors } from "../../../theme/colors";
+import { theme } from "../../../theme/theme";
+import FadeInView from "../../../components/animations/FadeInView";
 
 export default function EditDoctorLicenseScreen({ route, navigation }) {
   const { license } = route.params;
@@ -86,7 +89,7 @@ export default function EditDoctorLicenseScreen({ route, navigation }) {
   };
 
   return (
-    <View style={styles.container}>
+    <FadeInView style={styles.container}>
       <Text style={styles.title}>Edit License</Text>
 
       {/* LICENSE ID */}
@@ -95,7 +98,7 @@ export default function EditDoctorLicenseScreen({ route, navigation }) {
         value={licenseId}
         onChangeText={setLicenseId}
         placeholder="License ID"
-        placeholderTextColor="#94A3B8"
+        placeholderTextColor={colors.gray}
       />
 
       {/* CURRENT DOC */}
@@ -104,7 +107,7 @@ export default function EditDoctorLicenseScreen({ route, navigation }) {
           style={styles.pdfBox}
           onPress={() => openPdf(existingDoc)}
         >
-          <Text style={styles.pdfIcon}>📄</Text>
+          <Icon name="file-pdf-box" size={24} color={colors.textPrimary} style={{ marginRight: 8 }} />
           <Text style={styles.pdfText}>View Current License</Text>
         </TouchableOpacity>
       )}
@@ -112,8 +115,8 @@ export default function EditDoctorLicenseScreen({ route, navigation }) {
       {/* NEW DOC SELECTED */}
       {newDoc && (
         <View style={styles.pdfBox}>
-          <Text style={styles.pdfIcon}>✅</Text>
-          <Text style={[styles.pdfText, { color: "#1A1C1E" }]}>{newDoc.name}</Text>
+          <Icon name="check-circle" size={24} color={colors.primary} style={{ marginRight: 8 }} />
+          <Text style={[styles.pdfText, { color: colors.textPrimary }]}>{newDoc.name}</Text>
         </View>
       )}
 
@@ -131,74 +134,72 @@ export default function EditDoctorLicenseScreen({ route, navigation }) {
         disabled={saving}
       >
         {saving ? (
-          <ActivityIndicator color="#FFF" />
+          <ActivityIndicator color={colors.white} />
         ) : (
           <Text style={styles.btnText}>Save Changes</Text>
         )}
       </TouchableOpacity>
-    </View>
+    </FadeInView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     padding: 20,
-    backgroundColor: "#F5F7FA",
+    backgroundColor: colors.background,
     flex: 1,
   },
   title: {
     fontSize: 22,
     fontWeight: "800",
     marginBottom: 20,
-    color: "#1A1C1E",
+    color: colors.textPrimary,
   },
   input: {
     borderBottomWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: colors.border,
     fontSize: 16,
     marginBottom: 20,
     paddingVertical: 6,
-    color: "#1A1C1E",
+    color: colors.textPrimary,
   },
   pdfBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#E2E8F0",
+    backgroundColor: colors.surface,
     padding: 14,
     borderRadius: 12,
     marginBottom: 14,
-  },
-  pdfIcon: {
-    fontSize: 18,
-    marginRight: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   pdfText: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#475569",
+    color: colors.textPrimary,
   },
   pickBtn: {
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: colors.border,
     padding: 14,
-    borderRadius: 14,
+    borderRadius: theme.roundness,
     alignItems: "center",
     marginBottom: 20,
-    backgroundColor: "#FFF",
+    backgroundColor: colors.surface,
   },
   pickText: {
     fontWeight: "700",
-    color: "#1A1C1E",
+    color: colors.textPrimary,
   },
   btn: {
-    backgroundColor: "#1A1C1E",
+    backgroundColor: colors.primary,
     padding: 16,
-    borderRadius: 14,
+    borderRadius: theme.roundness,
     alignItems: "center",
     marginTop: 'auto', // Keeps the button at the bottom
   },
   btnText: {
-    color: "#FFF",
+    color: colors.white,
     fontWeight: "700",
     fontSize: 16,
   },

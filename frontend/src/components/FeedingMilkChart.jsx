@@ -4,17 +4,17 @@ import {
   Text,
   StyleSheet,
   Dimensions,
-  useColorScheme,
   TouchableOpacity,
   Alert
 } from "react-native";
 import { LineChart } from "react-native-chart-kit";
+import { colors } from "../theme/colors";
+import { theme } from "../theme/theme";
 
 const screenWidth = Dimensions.get("window").width;
-const chartWidth = screenWidth - 64;
+const chartWidth = screenWidth - 48;
 
 export default function FeedingMilkChart({setShowDatePicker, date, slot, setSlot, feed_data, milk_data}) {
-  const isDarkMode = useColorScheme() === "dark";
   // const [slot, setSlot] = useState("MORNING");
   // const [date, setDate] = useState(new Date());
   // Dummy data (replace later with API)
@@ -44,31 +44,27 @@ export default function FeedingMilkChart({setShowDatePicker, date, slot, setSlot
   };
 
   const chartConfig = {
-    backgroundGradientFrom: isDarkMode ? "#111827" : "#f4f7ff",
-    backgroundGradientTo: isDarkMode ? "#020617" : "#e5edff",
+    backgroundGradientFrom: colors.surface,
+    backgroundGradientTo: colors.surface,
     decimalPlaces: 1,
-    color: (opacity = 1) =>
-      isDarkMode
-        ? `rgba(249,250,251,${opacity})`
-        : `rgba(15,23,42,${opacity})`,
-    labelColor: (opacity = 1) =>
-      isDarkMode
-        ? `rgba(229,231,235,${opacity})`
-        : `rgba(55,65,81,${opacity})`,
+    color: (opacity = 1) => `rgba(46, 125, 50, ${opacity})`, // colors.primary
+    labelColor: (opacity = 1) => `rgba(117, 117, 117, ${opacity})`, // colors.gray
     propsForDots: {
       r: "4",
       strokeWidth: "2",
-      stroke: "#ffffff",
+      stroke: colors.primary,
     },
+    fillShadowGradient: colors.primary,
+    fillShadowGradientOpacity: 0.1,
   };
 
   return (
-    <View style={[styles.card, isDarkMode && styles.cardDark]}>
+    <View style={styles.card}>
       {/* Header */}
       <View style={styles.headerRow}>
         <View style={{flexDirection: "row", 
           alignItems: "center"}}>
-          <Text style={[styles.title, isDarkMode && styles.textDark]}>
+          <Text style={styles.title}>
             Feeding & Milk Trend (Last 7 Days)
           </Text>
           
@@ -90,7 +86,7 @@ export default function FeedingMilkChart({setShowDatePicker, date, slot, setSlot
       </View>
       <View style={{flexDirection: "row", alignItems: "center", justifyContent: "space-between"}}>
         <TouchableOpacity style={styles.datePickerStyle} onPress={() => setShowDatePicker(true)}>
-              <Text>{date.toISOString().split("T")[0]}</Text>
+              <Text style={{color: colors.textPrimary}}>{date.toISOString().split("T")[0]}</Text>
           </TouchableOpacity>
 
           <Text style={styles.subtitle}>
@@ -105,12 +101,12 @@ export default function FeedingMilkChart({setShowDatePicker, date, slot, setSlot
           datasets: [
             {
               data: DATA[slot].feeding,
-              color: () => "#4a7dff",
+              color: () => colors.primary,
               strokeWidth: 2,
             },
             {
               data: DATA[slot].milk,
-              color: () => "#10b981",
+              color: () => colors.secondary,
               strokeWidth: 2,
             },
           ],
@@ -138,14 +134,15 @@ const Toggle = ({ label, active, onPress }) => (
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.surface,
     borderRadius: 12,
     padding: 16,
     marginBottom: 16,
     elevation: 2,
-  },
-  cardDark: {
-    backgroundColor: "#111827",
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
   },
   headerRow: {
     flexDirection: "row",
@@ -155,31 +152,30 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.textPrimary,
     // marginLeft: 5
-  },
-  textDark: {
-    color: "#ffffff",
   },
   subtitle: {
     fontSize: 12,
-    color: "#6b7280",
+    color: colors.textSecondary,
   },
   toggleRow: {
     flexDirection: "row",
-    backgroundColor: "#e5e7eb",
+    backgroundColor: colors.surfaceVariant,
     borderRadius: 999,
     padding: 2,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   toggle: {
     fontSize: 12,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    color: "#374151",
+    color: colors.textSecondary,
   },
   toggleActive: {
-    backgroundColor: "#2563eb",
-    color: "#ffffff",
+    backgroundColor: colors.primary,
+    color: colors.white,
     borderRadius: 999,
   },
   chart: {
@@ -187,13 +183,15 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   datePickerStyle: {
-    // shadowColor: "black",
-    backgroundColor: "#FFFFFF",
+    shadowColor: colors.shadow,
+    backgroundColor: colors.surface,
     shadowRadius: 4,
     shadowOpacity: 0.05,
     elevation: 2,
     paddingHorizontal: 5,
     paddingVertical: 7,
-    borderRadius: 12
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border
     }
 });
