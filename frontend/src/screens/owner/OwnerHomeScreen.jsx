@@ -95,7 +95,7 @@ export default function OwnerHomeScreen({navigation}) {
         <Card
           title="Feed & Milk Utilities"
           descr="Cattle Feed and Milk Management"
-          emoji="🌾🍼"
+          emoji="🌾🍶"
           onPress={() => navigation.navigate("FeedMilk")}
         />
 

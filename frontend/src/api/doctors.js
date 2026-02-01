@@ -28,5 +28,18 @@ export const doctorApi = {
     );
 
     return res.data;
+  },
+
+  searchDoctor: async ({doctorName, categories}) => {
+    const res = await apiClient.get(`/doctors/search`,
+      {
+        params: {
+          categories: categories.join(","),
+          name: doctorName
+        }
+      }
+    );
+
+    return res.data;
   }
 };
