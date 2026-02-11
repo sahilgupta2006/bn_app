@@ -29,13 +29,8 @@ export default function DoctorDetailsScreen({ route, navigation }) {
           source={{ uri: doctor.profile_photo }}
           style={styles.avatar}
         />
-<<<<<<< HEAD
         <AppText style={styles.name}>{doctor.full_name}</AppText>
         <AppText style={styles.type}>{(str === "") ? "Vet Doctor" : str}</AppText>
-=======
-        <Text style={styles.name}>{doctor.full_name}</Text>
-        <Text style={styles.type}>{str.join(" | ")}</Text>
->>>>>>> 01e410699968b4e329b125af4a92fe823c422f78
 
         <View style={styles.ratingRow}>
           <Icon name="star" size={16} color="#F59E0B" />

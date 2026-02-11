@@ -8,7 +8,12 @@ const Stack = createNativeStackNavigator();
 
 export default function OwnerProfileStack() {
   return (
-    <Stack.Navigator >
+    <Stack.Navigator screenOptions={{
+      headerStyle: {
+        backgroundColor: "green"
+      },
+      headerTintColor: "white"
+    }}>
       <Stack.Screen
         name="OwnerProfile"
         component={OwnerProfileScreen}

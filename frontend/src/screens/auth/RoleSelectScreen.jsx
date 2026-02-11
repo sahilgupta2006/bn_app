@@ -8,6 +8,9 @@ import Geocoder from "react-native-geocoding";
 
 import Geolocation from "react-native-geolocation-service";
 import AppText from '../../components/AppText';
+import FarmerIcon from "../../components/icons/FarmerIcon";
+import DoctorIcon from "../../components/icons/DoctorIcon";
+
 
 export default function RoleSelectScreen({ navigation }) {
 
@@ -26,7 +29,7 @@ export default function RoleSelectScreen({ navigation }) {
           activeOpacity={0.8}
           onPress={() => navigation.navigate("Login", { role: "owner" })}
         >
-          <AppText style={styles.cardEmoji}>🤠</AppText>
+          <FarmerIcon />
           <AppText style={styles.cardText}>I am a cattle owner</AppText>
         </TouchableOpacity>
 
@@ -35,7 +38,7 @@ export default function RoleSelectScreen({ navigation }) {
           activeOpacity={0.8}
           onPress={() => navigation.navigate("Login", { role: "doctor" })}
         >
-          <AppText style={styles.cardEmoji}>🩺</AppText>
+          <DoctorIcon />
           <AppText style={styles.cardText}>I am a veterinarian</AppText>
         </TouchableOpacity>
       </View>
@@ -81,6 +84,7 @@ const styles = StyleSheet.create({
     padding: 24,
     borderRadius: 20,
     flexDirection: "row",
+    justifyContent: "space-evenly",
     alignItems: "center",
     // Shadow for iOS
     shadowColor: "#000",

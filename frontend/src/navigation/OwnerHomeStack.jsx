@@ -11,13 +11,22 @@ const Stack = createNativeStackNavigator();
 
 export default function OwnerHomeStack() {
     return (
-        <Stack.Navigator >
-            <Stack.Screen options={{title: "Home"}} name={"OwnerHome"} component={OwnerHomeScreen} />
+        <Stack.Navigator screenOptions={
+            {
+                headerStyle: {
+                    backgroundColor: "green"
+                }
+            }
+        }>
+            <Stack.Screen options={{title: "Home", 
+                headerTintColor: "white"}} 
+                name={"OwnerHome"} component={OwnerHomeScreen} />
+
             <Stack.Screen options={{headerShown: false}} name={"CattleMgmtStack"} component={CattleMgmtStack}/>
             <Stack.Screen
                 name="FeedMilk"
                 component={FeedMilkHomeScreen}
-                options={{ title: "Feed & Milk" }}
+                options={{ title: "Feed & Milk", headerTintColor:"white"}}
                 />
 
             <Stack.Screen
@@ -29,7 +38,7 @@ export default function OwnerHomeStack() {
             <Stack.Screen
                 name="Analytics"
                 component={AnalyticsHomeScreen}
-                options={{ title: "Analytics" }}
+                options={{ title: "Analytics", headerTintColor: "white"}}
                 />
         </Stack.Navigator>
     );

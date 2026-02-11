@@ -11,11 +11,27 @@ import {
 import { ownerApi } from "../../api/owners";
 
 import AppText from "../../components/AppText";
+import CowIcon from "../../components/icons/CowIcon";
+import DoctorIcon from "../../components/icons/DoctorIcon";
+import MilkIcon from "../../components/icons/MilkIcon";
+import HealthIcon from "../../components/icons/HealthIcon";
+import MoneyIcon from "../../components/icons/MoneyIcon";
+import KnowledgeIcon from "../../components/icons/KnowledgeIcon";
+import NotificationIcon from "../../components/icons/NotificationIcon";
+import AnalyticsIcon from "../../components/icons/AnalyticsIcon";
 
-const Card = ({ title, descr, emoji, onPress }) => {
+const Card = ({ title, descr, type, onPress }) => {
   return (
     <TouchableOpacity style={styles.tile} onPress={onPress} activeOpacity={0.85}>
-      <AppText style={styles.tileEmoji}>{emoji}</AppText>
+      {(type === "cow") && <CowIcon />}
+      {(type === "doctor") && <DoctorIcon />}
+      {(type === "feed-milk") && <MilkIcon />}
+      {(type === "family-health") && <HealthIcon />}
+      {(type === "trade-cattle") && <MoneyIcon />}
+      {(type === "knowledge") && <KnowledgeIcon />}
+      {(type === "notifications") && <NotificationIcon />}
+      {(type === "analytics") && <AnalyticsIcon />}
+       
 
       <View>
         <AppText style={styles.tileTitle}>{title}</AppText>
@@ -83,21 +99,21 @@ export default function OwnerHomeScreen({navigation}) {
         <Card
           title="Doctor Consultation"
           descr="Find Nearby Vets"
-          emoji="🩺"
+          type={"doctor"}
           onPress={() => navigation.navigate("DoctorDiscovery")}
         />
 
         <Card
           title="Cattle Management"
           descr="View / Add cattle"
-          emoji="🐄"
+          type={"cow"}
           onPress={() => navigation.navigate("CattleMgmtStack")}
         />
 
         <Card
           title="Feed & Milk Utilities"
           descr="Cattle Feed and Milk Management"
-          emoji="🌾🍶"
+          type={"feed-milk"}
           onPress={() => navigation.navigate("FeedMilk")}
         />
 
@@ -105,31 +121,31 @@ export default function OwnerHomeScreen({navigation}) {
         <Card
           title="Family Health"
           descr="View Complete Records of Your Cattles"
-          emoji="📝"
+          type="family-health"
         />
 
         <Card
           title="Trade Cattles"
           descr="Buy or Sell Cattles"
-          emoji="💵"
+          type="trade-cattle"
         />
 
         <Card
           title="Knowledge"
           descr="Learn More About Animal Husbandry"
-          emoji="🧠"
+          type="knowledge"
         />
 
         <Card
           title="Notifications"
           descr="View Your Notifications"
-          emoji="🔔"
+          type="notifications"
         />
 
         <Card
           title="Analytics"
           descr="View Cattle Analytics"
-          emoji="📊"
+          type="analytics"
           onPress={() => navigation.navigate("Analytics")}
         />
       </View>
