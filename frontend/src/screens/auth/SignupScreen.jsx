@@ -441,26 +441,25 @@ export default function SignupScreen({ route }) {
         {
           role === "owner" ? (
             <TouchableOpacity style={styles.submitBtn} onPress={handleSignup}>
-              <AppText style={styles.submitText}>Create Account</AppText>
+              <Text style={styles.submitText}>Create Account</Text>
             </TouchableOpacity>
           ) : (!roleSelected ? (
             <TouchableOpacity style={styles.submitBtn}
             onPress={() => setRoleSelected(true)}>
-              <AppText style={styles.submitText}>Select Your Role</AppText>
+              <Text style={styles.submitText}>Select Your Role</Text>
             </TouchableOpacity>
-          ) : (!specializationSelected ? (
+          ) : (
             <View>
               <TouchableOpacity style={styles.submitBtn}
               onPress={() => setRoleSelected(false)}>
-                <AppText style={styles.submitText}>Go Back</AppText>
+                <Text style={styles.submitText}>Go Back</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.submitBtn} onPress={handleSignup}>
-                <AppText style={styles.submitText}>Create Account</AppText>
+                <Text style={styles.submitText}>Create Account</Text>
               </TouchableOpacity>
             </View>
           ))
         }
-
         
       </ScrollView>
       <BottomSheet
