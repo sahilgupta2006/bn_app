@@ -12,6 +12,8 @@ import {
 } from "react-native";
 import { doctorApi } from "../../api/doctors";
 
+import AppText from "../../components/AppText";
+
 // /* ---------------- DUMMY VISITS (DEMO DATA) ---------------- */
 
 // const DUMMY_VISITS = [
@@ -58,10 +60,10 @@ const Card = ({title, descr, emoji}) => {
           }
           }>
           <View>
-            <Text style={{fontSize: 18, color: "white", fontWeight: "bold"}}>{title}</Text>
-            <Text style={{fontSize: 10, color: "white"}}>{descr}</Text>
+            <AppText style={{fontSize: 18, color: "white", fontWeight: "bold"}}>{title}</AppText>
+            <AppText style={{fontSize: 10, color: "white"}}>{descr}</AppText>
           </View>
-            <Text style={{fontSize: 24}}>{emoji}</Text>
+            <AppText style={{fontSize: 24}}>{emoji}</AppText>
             
           </TouchableOpacity>
         </View>
@@ -108,7 +110,7 @@ export default function DoctorHomeScreen() {
   if (!doctor) {
     return (
       <View style={styles.center}>
-        <Text>Unable to load data</Text>
+        <AppText>Unable to load data</AppText>
       </View>
     );
   }
@@ -120,9 +122,9 @@ export default function DoctorHomeScreen() {
       <View style={styles.content}>
 
         <View style={styles.greetingWrapper}>
-          <Text style={styles.greetingText}>
+          <AppText style={styles.greetingText}>
             Hello, Dr. Sahil! 👋
-          </Text>
+          </AppText>
         </View>
 
         <Card

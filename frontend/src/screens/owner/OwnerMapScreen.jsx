@@ -15,6 +15,8 @@ const { width } = Dimensions.get('window');
 import Geolocation from "react-native-geolocation-service";
 import { useFocusEffect } from '@react-navigation/native';
 
+import AppText from "../../components/AppText";
+
 
 export default function OwnerMapScreen({navigation}) {
 

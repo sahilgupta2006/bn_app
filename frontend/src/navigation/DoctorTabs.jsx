@@ -7,6 +7,7 @@ import DoctorHomeStack from "./DoctorHomeStack";
 import DoctorProfileStack from "./DoctorProfileStack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import AppText from "../components/AppText";
 const Tab = createBottomTabNavigator();
 
 export default function DoctorTabs() {
@@ -34,9 +35,9 @@ export default function DoctorTabs() {
           headerShown: false,
           title: "Home",
           tabBarIcon: ({ focused }) => (
-            <Text style={{ fontSize: 20 }}>
+            <AppText style={{ fontSize: 20 }}>
               {focused ? "🏥" : "🏨"}
-            </Text>
+            </AppText>
           ),
         }}
       />
@@ -47,9 +48,9 @@ export default function DoctorTabs() {
         options={{
           title: "Profile",
           tabBarIcon: ({ focused }) => (
-            <Text style={{ fontSize: 20 }}>
+            <AppText style={{ fontSize: 20 }}>
               {focused ? "👨‍⚕️" : "🩺"}
-            </Text>
+            </AppText>
           ),
         }}
       />

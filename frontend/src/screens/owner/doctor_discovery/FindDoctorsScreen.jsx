@@ -12,6 +12,9 @@ import {
 import { useMemo, useEffect, useRef, useState } from "react";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 
+import AppText from "../../../components/AppText";
+
+
 import BottomSheet, {BottomSheetView} from "@gorhom/bottom-sheet";
 import { FlatList } from "react-native-gesture-handler";
 
@@ -43,10 +46,10 @@ const DoctorCard = ({ doctor, navigation }) => {
         />
       </ImageBackground>
 
-      <Text numberOfLines={1} style={styles.cardName}>
+      <AppText numberOfLines={1} style={styles.cardName}>
         {doctor.full_name}
-      </Text>
-      <Text style={styles.cardSub}>{doctor.phone_number}</Text>
+      </AppText>
+      <AppText style={styles.cardSub}>{doctor.phone_number}</AppText>
     </TouchableOpacity>
   );
 };
@@ -79,12 +82,12 @@ const DoctorListCard = ({ doctor, navigation }) => {
             marginBottom: 4,
           }}
         >
-          <Text numberOfLines={1} style={styles.cardName}>
+          <AppText numberOfLines={1} style={styles.cardName}>
             {doctor.full_name}
-          </Text>
-          <Text style={styles.cardSub}>
+          </AppText>
+          <AppText style={styles.cardSub}>
             {Math.round(doctor.distance)} m
-          </Text>
+          </AppText>
         </View>
 
         <FlatList
@@ -96,7 +99,7 @@ const DoctorListCard = ({ doctor, navigation }) => {
           keyExtractor={(item, i) => `${item}-${i}`}
           renderItem={({ item }) => (
             <View style={styles.tag}>
-              <Text style={styles.tagText}>{item}</Text>
+              <AppText style={styles.tagText}>{item}</AppText>
             </View>
           )}
         />
@@ -195,7 +198,7 @@ export default function FindDoctorsScreen({ navigation }) {
       case "FAVORITES":
         return (
           <>
-            <Text style={styles.sectionTitle}>Favorite Doctors</Text>
+            <AppText style={styles.sectionTitle}>Favorite Doctors</AppText>
             <FlatList
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -211,15 +214,15 @@ export default function FindDoctorsScreen({ navigation }) {
       case "TITLE":
         return (
           <View style={styles.titleRow}>
-            <Text style={styles.sectionTitle}>Doctors Nearby You</Text>
+            <AppText style={styles.sectionTitle}>Doctors Nearby You</AppText>
               <View style={{flexDirection: "row"}}>
                 <TouchableOpacity onPress={handleRangeClick}>
-                  <Text style={[styles.linkText, {color: "gray", marginRight: 8}]}>{range} KM</Text>
+                  <AppText style={[styles.linkText, {color: "gray", marginRight: 8}]}>{range} KM</AppText>
                 </TouchableOpacity>
 
               <TouchableOpacity onPress={() => navigation.navigate("DoctorsOnMap", {nearbyDoctors})}>
                 {/* <View style={{flexDirection: "row"}}> */}
-                  <Text style={styles.linkText}>Show on Map</Text>
+                  <AppText style={styles.linkText}>Show on Map</AppText>
                 {/* </View> */}
               </TouchableOpacity>
               </View>
@@ -283,14 +286,14 @@ export default function FindDoctorsScreen({ navigation }) {
                 elevation: 3,
               }}
             >
-              <Text
+              <AppText
                 style={{
                   color: range === item ? "#FFF" : "#000",
                   fontWeight: "600",
                 }}
               >
                 {item} KM
-              </Text>
+              </AppText>
             </TouchableOpacity>
           )}
         />

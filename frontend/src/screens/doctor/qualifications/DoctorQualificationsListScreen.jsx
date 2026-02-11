@@ -12,6 +12,7 @@ import {
 import { doctorQualificationsApi } from "../../../api/doctorQualificationsApi";
 
 import { useFocusEffect } from "@react-navigation/native";
+import AppText from "../../../components/AppText";
 
 export default function DoctorQualificationsListScreen({ navigation }) {
   const [items, setItems] = useState([]);
@@ -76,35 +77,35 @@ export default function DoctorQualificationsListScreen({ navigation }) {
           style={styles.addBtn}
           onPress={() => navigation.navigate("AddDoctorQualification")}
         >
-          <Text style={styles.addText}>+ Add Qualification</Text>
+          <AppText style={styles.addText}>+ Add Qualification</AppText>
         </TouchableOpacity>
       }
       renderItem={({ item }) => (
         <View style={styles.card}>
           {/* LEFT */}
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>
+            <AppText style={styles.title}>
               {item.degree_qualification}
-            </Text>
-            <Text style={styles.sub}>
+            </AppText>
+            <AppText style={styles.sub}>
               {item.institution}
-            </Text>
+            </AppText>
 
             {/* PDF PREVIEW */}
             <TouchableOpacity
               style={styles.pdfPreview}
               onPress={() => Linking.openURL(item.proof_document)}
             >
-              <Text style={styles.pdfIcon}>📄</Text>
-              <Text style={styles.pdfText}>
+              <AppText style={styles.pdfIcon}>📄</AppText>
+              <AppText style={styles.pdfText}>
                 View uploaded document
-              </Text>
+              </AppText>
             </TouchableOpacity>
           </View>
 
           {/* RIGHT */}
           <TouchableOpacity onPress={() => deleteItem(item.id)}>
-            <Text style={styles.delete}>Delete</Text>
+            <AppText style={styles.delete}>Delete</AppText>
           </TouchableOpacity>
         </View>
       )}

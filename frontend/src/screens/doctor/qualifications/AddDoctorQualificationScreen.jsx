@@ -10,6 +10,8 @@ import {
   Linking,
 } from "react-native";
 
+import AppText from "../../../components/AppText";
+
 // 1. Updated Import
 import { pick, isCancel, types } from "@react-native-documents/picker"; 
 import { doctorQualificationsApi } from "../../../api/doctorQualificationsApi";
@@ -93,7 +95,7 @@ export default function AddDoctorQualificationScreen({ navigation }) {
         onChangeText={(v) => setForm({ ...form, institution: v })}
       />
 
-      <Text style={styles.label}>Proof Document (PDF)</Text>
+      <AppText style={styles.label}>Proof Document (PDF)</AppText>
 
       <TouchableOpacity
         style={styles.docBox}
@@ -107,16 +109,16 @@ export default function AddDoctorQualificationScreen({ navigation }) {
         {uploading ? (
           <ActivityIndicator />
         ) : (
-          <Text style={styles.docText}>
+          <AppText style={styles.docText}>
             {form.proof_document
               ? "📄 View uploaded document"
               : "📤 Upload PDF document"}
-          </Text>
+          </AppText>
         )}
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.btn} onPress={submit}>
-        <Text style={styles.btnText}>Save</Text>
+        <AppText style={styles.btnText}>Save</AppText>
       </TouchableOpacity>
     </View>
   );

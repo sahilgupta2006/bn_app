@@ -2,6 +2,9 @@ import { StyleSheet, Text, View, Image, TouchableOpacity, ScrollView } from "rea
 import { useEffect, useState } from "react";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 
+import AppText from "../../../components/AppText";
+
+
 export default function DoctorDetailsScreen({ route, navigation }) {
   const { doctor } = route.params;
   const [str, setStr] = useState("");
@@ -25,12 +28,12 @@ export default function DoctorDetailsScreen({ route, navigation }) {
           source={{ uri: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRMcL4AEbLTIBKLFW09-AXSjpXEPXAVBHF5Qw&s" }}
           style={styles.avatar}
         />
-        <Text style={styles.name}>{doctor.full_name}</Text>
-        <Text style={styles.type}>{(str === "") ? "Vet Doctor" : str}</Text>
+        <AppText style={styles.name}>{doctor.full_name}</AppText>
+        <AppText style={styles.type}>{(str === "") ? "Vet Doctor" : str}</AppText>
 
         <View style={styles.ratingRow}>
           <Icon name="star" size={16} color="#F59E0B" />
-          <Text style={styles.ratingText}>{doctor.rating}</Text>
+          <AppText style={styles.ratingText}>{doctor.rating}</AppText>
         </View>
       </View>
 
@@ -51,7 +54,7 @@ export default function DoctorDetailsScreen({ route, navigation }) {
           // navigation.navigate("ScheduleAppointment", { doctor });
         }}
       >
-        <Text style={styles.buttonText}>Schedule Appointment</Text>
+        <AppText style={styles.buttonText}>Schedule Appointment</AppText>
       </TouchableOpacity>
 
     </ScrollView>
@@ -65,8 +68,8 @@ const InfoRow = ({ icon, label, value }) => {
     <View style={styles.infoRow}>
       <Icon name={icon} size={20} color="#2563EB" />
       <View style={{ marginLeft: 10, flex: 1 }}>
-        <Text style={styles.infoLabel}>{label}</Text>
-        <Text style={styles.infoValue}>{value}</Text>
+        <AppText style={styles.infoLabel}>{label}</AppText>
+        <AppText style={styles.infoValue}>{value}</AppText>
       </View>
     </View>
   );

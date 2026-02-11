@@ -12,6 +12,9 @@ import {
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { ownerApi } from '../../../api/owners';
 
+import AppText from "../../../components/AppText";
+
+
 import FeedingMilkChart from '../../../components/FeedingMilkChart';
 
 export default function CattleMgmtHomeScreen() {
@@ -57,7 +60,7 @@ export default function CattleMgmtHomeScreen() {
   if (!owner) {
     return (
       <View style={styles.center}>
-        <Text>Unable to load data</Text>
+        <AppText>Unable to load data</AppText>
       </View>
     );
   }
@@ -76,24 +79,24 @@ export default function CattleMgmtHomeScreen() {
      
       
       <View style={styles.content}>
-        <Text style={styles.greeting}>
+        <AppText style={styles.greeting}>
           Hello, {owner.full_name}! 👋
-        </Text>
+        </AppText>
 
-        <Text style={styles.subtext}>
+        <AppText style={styles.subtext}>
           Here is your herd&apos;s status today.
-        </Text>
+        </AppText>
 
         {/* Stats Section */}
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
-            <Text style={styles.statNumber}>{totalCattles}</Text>
-            <Text style={styles.statLabel}>Total Cattle</Text>
+            <AppText style={styles.statNumber}>{totalCattles}</AppText>
+            <AppText style={styles.statLabel}>Total Cattle</AppText>
           </View>
 
           <View style={[styles.statCard, { borderLeftColor: '#FF5252' }]}>
-            <Text style={styles.statNumber}>{inMilk}</Text>
-            <Text style={styles.statLabel}>In Milk</Text>
+            <AppText style={styles.statNumber}>{inMilk}</AppText>
+            <AppText style={styles.statLabel}>In Milk</AppText>
           </View>
         </View>
 
@@ -104,12 +107,12 @@ export default function CattleMgmtHomeScreen() {
           onPress={() => navigation.navigate("HerdStatus")}
         >
           <View>
-            <Text style={styles.actionTitle}>View Herd Status</Text>
-            <Text style={styles.actionSub}>
+            <AppText style={styles.actionTitle}>View Herd Status</AppText>
+            <AppText style={styles.actionSub}>
               Manage cattle, add or remove animals
-            </Text>
+            </AppText>
           </View>
-          <Text style={styles.actionEmoji}>🐄</Text>
+          <AppText style={styles.actionEmoji}>🐄</AppText>
         </TouchableOpacity>
 
       </View>

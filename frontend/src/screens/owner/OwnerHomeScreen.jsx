@@ -10,14 +10,16 @@ import {
 } from "react-native";
 import { ownerApi } from "../../api/owners";
 
+import AppText from "../../components/AppText";
+
 const Card = ({ title, descr, emoji, onPress }) => {
   return (
     <TouchableOpacity style={styles.tile} onPress={onPress} activeOpacity={0.85}>
-      <Text style={styles.tileEmoji}>{emoji}</Text>
+      <AppText style={styles.tileEmoji}>{emoji}</AppText>
 
       <View>
-        <Text style={styles.tileTitle}>{title}</Text>
-        <Text style={styles.tileDesc}>{descr}</Text>
+        <AppText style={styles.tileTitle}>{title}</AppText>
+        <AppText style={styles.tileDesc}>{descr}</AppText>
       </View>
     </TouchableOpacity>
   );

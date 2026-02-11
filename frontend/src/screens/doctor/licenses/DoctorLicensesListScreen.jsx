@@ -10,6 +10,7 @@ import {
   Linking,
 } from "react-native";
 import { doctorLicensesApi } from "../../../api/doctorLicensesApi";
+import AppText from "../../../components/AppText";
 
 import { useFocusEffect } from "@react-navigation/native";
 
@@ -91,25 +92,25 @@ export default function DoctorLicensesListScreen({ navigation }) {
           style={styles.addBtn}
           onPress={() => navigation.navigate("AddDoctorLicense")}
         >
-          <Text style={styles.addText}>+ Add License</Text>
+          <AppText style={styles.addText}>+ Add License</AppText>
         </TouchableOpacity>
       }
       renderItem={({ item }) => (
         <View style={styles.card}>
           {/* LEFT */}
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>{item.type}</Text>
-            <Text style={styles.status}>
+            <AppText style={styles.title}>{item.type}</AppText>
+            <AppText style={styles.status}>
               Status: {item.verification_status}
-            </Text>
+            </AppText>
 
             {/* PDF PREVIEW */}
             <TouchableOpacity
               style={styles.pdfBox}
               onPress={() => openPdf(item.license_photo)}
             >
-              <Text style={styles.pdfIcon}>📄</Text>
-              <Text style={styles.pdfText}>View License Document</Text>
+              <AppText style={styles.pdfIcon}>📄</AppText>
+              <AppText style={styles.pdfText}>View License Document</AppText>
             </TouchableOpacity>
           </View>
 
@@ -122,17 +123,17 @@ export default function DoctorLicensesListScreen({ navigation }) {
                 })
               }
             >
-              <Text style={styles.edit}>Edit</Text>
+              <AppText style={styles.edit}>Edit</AppText>
             </TouchableOpacity>
 
             <TouchableOpacity onPress={() => deleteLicense(item.type)}>
-              <Text style={styles.delete}>Delete</Text>
+              <AppText style={styles.delete}>Delete</AppText>
             </TouchableOpacity>
           </View>
         </View>
       )}
       ListEmptyComponent={
-        <Text style={styles.empty}>No licenses added yet</Text>
+        <AppText style={styles.empty}>No licenses added yet</AppText>
       }
     />
   );

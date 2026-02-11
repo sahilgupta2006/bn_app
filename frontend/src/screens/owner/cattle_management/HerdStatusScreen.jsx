@@ -13,6 +13,9 @@ import {
 import { cattleApi } from "../../../api/cattles";
 import { useFocusEffect } from "@react-navigation/native";
 
+import AppText from "../../../components/AppText";
+
+
 const CattleCard = ({ item, navigation, onDisown }) => {
   const [imageFailed, setImageFailed] = useState(false);
 
@@ -39,10 +42,10 @@ const CattleCard = ({ item, navigation, onDisown }) => {
 
       {/* MIDDLE: INFO */}
       <View style={{ flex: 1, marginLeft: 12 }}>
-        <Text style={styles.tag}>TAG: {item.tag_id}</Text>
-        <Text style={styles.meta}>
+        <AppText style={styles.tag}>TAG: {item.tag_id}</AppText>
+        <AppText style={styles.meta}>
           {item.breed} · {item.sex}
-        </Text>
+        </AppText>
       </View>
 
       {/* RIGHT: ACTIONS */}
@@ -55,11 +58,11 @@ const CattleCard = ({ item, navigation, onDisown }) => {
             })
           }
         >
-          <Text style={styles.edit}>Edit</Text>
+          <AppText style={styles.edit}>Edit</AppText>
         </TouchableOpacity>
 
         <TouchableOpacity onPress={() => onDisown(item.tag_id)}>
-          <Text style={styles.remove}>Disown</Text>
+          <AppText style={styles.remove}>Disown</AppText>
         </TouchableOpacity>
       </View>
     </TouchableOpacity>
@@ -140,7 +143,7 @@ export default function HerdStatusScreen({ navigation }) {
           style={styles.addButton}
           onPress={() => navigation.navigate("AddCattle")}
         >
-          <Text style={styles.addText}>+ Add New Cattle</Text>
+          <AppText style={styles.addText}>+ Add New Cattle</AppText>
         </TouchableOpacity>
       }
       renderItem={({ item }) => (
@@ -152,7 +155,7 @@ export default function HerdStatusScreen({ navigation }) {
       />
       )}
       ListEmptyComponent={
-        <Text style={styles.empty}>No cattle registered yet</Text>
+        <AppText style={styles.empty}>No cattle registered yet</AppText>
       }
     />
   );

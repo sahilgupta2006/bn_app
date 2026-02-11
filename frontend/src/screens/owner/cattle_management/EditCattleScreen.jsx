@@ -19,6 +19,9 @@ import {
   BUFFALO_BREEDS,
 } from "../../../constants/cattleBreeds";
 
+import AppText from "../../../components/AppText";
+
+
 const CATTLE_SEX = {
   MALE: "MALE",
   FEMALE: "FEMALE",
@@ -105,7 +108,7 @@ export default function EditCattleScreen({ route, navigation }) {
   const Radio = ({ label, selected, onPress }) => (
     <TouchableOpacity style={styles.radio} onPress={onPress}>
       <View style={[styles.radioDot, selected && styles.radioDotActive]} />
-      <Text>{label}</Text>
+      <AppText>{label}</AppText>
     </TouchableOpacity>
   );
 
@@ -113,11 +116,11 @@ export default function EditCattleScreen({ route, navigation }) {
 
   return (
     <ScrollView style={styles.container}>
-      <Text style={styles.title}>Edit Cattle</Text>
-      <Text style={styles.sub}>Tag ID: {tag_id}</Text>
+      <AppText style={styles.title}>Edit Cattle</AppText>
+      <AppText style={styles.sub}>Tag ID: {tag_id}</AppText>
 
       {/* PHOTO */}
-      <Text style={styles.label}>Photo</Text>
+      <AppText style={styles.label}>Photo</AppText>
 
       <TouchableOpacity style={styles.imageWrapper} onPress={loadImage}>
         <Image
@@ -132,10 +135,10 @@ export default function EditCattleScreen({ route, navigation }) {
         />
       </TouchableOpacity>
 
-      <Text style={styles.hint}>Tap image to update photo (optional)</Text>
+      <AppText style={styles.hint}>Tap image to update photo (optional)</AppText>
 
       {/* SEX */}
-      <Text style={styles.label}>Sex</Text>
+      <AppText style={styles.label}>Sex</AppText>
       <View style={styles.row}>
         <Radio
           label="Female"
@@ -154,7 +157,7 @@ export default function EditCattleScreen({ route, navigation }) {
       </View>
 
       {/* IN MILK */}
-      <Text style={styles.label}>In Milk</Text>
+      <AppText style={styles.label}>In Milk</AppText>
       <View style={styles.row}>
         <Radio
           label="Yes"
@@ -169,7 +172,7 @@ export default function EditCattleScreen({ route, navigation }) {
       </View>
 
       {/* DOB */}
-      <Text style={styles.label}>Date of Birth</Text>
+      <AppText style={styles.label}>Date of Birth</AppText>
       <TextInput
         style={styles.input}
         value={form.dob}
@@ -179,7 +182,7 @@ export default function EditCattleScreen({ route, navigation }) {
       />
 
       {/* BREED */}
-      <Text style={styles.label}>Breed</Text>
+      <AppText style={styles.label}>Breed</AppText>
       {breeds.map((b) => (
         <TouchableOpacity
           key={b}
@@ -189,7 +192,7 @@ export default function EditCattleScreen({ route, navigation }) {
           ]}
           onPress={() => setForm({ ...form, breed: b })}
         >
-          <Text>{b}</Text>
+          <AppText>{b}</AppText>
         </TouchableOpacity>
       ))}
 
@@ -202,7 +205,7 @@ export default function EditCattleScreen({ route, navigation }) {
         {saving ? (
           <ActivityIndicator color="#FFF" />
         ) : (
-          <Text style={styles.submitText}>Save Changes</Text>
+          <AppText style={styles.submitText}>Save Changes</AppText>
         )}
       </TouchableOpacity>
     </ScrollView>
