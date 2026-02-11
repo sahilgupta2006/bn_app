@@ -40,7 +40,7 @@ const DoctorCard = ({ doctor, navigation }) => {
         imageStyle={{ borderRadius: 10 }}
       >
         <Image
-          source={{ uri: doctor.photo }}
+          source={{ uri: doctor.profile_photo }}
           style={styles.image}
           resizeMode="cover"
         />
@@ -68,7 +68,7 @@ const DoctorListCard = ({ doctor, navigation }) => {
         imageStyle={{ borderRadius: 10 }}
       >
         <Image
-          source={{ uri: doctor.photo }}
+          source={{ uri: doctor.profile_photo }}
           style={styles.image}
           resizeMode="cover"
         />
@@ -91,11 +91,7 @@ const DoctorListCard = ({ doctor, navigation }) => {
         </View>
 
         <FlatList
-          data={[
-            "General Veterinary Practice",
-            "Artificial Insemination [AI]",
-            "Surgery",
-          ]}
+          data={doctor.specifications}
           keyExtractor={(item, i) => `${item}-${i}`}
           renderItem={({ item }) => (
             <View style={styles.tag}>
@@ -118,6 +114,11 @@ export default function FindDoctorsScreen({ navigation }) {
   const [coords, setCoords] = useState({ lat: null, lng: null });
   const [nearbyDoctors, setNearbyDoctors] = useState([]);
 
+  const [searchResults, setSearchResults] = useState([]);
+  const [searchActive, setSearchActive] = useState(false);
+
+  const [doctorSpecs, setDoctorSpecs] = useState([]);
+
   const snapPoints = useMemo(() => ["90%"], []);
   const bottomSheetRef = useRef(null);
   const [range, setRange] = useState(5);
@@ -139,6 +140,31 @@ export default function FindDoctorsScreen({ navigation }) {
         Alert.alert("Location error", err.message || "Unknown error"),
       { enableHighAccuracy: true, timeout: 15000 }
     );
+  };
+
+  const handleActivateSearch = () => {
+    const b = searchActive;
+    setSearchActive(!b);
+  }
+
+  const handleSearchString = async () => {
+    // setSearchString(s);
+
+    // if (searchString === "") {
+    //   setSearchResults((prev) => {return []});
+    //   return;
+    // }
+
+    try {
+      setRefreshing(true);
+      const doctors = await doctorApi.searchDoctor({doctorName: searchString, categories: doctorSpecs});
+
+      setRefreshing(false);
+      setSearchResults(doctors);
+    } catch (error) {
+      setRefreshing(false);
+      Alert.alert("Error fetching doctors!", error.error || error.message || "UNKNOWN_ERROR");
+    }
   };
 
   useEffect(() => {
@@ -178,25 +204,83 @@ export default function FindDoctorsScreen({ navigation }) {
   }
 
   const SECTIONS = ["HEADER", "FAVORITES", "TITLE", "NEARBY"];
+  const DOCTOR_SPECS = [
+    "General Veterinary Practice",
+    "Field & On-Site Veterinary Treatment",
+    "Artificial Insemination [AI]",
+    "Pregnancy Diagnosis [PD]",
+    "Estrus / Heat Detection",
+    "Surgery",
+    "Infertility Treatment",
+    "Thawing",
+    "Mastitis Diagnosis & Treatment",
+    "Cattle Feed & Nutrition Planning",
+    "Fracture & Orthopaedic Care",
+    "Livestock Health Certification",
+    "Insurance Health Verification"
+  ];
 
   const renderSection = ({ item }) => {
     switch (item) {
       case "HEADER":
         return (
-          <View style={styles.searchRow}>
-            <TextInput
-              style={styles.searchBar}
-              placeholderTextColor={"gray"}
-              placeholder="Search a doctor..."
-              value={searchString}
-              onChangeText={setSearchString}
+          <View>
+            <View style={styles.searchRow}>
+              <View style={styles.searchBar}>
+                <TextInput
+                  style={styles.searchBar}
+                  placeholderTextColor={"gray"}
+                  placeholder="Search a doctor..."
+                  value={searchString}
+                  // onFocus={() => handleActivateSearch()}
+                  onChangeText={(v) => setSearchString(v)}
+                />
+                <FlatList 
+                data={DOCTOR_SPECS}
+                horizontal
+                renderItem={({item}) => (
+                  <TouchableOpacity style={[{backgroundColor: "#e7e5e8", padding: 5, borderRadius: 5, marginLeft: 2}, (doctorSpecs.includes(item)) && {backgroundColor: "#2563eb"}]}
+                  onPress={() => {
+                    setDoctorSpecs(prev =>
+                    prev.includes(item)
+                      ? prev.filter(x => x !== item)
+                      : [...prev, item]
+                  );
+                  }}>
+                    <Text style={(doctorSpecs.includes(item) && {color: "#ffffff"})}>{item}</Text>
+                  </TouchableOpacity>)}
+              />
+              </View>
+              <View style={{flexDirection: "column", alignItems: "space-between"}}>
+                  <TouchableOpacity>
+                    <Icon onPress={handleSearchString} style={{backgroundColor: "#ffffff", padding: 8, borderRadius: 5, elevation: 2}} name="magnify" size={22} color="#111827" />
+                  </TouchableOpacity>
+                  {(searchResults.length > 0) && (<TouchableOpacity>
+                    <Icon onPress={() => {
+                      setSearchString("");
+                      setSearchResults((prev) => {return []});
+                      }} style={{backgroundColor: "#ffffff", padding: 8, borderRadius: 5, elevation: 2}} name="close" size={22} color="#111827" />
+                  </TouchableOpacity>)}
+              </View>
+            </View>
+            {(searchResults.length > 0) && (<View>
+              <Text style={styles.sectionTitle}>Search Results</Text>
+              <FlatList
+              scrollEnabled={false}
+              data={searchResults}
+              keyExtractor={(item, i) => `${item.phone_number}-${i}`}
+              renderItem={({ item }) => (
+                <DoctorListCard doctor={item} navigation={navigation} />
+              )}
             />
-            <Icon style={{backgroundColor: "#ffffff", padding: 8, borderRadius: 5, elevation: 2}} name="magnify" size={22} color="#111827" />
+            </View>)}
+            
           </View>
         );
 
       case "FAVORITES":
-        return (
+        if (searchResults.length === 0) {
+          return (
           <>
             <AppText style={styles.sectionTitle}>Favorite Doctors</AppText>
             <FlatList
@@ -210,9 +294,11 @@ export default function FindDoctorsScreen({ navigation }) {
             />
           </>
         );
+        } else return;
+        
 
       case "TITLE":
-        return (
+        if (searchResults.length === 0) return (
           <View style={styles.titleRow}>
             <AppText style={styles.sectionTitle}>Doctors Nearby You</AppText>
               <View style={{flexDirection: "row"}}>
@@ -229,9 +315,10 @@ export default function FindDoctorsScreen({ navigation }) {
             
           </View>
         );
+        else return;
 
       case "NEARBY":
-        return (
+        if (searchResults.length === 0) return (
           <FlatList
             scrollEnabled={false}
             data={nearbyDoctors}
@@ -241,6 +328,7 @@ export default function FindDoctorsScreen({ navigation }) {
             )}
           />
         );
+        else return;
 
       default:
         return null;

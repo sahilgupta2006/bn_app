@@ -70,6 +70,31 @@ CREATE TABLE IF NOT EXISTS "doctors" (
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE "doctors"
+ADD COLUMN "search_vector_name" "tsvector";
+
+UPDATE "doctors"
+SET "search_vector_name" =
+    "to_tsvector"('english', coalesce("full_name", ''));
+
+CREATE FUNCTION "doctors_search_vector_name_update()" RETURNS trigger AS $$
+BEGIN
+  "NEW"."search_vector_name" :=
+    "to_tsvector"('english', coalesce(NEW.full_name, ''));
+  RETURN "NEW";
+END;
+$$ LANGUAGE "plpgsql";
+
+CREATE TRIGGER "doctors_search_vector_name_trigger"
+BEFORE INSERT OR UPDATE ON "doctors"
+FOR EACH ROW
+EXECUTE FUNCTION "doctors_search_vector_name_update()";
+
+CREATE INDEX idx_doctors_search_vector_name
+ON doctors
+USING GIN (search_vector_name);
+
+
 CREATE INDEX doctors_location_gix ON doctors USING GIST (location);
 
 CREATE TABLE IF NOT EXISTS "owners_mobile_numbers" (

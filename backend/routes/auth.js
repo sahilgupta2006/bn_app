@@ -8,6 +8,7 @@ const getPlaceName = require("../middlewares/getPlace");
 
 const isValidISODob = require("../utils/isValidDob");
 const { isValidLanguagePref } = require("../utils/checkLanguagePref");
+const DOCTORS_SPECIFICATIONS = require("../mappings/doctorsSpecifications");
 
 module.exports = function authRouter(app) {
 
@@ -81,6 +82,18 @@ module.exports = function authRouter(app) {
     const language_pref = req.body.language_pref;
     const aadhar = req.body.aadhar;
     const address = req.body.address;
+    const selected_specifications = req.body.selected_specifications;
+
+    if (
+      typeof location.lat !== "number" ||
+      typeof location.lng !== "number"
+    ) {
+      return res.status(400).json({ error: "INVALID_LOCATION" });
+    }
+
+    if (!["M", "F"].includes(sex)) {
+      return res.status(400).json({ error: "INVALID_SEX" });
+    }
 
     if (
       !address ||
@@ -93,6 +106,12 @@ module.exports = function authRouter(app) {
       (!language_pref || !isValidLanguagePref(language_pref))
     ) {
       return res.status(400).json({ error: "MISSING_REQUIRED_FIELDS" });
+    }
+
+    if ((selected_specifications && !Array.isArray(selected_specifications)) || (Array.isArray(selected_specifications) && selected_specifications.length > 13)) {
+      return res.status(400).json({
+        error: "INVALID_DOCTOR_SPECIALIZATIONS"
+      });
     }
 
     const { role } = req.params;
@@ -119,6 +138,7 @@ module.exports = function authRouter(app) {
         );
 
         if (existsQuery.rows.length > 0) {
+          // await client.query("ROLLBACK");
           return res.status(409).json({ error: "CATTLE_OWNER_ALREADY_EXISTS" });
         }
 
@@ -215,6 +235,37 @@ module.exports = function authRouter(app) {
           `,
           [phoneNumber, firebaseUid, doctorUid]
         );
+
+        const formatted_specs = [];
+
+        if (selected_specifications && Array.isArray(selected_specifications)) {
+          for (let i = 0 ; i < selected_specifications.length ; i++) {
+            if (selected_specifications[i] > 13 || selected_specifications[i] < 0) {
+              await client.query("ROLLBACK");
+              return res.status(400).json({
+                error: "INVALID_DOCTOR_SPECIALIZATION"
+              });
+            } else {
+              formatted_specs.push([selected_specifications[i], doctorUid]);
+            }
+          }
+        }
+
+        if (formatted_specs.length > 0) {
+          const placeholders = formatted_specs
+            .map((_, i) => `($${i * 2 + 1}, $${i * 2 + 2})`)
+            .join(",");
+
+          const values = formatted_specs.flat();
+
+          await client.query(
+            `
+            INSERT INTO doctors_specifications_mapping (specification_id, doctor_id)
+            VALUES ${placeholders}
+            `,
+            values
+          );
+        }
 
         await client.query("COMMIT");
 
