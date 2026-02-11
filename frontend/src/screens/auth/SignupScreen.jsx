@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   View,
   Text,
@@ -16,6 +16,9 @@ import {
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { launchImageLibrary } from "react-native-image-picker"; // 🆕
 
+import AppText from '../../components/AppText';
+
+
 import { authService } from "../../api/authService";
 import { uploadApi } from "../../api/uploadApi"; // 🆕
 import { useAuth } from "../../context/AuthContext";
@@ -26,7 +29,40 @@ import Geocoder from "react-native-geocoding";
 import Geolocation from "react-native-geolocation-service";
 
 import { Linking } from "react-native";
+import BottomSheet, { BottomSheetView, BottomSheetScrollView } from "@gorhom/bottom-sheet";
+import { FlatList } from "react-native-gesture-handler";
 
+const DOCTORS_SPECIFICATIONS = [
+  "General Veterinary Practice",
+  "Field & On-Site Veterinary Treatment",
+  "Artificial Insemination (AI)",
+  "Pregnancy Diagnosis (PD)",
+  "Estrus / Heat Detection",
+  "Surgery",
+  "Infertility Treatment",
+  "Semen Thawing",
+  "Mastitis Diagnosis & Treatment",
+  "Cattle Feed & Nutrition Planning",
+  "Fracture & Orthopaedic Care",
+  "Livestock Health Certification",
+  "Insurance Health Verification"
+];
+
+const DOCTORS_SPECIFICATIONS_MAPPING = {
+  "General Veterinary Practice": 1,
+  "Field & On-Site Veterinary Treatment": 2,
+  "Artificial Insemination (AI)": 3,
+  "Pregnancy Diagnosis (PD)": 4,
+  "Estrus / Heat Detection": 5,
+  "Surgery": 6,
+  "Infertility Treatment": 7,
+  "Semen Thawing": 8,
+  "Mastitis Diagnosis & Treatment": 9,
+  "Cattle Feed & Nutrition Planning": 10,
+  "Fracture & Orthopaedic Care": 11,
+  "Livestock Health Certification": 12,
+  "Insurance Health Verification": 13
+};
 export default function SignupScreen({ route }) {
 
   Geocoder.init("AIzaSyBbmOijZ8hCRJvZN8AHHlp-UNCOoGKJS8s");
@@ -39,12 +75,25 @@ export default function SignupScreen({ route }) {
   const [loading, setLoading] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
 
+  const [selectedSpecs, setSelectedSpecs] = useState([]);
+
+  const [specializationSelected, setSpecializationSelected] = useState(false);
+  const bottomSheetRef = useRef(null);
+  const snapPoints = useMemo(() => ["90%"], []);
+
   const [roleObj, setRoleObj] = useState({
     "Veterinary Doctor": false,
     "Veterinary Professional" : false,
     "AI Technician" : false});
 
   const [roleSelected, setRoleSelected] = useState(false);
+
+  const handleSpecializationBottomSheet = () => {
+    if (!bottomSheetRef.current) return;
+    // Alert.alert("test");
+
+    bottomSheetRef.current?.snapToIndex(0);
+  }
 
   const [photo, setPhoto] = useState(null); 
   const [form, setForm] = useState({
@@ -230,6 +279,11 @@ export default function SignupScreen({ route }) {
 
         if (!is_vp && !is_vd && !is_ait) throw new Error("NO_DOCTOR_ROLE_SELECTED");
 
+        const selectedSpecIds = [];
+        for (let i = 0 ; i < selectedSpecs.length ; i++) {
+          selectedSpecIds.push(DOCTORS_SPECIFICATIONS_MAPPING[selectedSpecs[i]]);
+        }
+
         // 2. signup
         await authService.signup("doctor", {
           profile_photo: photo_url,
@@ -242,7 +296,8 @@ export default function SignupScreen({ route }) {
           language_pref: "en",
           is_vp: roleObj["Veterinary Professional"],
           is_vd: roleObj["Veterinary Doctor"],
-          is_ait: roleObj["AI Technician"]
+          is_ait: roleObj["AI Technician"],
+          selected_specifications: selectedSpecIds
         });
 
       }
@@ -269,7 +324,7 @@ export default function SignupScreen({ route }) {
         {loading && (
           <View style={{justifyContent: "center", alignItems: "center"}}>
             <ActivityIndicator color="#000" />
-            <Text>Fetching location coordinates</Text>
+            <AppText>Fetching location coordinates</AppText>
           </View>
         )
         }
@@ -280,7 +335,7 @@ export default function SignupScreen({ route }) {
             <Image source={{ uri: photo.uri }} style={styles.photo} />
           ) : (
             <View style={styles.photoPlaceholder}>
-              <Text style={styles.photoText}>Add Photo</Text>
+              <AppText style={styles.photoText}>Add Photo</AppText>
             </View>
           )}
         </TouchableOpacity>
@@ -291,24 +346,24 @@ export default function SignupScreen({ route }) {
             style={[styles.switchBtn, role === "owner" && styles.ownerActive]}
             onPress={() => setRole("owner")}
           >
-            <Text style={[styles.switchText, role === "owner" && styles.switchTextActive]}>
+            <AppText style={[styles.switchText, role === "owner" && styles.switchTextActive]}>
               OWNER
-            </Text>
+            </AppText>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.switchBtn, role === "doctor" && styles.doctorActive]}
             onPress={() => setRole("doctor")}
           >
-            <Text style={[styles.switchText, role === "doctor" && styles.switchTextActive]}>
+            <AppText style={[styles.switchText, role === "doctor" && styles.switchTextActive]}>
               DOCTOR
-            </Text>
+            </AppText>
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.title}>
+        <AppText style={styles.title}>
           Signup as {role === "owner" ? "Cattle Owner" : "Doctor"}
-        </Text>
+        </AppText>
 
         {roleSelected && role === "doctor" ? (
           <View>
@@ -316,7 +371,7 @@ export default function SignupScreen({ route }) {
               ["Veterinary Doctor", "Veterinary Professional", "AI Technician"]
               .map((item) => (
                 <TouchableOpacity key={item} onPress={() => handleRole(item)} style={[styles.submitBtn, {backgroundColor: (roleObj[item] ? "gray" : "white"), borderWidth: 1, borderColor: "#1A1C1E"}]}>
-                  <Text style={[styles.submitText, {color: roleObj[item] ? "white" : "black"}]}>{item}</Text>
+                  <AppText style={[styles.submitText, {color: roleObj[item] ? "white" : "black"}]}>{item}</AppText>
                 </TouchableOpacity>
               ))
               }
@@ -337,18 +392,18 @@ export default function SignupScreen({ route }) {
                     style={[styles.toggleBtn, form.sex === s && styles.toggleActive]}
                     onPress={() => setForm((prev) => ({ ...form, sex: s }))}
                   >
-                    <Text style={[styles.toggleText, form.sex === s && styles.toggleTextActive]}>
+                    <AppText style={[styles.toggleText, form.sex === s && styles.toggleTextActive]}>
                       {s === "M" ? "Male" : "Female"}
-                    </Text>
+                    </AppText>
                   </TouchableOpacity>
                 ))}
               </View>
 
               {/* DOB */}
               <TouchableOpacity style={styles.input} onPress={() => setShowDatePicker(true)}>
-                <Text style={styles.dateText}>
+                <AppText style={styles.dateText}>
                   {form.dob || "Date of Birth (YYYY-MM-DD)"}
-                </Text>
+                </AppText>
               </TouchableOpacity>
 
               {showDatePicker && (
@@ -405,8 +460,60 @@ export default function SignupScreen({ route }) {
             </View>
           ))
         }
-
+        
       </ScrollView>
+      <BottomSheet
+          ref={bottomSheetRef}
+          style={{borderColor: "black", borderWidth: 1, borderRadius: 12}}
+          index={-1}
+          snapPoints={snapPoints}
+          enablePanDownToClose>
+            <BottomSheetScrollView style={{ flex: 1, padding: 16 }} 
+            contentContainerStyle={{paddingBottom: 40}}  
+            keyboardShouldPersistTaps="handled">
+              <Text style={{padding: 10, fontSize: 18, fontWeight: "bold"}}>Select Your Area of Specialization</Text>
+              {
+                DOCTORS_SPECIFICATIONS.map((item) => (
+                  <TouchableOpacity
+                    onPress={() => {
+                      setSelectedSpecs((prev) => 
+                        prev.includes(item) ? 
+                          prev.filter(x => x !== item)
+                          : [...prev, item]
+                      );
+                    }}
+                    style={{
+                      backgroundColor: (selectedSpecs.includes(item)) ? "#2563EB" : "#FFF",
+                      paddingVertical: 12,
+                      paddingHorizontal: 16,
+                      marginBottom: 10,
+                      borderRadius: 10,
+                      elevation: 2,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: (selectedSpecs.includes(item)) ? "#FFF" : "#000",
+                        fontWeight: "600",
+                      }}
+                    >
+                      {item} 
+                    </Text>
+                  </TouchableOpacity>
+                ))
+              }
+              {/* 
+              <FlatList
+              style={{padding: 10}}
+                data={DOCTORS_SPECIFICATIONS}
+                keyExtractor={(item) => item.toString()}
+                contentContainerStyle={{ paddingVertical: 10 }}
+                renderItem={({ item }) => (
+                  
+                )}
+              /> */}
+            </BottomSheetScrollView>
+          </BottomSheet>
     </KeyboardAvoidingView>
   );
 }

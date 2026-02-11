@@ -11,6 +11,9 @@ import {
 } from "react-native";
 import { cattleApi } from "../../../api/cattles";
 
+import AppText from "../../../components/AppText";
+
+
 export default function CattleDetailScreen({ route, navigation }) {
   const { tag_id } = route.params;
 
@@ -49,7 +52,7 @@ export default function CattleDetailScreen({ route, navigation }) {
   if (!cattle) {
     return (
       <View style={styles.center}>
-        <Text>Unable to load cattle</Text>
+        <AppText>Unable to load cattle</AppText>
       </View>
     );
   }
@@ -71,10 +74,10 @@ export default function CattleDetailScreen({ route, navigation }) {
 
       {/* HEADER */}
       <View style={styles.header}>
-        <Text style={styles.tag}>TAG: {cattle.tag_id}</Text>
-        <Text style={styles.sub}>
+        <AppText style={styles.tag}>TAG: {cattle.tag_id}</AppText>
+        <AppText style={styles.sub}>
           {cattle.type} · {cattle.breed}
-        </Text>
+        </AppText>
       </View>
 
       {/* DETAILS */}
@@ -95,7 +98,7 @@ export default function CattleDetailScreen({ route, navigation }) {
           })
         }
       >
-        <Text style={styles.editText}>Edit Cattle</Text>
+        <AppText style={styles.editText}>Edit Cattle</AppText>
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -122,7 +125,7 @@ export default function CattleDetailScreen({ route, navigation }) {
           )
         }
       >
-        <Text style={styles.disownText}>Disown Cattle</Text>
+        <AppText style={styles.disownText}>Disown Cattle</AppText>
       </TouchableOpacity>
     </ScrollView>
   );
@@ -130,8 +133,8 @@ export default function CattleDetailScreen({ route, navigation }) {
 
 const Detail = ({ label, value }) => (
   <View style={styles.row}>
-    <Text style={styles.label}>{label}</Text>
-    <Text style={styles.value}>{value || "-"}</Text>
+    <AppText style={styles.label}>{label}</AppText>
+    <AppText style={styles.value}>{value || "-"}</AppText>
   </View>
 );
 

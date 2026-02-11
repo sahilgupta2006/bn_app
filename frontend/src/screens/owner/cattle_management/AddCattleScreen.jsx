@@ -17,6 +17,9 @@ import {
   BUFFALO_BREEDS,
 } from "../../../constants/cattleBreeds";
 
+import AppText from "../../../components/AppText";
+
+
 import { launchImageLibrary } from "react-native-image-picker";
 import { uploadApi } from "../../../api/uploadApi";
 
@@ -174,7 +177,7 @@ export default function AddCattleScreen({ navigation }) {
   const Radio = ({ label, selected, onPress }) => (
     <TouchableOpacity style={styles.radio} onPress={onPress}>
       <View style={[styles.radioDot, selected && styles.radioDotActive]} />
-      <Text style={styles.radioLabel}>{label}</Text>
+      <AppText style={styles.radioLabel}>{label}</AppText>
     </TouchableOpacity>
   );
 
@@ -182,12 +185,12 @@ export default function AddCattleScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.container}>
-      <Text style={styles.title}>Add Cattle</Text>
+      <AppText style={styles.title}>Add Cattle</AppText>
 
       {/* -------- TAG STEP -------- */}
       {step === "TAG" && (
         <>
-          <Text style={styles.label}>Tag ID *</Text>
+          <AppText style={styles.label}>Tag ID *</AppText>
           <TextInput
             style={styles.input}
             placeholder="Enter cattle tag ID"
@@ -204,7 +207,7 @@ export default function AddCattleScreen({ navigation }) {
             {saving ? (
               <ActivityIndicator color="#FFF" />
             ) : (
-              <Text style={styles.submitText}>Check Tag</Text>
+              <AppText style={styles.submitText}>Check Tag</AppText>
             )}
           </TouchableOpacity>
         </>
@@ -213,10 +216,10 @@ export default function AddCattleScreen({ navigation }) {
       {/* -------- CREATE STEP -------- */}
       {step === "CREATE" && (
         <>
-          <Text style={styles.sectionTitle}>Create New Cattle</Text>
+          <AppText style={styles.sectionTitle}>Create New Cattle</AppText>
 
           {/* PHOTO */}
-          <Text style={styles.label}>Photo URL *</Text>
+          <AppText style={styles.label}>Photo URL *</AppText>
           
           <TouchableOpacity 
           style={styles.imageWrapper}
@@ -227,7 +230,7 @@ export default function AddCattleScreen({ navigation }) {
           </TouchableOpacity>
 
           {/* TYPE */}
-          <Text style={styles.label}>Type *</Text>
+          <AppText style={styles.label}>Type *</AppText>
           <View style={styles.row}>
             {Object.values(CATTLE_TYPES).map((t) => (
               <TouchableOpacity
@@ -240,19 +243,19 @@ export default function AddCattleScreen({ navigation }) {
                   setForm({ ...form, type: t, breed: "" })
                 }
               >
-                <Text
+                <AppText
                   style={
                     form.type === t && styles.chipTextActive
                   }
                 >
                   {t}
-                </Text>
+                </AppText>
               </TouchableOpacity>
             ))}
           </View>
 
           {/* SEX */}
-          <Text style={styles.label}>Sex *</Text>
+          <AppText style={styles.label}>Sex *</AppText>
           <View style={styles.row}>
             <Radio
               label="Female"
@@ -271,7 +274,7 @@ export default function AddCattleScreen({ navigation }) {
           </View>
 
           {/* IN MILK */}
-          <Text style={styles.label}>In Milk *</Text>
+          <AppText style={styles.label}>In Milk *</AppText>
           <View style={styles.row}>
             <Radio
               label="Yes"
@@ -286,23 +289,23 @@ export default function AddCattleScreen({ navigation }) {
           </View>
 
           {/* DOB */}
-          <Text style={styles.label}>Date of Birth *</Text>
+          <AppText style={styles.label}>Date of Birth *</AppText>
           <TouchableOpacity
             style={styles.dateInput}
             onPress={() => setShowDatePicker(true)}
           >
-            <Text
+            <AppText
               style={[
                 styles.dateText,
                 !form.dob && { color: "#94A3B8" },
               ]}
             >
               {form.dob || "Select date"}
-            </Text>
+            </AppText>
           </TouchableOpacity>
 
           {/* BREED */}
-          <Text style={styles.label}>Breed *</Text>
+          <AppText style={styles.label}>Breed *</AppText>
           {breeds.map((b) => (
             <TouchableOpacity
               key={b}
@@ -312,7 +315,7 @@ export default function AddCattleScreen({ navigation }) {
               ]}
               onPress={() => setForm({ ...form, breed: b })}
             >
-              <Text>{b}</Text>
+              <AppText>{b}</AppText>
             </TouchableOpacity>
           ))}
 
@@ -325,7 +328,7 @@ export default function AddCattleScreen({ navigation }) {
             {saving ? (
               <ActivityIndicator color="#FFF" />
             ) : (
-              <Text style={styles.submitText}>Create Cattle</Text>
+              <AppText style={styles.submitText}>Create Cattle</AppText>
             )}
           </TouchableOpacity>
         </>

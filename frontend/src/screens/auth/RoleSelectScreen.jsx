@@ -1,5 +1,5 @@
 import React, {useEffect} from "react";
-import { View, Text, TouchableOpacity, StyleSheet, Dimensions, Alert } from "react-native";
+import { View, TouchableOpacity, StyleSheet, Dimensions, Alert } from "react-native";
 
 const { width } = Dimensions.get("window");
 
@@ -7,6 +7,7 @@ import { PermissionsAndroid, Platform, Linking } from "react-native";
 import Geocoder from "react-native-geocoding";
 
 import Geolocation from "react-native-geolocation-service";
+import AppText from '../../components/AppText';
 
 export default function RoleSelectScreen({ navigation }) {
 
@@ -14,8 +15,8 @@ export default function RoleSelectScreen({ navigation }) {
     <View style={styles.container}>
       {/* 1. Header Section */}
       <View style={styles.header}>
-        <Text style={styles.title}>Welcome</Text>
-        <Text style={styles.subtitle}>Please select your role to continue</Text>
+        <AppText style={styles.title}>Welcome</AppText>
+        <AppText style={styles.subtitle}>Please select your role to continue</AppText>
       </View>
 
       {/* 2. Selection Buttons */}
@@ -25,8 +26,8 @@ export default function RoleSelectScreen({ navigation }) {
           activeOpacity={0.8}
           onPress={() => navigation.navigate("Login", { role: "owner" })}
         >
-          <Text style={styles.cardEmoji}>🤠</Text>
-          <Text style={styles.cardText}>I am a cattle owner</Text>
+          <AppText style={styles.cardEmoji}>🤠</AppText>
+          <AppText style={styles.cardText}>I am a cattle owner</AppText>
         </TouchableOpacity>
 
         <TouchableOpacity 
@@ -34,8 +35,8 @@ export default function RoleSelectScreen({ navigation }) {
           activeOpacity={0.8}
           onPress={() => navigation.navigate("Login", { role: "doctor" })}
         >
-          <Text style={styles.cardEmoji}>🩺</Text>
-          <Text style={styles.cardText}>I am a veterinarian</Text>
+          <AppText style={styles.cardEmoji}>🩺</AppText>
+          <AppText style={styles.cardText}>I am a veterinarian</AppText>
         </TouchableOpacity>
       </View>
 
@@ -44,9 +45,9 @@ export default function RoleSelectScreen({ navigation }) {
         onPress={() => navigation.navigate("EnterPhone")}
         style={styles.signupLink}
       >
-        <Text style={styles.footerText}>
-          Don't have an account? <Text style={styles.signupText}>Sign Up</Text>
-        </Text>
+        <AppText style={styles.footerText}>
+          Don't have an account? <AppText style={styles.signupText}>Sign Up</AppText>
+        </AppText>
       </TouchableOpacity>
     </View>
   );

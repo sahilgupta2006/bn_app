@@ -7,6 +7,8 @@ import auth from '@react-native-firebase/auth';
 import { authService } from '../../api/authService';
 import { useAuth } from "../../context/AuthContext";
 
+import AppText from '../../components/AppText';
+
 export default function LoginScreen({ route, navigation }) {
   const { role } = route.params;
   const { login } = useAuth();
@@ -91,17 +93,17 @@ export default function LoginScreen({ route, navigation }) {
     >
       <View style={styles.inner}>
         <View style={styles.header}>
-          <Text style={styles.emoji}>{!confirm ? "📱" : "🔐"}</Text>
-          <Text style={styles.title}>{!confirm ? "Verification" : "Enter Code"}</Text>
-          <Text style={styles.subtitle}>
+          <AppText style={styles.emoji}>{!confirm ? "📱" : "🔐"}</AppText>
+          <AppText style={styles.title}>{!confirm ? "Verification" : "Enter Code"}</AppText>
+          <AppText style={styles.subtitle}>
             {!confirm 
               ? `Entering as ${role === 'owner' ? 'Cattle Owner' : 'Doctor'}`
               : `Code sent to ${phoneNumber}`}
-          </Text>
+          </AppText>
         </View>
 
         <View style={styles.inputCard}>
-          <Text style={styles.label}>{!confirm ? "Phone Number" : "OTP Code"}</Text>
+          <AppText style={styles.label}>{!confirm ? "Phone Number" : "OTP Code"}</AppText>
           <TextInput 
             placeholder={!confirm ? "+91 98765 43210" : "123456"} 
             value={!confirm? phoneNumber : code}
@@ -121,15 +123,15 @@ export default function LoginScreen({ route, navigation }) {
           {loading ? (
             <ActivityIndicator color="#FFF" />
           ) : (
-            <Text style={styles.buttonText}>
+            <AppText style={styles.buttonText}>
               {!confirm ? "Send OTP" : "Verify & Login"}
-            </Text>
+            </AppText>
           )}
         </TouchableOpacity>
 
         {confirm && (
           <TouchableOpacity onPress={() => setConfirm(null)} style={styles.secondaryBtn}>
-            <Text style={styles.secondaryBtnText}>Change Number</Text>
+            <AppText style={styles.secondaryBtnText}>Change Number</AppText>
           </TouchableOpacity>
         )}
       </View>

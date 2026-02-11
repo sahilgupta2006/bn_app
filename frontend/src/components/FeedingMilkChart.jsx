@@ -13,6 +13,8 @@ import { LineChart } from "react-native-chart-kit";
 const screenWidth = Dimensions.get("window").width;
 const chartWidth = screenWidth - 64;
 
+import AppText from "./AppText";
+
 export default function FeedingMilkChart({setShowDatePicker, date, slot, setSlot, feed_data, milk_data}) {
   const isDarkMode = useColorScheme() === "dark";
   // const [slot, setSlot] = useState("MORNING");
@@ -68,9 +70,9 @@ export default function FeedingMilkChart({setShowDatePicker, date, slot, setSlot
       <View style={styles.headerRow}>
         <View style={{flexDirection: "row", 
           alignItems: "center"}}>
-          <Text style={[styles.title, isDarkMode && styles.textDark]}>
+          <AppText style={[styles.title, isDarkMode && styles.textDark]}>
             Feeding & Milk Trend (Last 7 Days)
-          </Text>
+          </AppText>
           
         </View>
 
@@ -90,12 +92,12 @@ export default function FeedingMilkChart({setShowDatePicker, date, slot, setSlot
       </View>
       <View style={{flexDirection: "row", alignItems: "center", justifyContent: "space-between"}}>
         <TouchableOpacity style={styles.datePickerStyle} onPress={() => setShowDatePicker(true)}>
-              <Text>{date.toISOString().split("T")[0]}</Text>
+              <AppText>{date.toISOString().split("T")[0]}</AppText>
           </TouchableOpacity>
 
-          <Text style={styles.subtitle}>
+          <AppText style={styles.subtitle}>
             {slot === "MORNING" ? "Morning" : "Evening"}
-          </Text>
+          </AppText>
       </View>
 
       {/* Line Chart */}
@@ -128,12 +130,12 @@ export default function FeedingMilkChart({setShowDatePicker, date, slot, setSlot
 }
 
 const Toggle = ({ label, active, onPress }) => (
-  <Text
+  <AppText
     onPress={onPress}
     style={[styles.toggle, active && styles.toggleActive]}
   >
     {label}
-  </Text>
+  </AppText>
 );
 
 const styles = StyleSheet.create({

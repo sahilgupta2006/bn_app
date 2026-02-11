@@ -11,6 +11,22 @@
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
+		B6EACC6707424A72B0516DBC /* GoogleSans-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DBDE9447A1CE4F6F85390B25 /* GoogleSans-Bold.ttf */; };
+		FF1C46AD765E4A15A4F1419E /* GoogleSans-BoldItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8ECFF9ED2A564DDEAF9DEA22 /* GoogleSans-BoldItalic.ttf */; };
+		754999905DDB4B8892F4EEEE /* GoogleSans-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C920D785B1F2483F86DC8E3B /* GoogleSans-Italic.ttf */; };
+		28FB9A7BE52C4460A6B9CB28 /* GoogleSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 601C0CCB6D8C46248165B6CF /* GoogleSans-Medium.ttf */; };
+		0F921B83ED2A4F25BE6DB93D /* GoogleSans-MediumItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 25FB72DC20074ABCA719E9B1 /* GoogleSans-MediumItalic.ttf */; };
+		06EADA2B4A8747838DA68AD9 /* GoogleSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 23316A6CABC14C5A939F9125 /* GoogleSans-Regular.ttf */; };
+		57ABD3BEB761498C99687908 /* GoogleSans-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6E1F72ECC5B44B5485A1D13E /* GoogleSans-SemiBold.ttf */; };
+		7C030607A9F64123A3494276 /* GoogleSans-SemiBoldItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F5875A01DB7D47CEA51FAB76 /* GoogleSans-SemiBoldItalic.ttf */; };
+		7557E25FED584147B905999A /* GoogleSans_17pt-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 4B37E2ECE8CF4E62AB13D4D8 /* GoogleSans_17pt-Bold.ttf */; };
+		C234D85E5B0E4CEBB6BF54D9 /* GoogleSans_17pt-BoldItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 707D5DBA4B21455A94A7D4B9 /* GoogleSans_17pt-BoldItalic.ttf */; };
+		428DB4A0496C4D3AB588FBF1 /* GoogleSans_17pt-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9CDA3AEF40924FD281C70945 /* GoogleSans_17pt-Italic.ttf */; };
+		C4F1CA87DBCD46D8AE7B9BC3 /* GoogleSans_17pt-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 144C1F5CCE1E4180B4AE7045 /* GoogleSans_17pt-Medium.ttf */; };
+		688815B8EE604720BA710C7E /* GoogleSans_17pt-MediumItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 38F1C9AB21FF47009D30FC6F /* GoogleSans_17pt-MediumItalic.ttf */; };
+		60E569E5C2744CA2961C7010 /* GoogleSans_17pt-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D26A762372564F1EA046840E /* GoogleSans_17pt-Regular.ttf */; };
+		00225937FDAB43EF8655D79B /* GoogleSans_17pt-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 57723E47067E49B1B4306C83 /* GoogleSans_17pt-SemiBold.ttf */; };
+		F59726197B9E44A6BD83FA3B /* GoogleSans_17pt-SemiBoldItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8518089A8EC446F98693E51E /* GoogleSans_17pt-SemiBoldItalic.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -24,6 +40,22 @@
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = frontend/AppDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = frontend/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		DBDE9447A1CE4F6F85390B25 /* GoogleSans-Bold.ttf */ = {isa = PBXFileReference; name = "GoogleSans-Bold.ttf"; path = "../assets/fonts/GoogleSans-Bold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		8ECFF9ED2A564DDEAF9DEA22 /* GoogleSans-BoldItalic.ttf */ = {isa = PBXFileReference; name = "GoogleSans-BoldItalic.ttf"; path = "../assets/fonts/GoogleSans-BoldItalic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		C920D785B1F2483F86DC8E3B /* GoogleSans-Italic.ttf */ = {isa = PBXFileReference; name = "GoogleSans-Italic.ttf"; path = "../assets/fonts/GoogleSans-Italic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		601C0CCB6D8C46248165B6CF /* GoogleSans-Medium.ttf */ = {isa = PBXFileReference; name = "GoogleSans-Medium.ttf"; path = "../assets/fonts/GoogleSans-Medium.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		25FB72DC20074ABCA719E9B1 /* GoogleSans-MediumItalic.ttf */ = {isa = PBXFileReference; name = "GoogleSans-MediumItalic.ttf"; path = "../assets/fonts/GoogleSans-MediumItalic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		23316A6CABC14C5A939F9125 /* GoogleSans-Regular.ttf */ = {isa = PBXFileReference; name = "GoogleSans-Regular.ttf"; path = "../assets/fonts/GoogleSans-Regular.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		6E1F72ECC5B44B5485A1D13E /* GoogleSans-SemiBold.ttf */ = {isa = PBXFileReference; name = "GoogleSans-SemiBold.ttf"; path = "../assets/fonts/GoogleSans-SemiBold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		F5875A01DB7D47CEA51FAB76 /* GoogleSans-SemiBoldItalic.ttf */ = {isa = PBXFileReference; name = "GoogleSans-SemiBoldItalic.ttf"; path = "../assets/fonts/GoogleSans-SemiBoldItalic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		4B37E2ECE8CF4E62AB13D4D8 /* GoogleSans_17pt-Bold.ttf */ = {isa = PBXFileReference; name = "GoogleSans_17pt-Bold.ttf"; path = "../assets/fonts/GoogleSans_17pt-Bold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		707D5DBA4B21455A94A7D4B9 /* GoogleSans_17pt-BoldItalic.ttf */ = {isa = PBXFileReference; name = "GoogleSans_17pt-BoldItalic.ttf"; path = "../assets/fonts/GoogleSans_17pt-BoldItalic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		9CDA3AEF40924FD281C70945 /* GoogleSans_17pt-Italic.ttf */ = {isa = PBXFileReference; name = "GoogleSans_17pt-Italic.ttf"; path = "../assets/fonts/GoogleSans_17pt-Italic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		144C1F5CCE1E4180B4AE7045 /* GoogleSans_17pt-Medium.ttf */ = {isa = PBXFileReference; name = "GoogleSans_17pt-Medium.ttf"; path = "../assets/fonts/GoogleSans_17pt-Medium.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		38F1C9AB21FF47009D30FC6F /* GoogleSans_17pt-MediumItalic.ttf */ = {isa = PBXFileReference; name = "GoogleSans_17pt-MediumItalic.ttf"; path = "../assets/fonts/GoogleSans_17pt-MediumItalic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		D26A762372564F1EA046840E /* GoogleSans_17pt-Regular.ttf */ = {isa = PBXFileReference; name = "GoogleSans_17pt-Regular.ttf"; path = "../assets/fonts/GoogleSans_17pt-Regular.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		57723E47067E49B1B4306C83 /* GoogleSans_17pt-SemiBold.ttf */ = {isa = PBXFileReference; name = "GoogleSans_17pt-SemiBold.ttf"; path = "../assets/fonts/GoogleSans_17pt-SemiBold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		8518089A8EC446F98693E51E /* GoogleSans_17pt-SemiBoldItalic.ttf */ = {isa = PBXFileReference; name = "GoogleSans_17pt-SemiBoldItalic.ttf"; path = "../assets/fonts/GoogleSans_17pt-SemiBoldItalic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -74,6 +106,7 @@
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
 				BBD78D7AC51CEA395F1C20DB /* Pods */,
+				45501FE321234183914D8D37 /* Resources */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -96,6 +129,30 @@
 			);
 			path = Pods;
 			sourceTree = "<group>";
+		};
+		45501FE321234183914D8D37 /* Resources */ = {
+			isa = "PBXGroup";
+			children = (
+				DBDE9447A1CE4F6F85390B25 /* GoogleSans-Bold.ttf */,
+				8ECFF9ED2A564DDEAF9DEA22 /* GoogleSans-BoldItalic.ttf */,
+				C920D785B1F2483F86DC8E3B /* GoogleSans-Italic.ttf */,
+				601C0CCB6D8C46248165B6CF /* GoogleSans-Medium.ttf */,
+				25FB72DC20074ABCA719E9B1 /* GoogleSans-MediumItalic.ttf */,
+				23316A6CABC14C5A939F9125 /* GoogleSans-Regular.ttf */,
+				6E1F72ECC5B44B5485A1D13E /* GoogleSans-SemiBold.ttf */,
+				F5875A01DB7D47CEA51FAB76 /* GoogleSans-SemiBoldItalic.ttf */,
+				4B37E2ECE8CF4E62AB13D4D8 /* GoogleSans_17pt-Bold.ttf */,
+				707D5DBA4B21455A94A7D4B9 /* GoogleSans_17pt-BoldItalic.ttf */,
+				9CDA3AEF40924FD281C70945 /* GoogleSans_17pt-Italic.ttf */,
+				144C1F5CCE1E4180B4AE7045 /* GoogleSans_17pt-Medium.ttf */,
+				38F1C9AB21FF47009D30FC6F /* GoogleSans_17pt-MediumItalic.ttf */,
+				D26A762372564F1EA046840E /* GoogleSans_17pt-Regular.ttf */,
+				57723E47067E49B1B4306C83 /* GoogleSans_17pt-SemiBold.ttf */,
+				8518089A8EC446F98693E51E /* GoogleSans_17pt-SemiBoldItalic.ttf */,
+			);
+			name = Resources;
+			sourceTree = "<group>";
+			path = "";
 		};
 /* End PBXGroup section */
 
@@ -159,6 +216,22 @@
 			files = (
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
+				B6EACC6707424A72B0516DBC /* GoogleSans-Bold.ttf in Resources */,
+				FF1C46AD765E4A15A4F1419E /* GoogleSans-BoldItalic.ttf in Resources */,
+				754999905DDB4B8892F4EEEE /* GoogleSans-Italic.ttf in Resources */,
+				28FB9A7BE52C4460A6B9CB28 /* GoogleSans-Medium.ttf in Resources */,
+				0F921B83ED2A4F25BE6DB93D /* GoogleSans-MediumItalic.ttf in Resources */,
+				06EADA2B4A8747838DA68AD9 /* GoogleSans-Regular.ttf in Resources */,
+				57ABD3BEB761498C99687908 /* GoogleSans-SemiBold.ttf in Resources */,
+				7C030607A9F64123A3494276 /* GoogleSans-SemiBoldItalic.ttf in Resources */,
+				7557E25FED584147B905999A /* GoogleSans_17pt-Bold.ttf in Resources */,
+				C234D85E5B0E4CEBB6BF54D9 /* GoogleSans_17pt-BoldItalic.ttf in Resources */,
+				428DB4A0496C4D3AB588FBF1 /* GoogleSans_17pt-Italic.ttf in Resources */,
+				C4F1CA87DBCD46D8AE7B9BC3 /* GoogleSans_17pt-Medium.ttf in Resources */,
+				688815B8EE604720BA710C7E /* GoogleSans_17pt-MediumItalic.ttf in Resources */,
+				60E569E5C2744CA2961C7010 /* GoogleSans_17pt-Regular.ttf in Resources */,
+				00225937FDAB43EF8655D79B /* GoogleSans_17pt-SemiBold.ttf in Resources */,
+				F59726197B9E44A6BD83FA3B /* GoogleSans_17pt-SemiBoldItalic.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

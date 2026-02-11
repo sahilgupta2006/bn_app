@@ -3,6 +3,8 @@ TouchableOpacity } from 'react-native';
 import { useEffect, useState } from 'react';
 import auth from '@react-native-firebase/auth';
 
+import AppText from '../../components/AppText';
+
 import { ActivityIndicator } from "react-native";
 
 export default function EnterPhoneScreen({navigation}) {
@@ -86,9 +88,9 @@ export default function EnterPhoneScreen({navigation}) {
             {loading ? (
                 <ActivityIndicator color="#fff" />
             ) : (
-                <Text style={styles.buttonTextStyle}>
+                <AppText style={styles.buttonTextStyle}>
                 {!numberEntered ? "Send OTP" : "Enter details"}
-                </Text>
+                </AppText>
             )}
             </TouchableOpacity>
 

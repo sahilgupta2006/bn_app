@@ -22,6 +22,9 @@ import getIndex from '../../../utils/feedConsttMapping';
 import { Picker } from "@react-native-picker/picker";
 import { Checkbox } from "react-native-paper";
 
+import AppText from "../../../components/AppText";
+
+
 import { cattleMilkApi } from '../../../api/cattleMilk';
 
 const FEED_FORM_SCHEMA = [
@@ -109,7 +112,7 @@ export default function FeedMilkHomeScreen({navigation}) {
     navigation.setOptions({
       headerRight: () => (
         <TouchableOpacity onPress={() => setTriggerSubmit(true)} style={{ marginRight: 12 }}>
-          <Text style={{ fontSize: 16 }}>Submit</Text>
+          <AppText style={{ fontSize: 16 }}>Submit</AppText>
         </TouchableOpacity>
       ),
     });
@@ -412,12 +415,12 @@ export default function FeedMilkHomeScreen({navigation}) {
 
   if (loading) {
     return (
-        <Text>Loading cattles...</Text>
+        <AppText>Loading cattles...</AppText>
     );
   }
   else if (uploadingLogs) {
     return (
-        <Text>Uploading cattle feed logs...</Text>
+        <AppText>Uploading cattle feed logs...</AppText>
     );
   }
   else {
@@ -433,7 +436,7 @@ export default function FeedMilkHomeScreen({navigation}) {
                 currentMode === mode && styles.isActive,
                 ]}
             >
-                <Text style={styles.buttonTextStyle}>{mode}</Text>
+                <AppText style={styles.buttonTextStyle}>{mode}</AppText>
             </TouchableOpacity>
             ))}
         </View>
@@ -457,7 +460,7 @@ export default function FeedMilkHomeScreen({navigation}) {
             borderRadius: 5,
             padding: 10
           }} onPress={() => setShowDatePicker(true)}>
-            <Text>{date.toDateString()}</Text>
+            <AppText>{date.toDateString()}</AppText>
           </TouchableOpacity>
 
           <Picker
@@ -479,7 +482,7 @@ export default function FeedMilkHomeScreen({navigation}) {
               const b = applyForAll;
               setApplyForAll(!b);
             }}/>
-            <Text>Apply For All Cattles</Text>
+            <AppText>Apply For All Cattles</AppText>
           </View>
           )}
 
@@ -538,7 +541,7 @@ export default function FeedMilkHomeScreen({navigation}) {
             style={{borderColor: "black", borderWidth: 1, borderRadius: 12}}
             >
             {/* <BottomSheetView style={{ flex: 1, padding: 16 }}>
-                <Text style={styles.sheetTitle}>Selected Values Appear Here:</Text> */}
+                <AppText style={styles.sheetTitle}>Selected Values Appear Here:</AppText> */}
 
                 <BottomSheetScrollView
                 style={{ flex: 1, padding: 10 }}
@@ -546,11 +549,11 @@ export default function FeedMilkHomeScreen({navigation}) {
                 keyboardShouldPersistTaps="handled">
                   {FEED_FORM_SCHEMA.map(group => (
                     <View key={group.nutrient} style={styles.groupBlock}>
-                      <Text style={styles.groupTitle}>{group.nutrient}</Text>
+                      <AppText style={styles.groupTitle}>{group.nutrient}</AppText>
 
                       {group.fields.map(field => (
                         <View key={field.key} style={styles.inputRow}>
-                          <Text style={styles.label}>{field.label}</Text>
+                          <AppText style={styles.label}>{field.label}</AppText>
 
                           <TextInput
                             keyboardType="numeric"

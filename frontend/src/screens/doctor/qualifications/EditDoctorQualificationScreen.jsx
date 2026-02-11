@@ -12,6 +12,7 @@ import {
 
 // 1. Updated Imports
 import { pick, isCancel, types } from "@react-native-documents/picker";
+import AppText from "../../../components/AppText";
 
 import { doctorQualificationsApi } from "../../../api/doctorQualificationsApi";
 import { uploadApi } from "../../../api/uploadApi";
@@ -86,7 +87,7 @@ export default function EditDoctorQualificationScreen({ route, navigation }) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Edit Qualification</Text>
+      <AppText style={styles.title}>Edit Qualification</AppText>
 
       {/* DEGREE */}
       <TextInput
@@ -111,14 +112,14 @@ export default function EditDoctorQualificationScreen({ route, navigation }) {
       />
 
       {/* CURRENT DOCUMENT */}
-      <Text style={styles.label}>Current Document</Text>
+      <AppText style={styles.label}>Current Document</AppText>
 
       <TouchableOpacity
         style={styles.pdfPreview}
         onPress={() => Linking.openURL(form.proof_document)}
       >
-        <Text style={styles.pdfIcon}>📄</Text>
-        <Text style={styles.pdfText}>View uploaded document</Text>
+        <AppText style={styles.pdfIcon}>📄</AppText>
+        <AppText style={styles.pdfText}>View uploaded document</AppText>
       </TouchableOpacity>
 
       {/* PICK NEW DOCUMENT */}
@@ -126,9 +127,9 @@ export default function EditDoctorQualificationScreen({ route, navigation }) {
         style={styles.replaceBtn}
         onPress={pickDocument}
       >
-        <Text style={styles.replaceText}>
+        <AppText style={styles.replaceText}>
           {pickedDoc ? `✅ ${pickedDoc.name}` : "Replace Document"}
-        </Text>
+        </AppText>
       </TouchableOpacity>
 
       {/* SAVE */}
@@ -140,7 +141,7 @@ export default function EditDoctorQualificationScreen({ route, navigation }) {
         {saving ? (
           <ActivityIndicator color="#FFF" />
         ) : (
-          <Text style={styles.saveText}>Save Changes</Text>
+          <AppText style={styles.saveText}>Save Changes</AppText>
         )}
       </TouchableOpacity>
     </View>

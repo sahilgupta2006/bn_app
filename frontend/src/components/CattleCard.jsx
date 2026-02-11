@@ -14,6 +14,8 @@ import { FlatList, TextInput } from "react-native-gesture-handler";
 import hashColorFromId from "../utils/hashColorFromId";
 import { Checkbox } from "react-native-paper";
 
+import AppText from "./AppText";
+
 export default function CattleCard({
   tag_id,
   breed,
@@ -193,11 +195,11 @@ export default function CattleCard({
               justifyContent: "space-between",
             }}
           >
-            <Text style={styles.titleText}>{tag_id}</Text>
+            <AppText style={styles.titleText}>{tag_id}</AppText>
 
             {in_milk && (
               <View style={styles.inMilkMarkerStyle}>
-                <Text style={{ fontSize: 12 }}>In Milk</Text>
+                <AppText style={{ fontSize: 12 }}>In Milk</AppText>
               </View>
             )}
           </View>
@@ -209,15 +211,15 @@ export default function CattleCard({
               alignItems: "center",
             }}
           >
-            <Text >
+            <AppText >
               {type} · {breed} · {sex}
-            </Text>
+            </AppText>
 
             {currentMode === "FEED" && (<TouchableOpacity
               style={styles.chevronStyle}
               onPress={handleDropDown}
             >
-              <Text>{expandedMode ? "▴" : "▾"}</Text>
+              <AppText>{expandedMode ? "▴" : "▾"}</AppText>
             </TouchableOpacity>)}
             
           </View>
@@ -242,7 +244,7 @@ export default function CattleCard({
                 setSelectedMilkTagIds(() => new Set([tag_id]));
               }
             }}/>
-            <Text>Apply For...</Text>
+            <AppText>Apply For...</AppText>
             </View>
             }
 
@@ -278,14 +280,14 @@ export default function CattleCard({
                 handleDietPlanButtonClick();
               }}
             >
-              <Text style={styles.primaryText}>{!showDietPlans ? "Apply Diet Plan" : "Go Back"}</Text>
+              <AppText style={styles.primaryText}>{!showDietPlans ? "Apply Diet Plan" : "Go Back"}</AppText>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={[styles.actionBtn, styles.secondaryBtn]}
               onPress={() => manualHandler(tag_id)}
             >
-              <Text style={styles.secondaryText}>Fill Manually</Text>
+              <AppText style={styles.secondaryText}>Fill Manually</AppText>
             </TouchableOpacity>
 
             {showDietPlans && (
@@ -293,12 +295,12 @@ export default function CattleCard({
               style={[styles.actionBtn, styles.secondaryBtn]}
               onPress={() => setColor("#FFFFFF")}
             >
-              <Text style={styles.secondaryText}>X</Text>
+              <AppText style={styles.secondaryText}>X</AppText>
             </TouchableOpacity>
             )}
           </View>
-          <Text></Text>
-          {loading && <Text>Fetching your diet plans...</Text>}
+          <AppText></AppText>
+          {loading && <AppText>Fetching your diet plans...</AppText>}
           <View 
           style={{flexDirection: "row", alignItems: "center"}}>
             {currentMode === "FEED" && (<Checkbox 
@@ -334,7 +336,7 @@ export default function CattleCard({
               
             }}/>)}
 
-            <Text>Apply For...</Text>
+            <AppText>Apply For...</AppText>
           </View>
           
           <View>
@@ -358,12 +360,12 @@ export default function CattleCard({
                     }}
                     onLongPress={() => dietHandler(tag_id)}
                     >
-                      <Text>{item.name}</Text>
+                      <AppText>{item.name}</AppText>
                     </TouchableOpacity>
                   )}
                   />
                 ) : (
-                  <Text>You don't have any diet plans!</Text>
+                  <AppText>You don't have any diet plans!</AppText>
                 )
             )
             }

@@ -11,6 +11,8 @@ import { cattleMilkApi } from "../../../api/cattleMilk";
 import Image from "react-native-image-fallback";
 import { cattleApi } from "../../../api/cattles";
 
+import AppText from "../../../components/AppText";
+
 const FALLBACK_IMAGE = require("../../../assets/photo_not_loaded_placeholder.jpg")
 
 const CattleCard = ({ cattle, color, onPress }) => {
@@ -35,12 +37,12 @@ const CattleCard = ({ cattle, color, onPress }) => {
         </ImageBackground>
       </View>
 
-      <Text numberOfLines={1} style={styles.cardName}>
+      <AppText numberOfLines={1} style={styles.cardName}>
         {cattle.name || "TEST_NAME"}
-      </Text>
-      <Text style={styles.cardSub}>Tag ID: {cattle.tag_id}</Text>
-      <Text style={styles.cardSub}>{cattle.type}</Text>
-      <Text style={styles.cardSub}>{cattle.breed}</Text>
+      </AppText>
+      <AppText style={styles.cardSub}>Tag ID: {cattle.tag_id}</AppText>
+      <AppText style={styles.cardSub}>{cattle.type}</AppText>
+      <AppText style={styles.cardSub}>{cattle.breed}</AppText>
 
     </TouchableOpacity>
   );
@@ -254,16 +256,16 @@ export default function AnalyticsHomeScreen() {
             case "TOTAL_ANALYTICS":
                 return (
                     <>
-                    <Text style={{fontSize: 18, fontWeight: "bold"
+                    <AppText style={{fontSize: 18, fontWeight: "bold"
                         ,marginBottom: 10
-                    }}>{(selectedCattle === null) ? "Overall Summary of All Cattles: " : "Summary for selected cattle: "}</Text>
+                    }}>{(selectedCattle === null) ? "Overall Summary of All Cattles: " : "Summary for selected cattle: "}</AppText>
                     {(Object.keys(feedDataTotal).length === 7 && Object.keys(milkDataTotal).length === 7) ? (
                         <FeedingMilkChart date={date} setShowDatePicker={setShowDatePicker}
                         feed_data={feedDataTotal}
                         milk_data={milkDataTotal}
                     slot={slot} setSlot={setSlot}/>) : (
                         <View style={{justifyContent: "center", alignItems: "center"}}>
-                            <Text style={{fontSize: 14, fontWeight: "bold"}}>Preparing Chart...</Text>
+                            <AppText style={{fontSize: 14, fontWeight: "bold"}}>Preparing Chart...</AppText>
                         </View>
                     )}
                     </>
@@ -272,13 +274,13 @@ export default function AnalyticsHomeScreen() {
             case "CATTLE_LIST":
                 if (cattleList.length === 0) {
                     return (
-                        <Text>No Cattles Found! Maybe network error, refresh!</Text>
+                        <AppText>No Cattles Found! Maybe network error, refresh!</AppText>
                     );
                 } else {
                     return (
-                        // <Text>TODO: cattle list to individually show a cattles analytics</Text>
+                        // <AppText>TODO: cattle list to individually show a cattles analytics</AppText>
                         <>
-                            <Text style={{fontSize: 18, fontWeight: "bold"}}>Your Cattles:</Text>
+                            <AppText style={{fontSize: 18, fontWeight: "bold"}}>Your Cattles:</AppText>
                             <FlatList 
                             data={cattleList}
                             keyExtractor={(item) => item.id}

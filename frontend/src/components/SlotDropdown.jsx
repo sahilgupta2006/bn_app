@@ -1,6 +1,9 @@
 import React, { useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 
+import AppText from "./AppText";
+
+
 export default function SlotDropdown({ value, onChange, open, setOpen }) {
 
   const options = ["MORNING", "EVENING"];
@@ -12,8 +15,8 @@ export default function SlotDropdown({ value, onChange, open, setOpen }) {
         onPress={() => setOpen(!open)}
         activeOpacity={0.8}
       >
-        <Text style={styles.buttonText}>{value}</Text>
-        <Text style={styles.chevron}>▾</Text>
+        <AppText style={styles.buttonText}>{value}</AppText>
+        <AppText style={styles.chevron}>▾</AppText>
       </TouchableOpacity>
 
       {open && (
@@ -27,14 +30,14 @@ export default function SlotDropdown({ value, onChange, open, setOpen }) {
                 setOpen(false);
               }}
             >
-              <Text
+              <AppText
                 style={[
                   styles.optionText,
                   opt === value && { fontWeight: "700" },
                 ]}
               >
                 {opt}
-              </Text>
+              </AppText>
             </TouchableOpacity>
           ))}
         </View>
