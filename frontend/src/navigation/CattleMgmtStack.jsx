@@ -11,7 +11,12 @@ const Stack = createNativeStackNavigator();
 
 export default function CattleMgmtStack() {
   return (
-    <Stack.Navigator screenOptions={{title: "Cattle Management"}}>
+    <Stack.Navigator screenOptions={{title: "Cattle Management", 
+      headerStyle: {
+        backgroundColor: "green"
+      },
+      headerTintColor :"white"
+    }}>
       <Stack.Screen
         name="CattleHome"
         component={CattleMgmtHomeScreen}

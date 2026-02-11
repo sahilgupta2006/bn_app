@@ -9,7 +9,12 @@ const Stack = createNativeStackNavigator();
 
 export default function DoctorDiscoveryStack() {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator screenOptions={{
+      headerStyle: {
+        backgroundColor:"green"
+      }, 
+      headerTintColor: "white"
+    }}>
       <Stack.Screen name="FindDoctors" options={{title: "Find Doctors"}} component={FindDoctorsScreen} />
       <Stack.Screen name="ViewDoctor" options={{title: "View Doctor"}} component={DoctorDetailsScreen} />
       <Stack.Screen name="DoctorsOnMap" options={{title: "Doctors On The Map"}} component={DoctorsOnMapScreen}/>

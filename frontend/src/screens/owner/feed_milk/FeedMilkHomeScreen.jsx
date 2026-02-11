@@ -112,7 +112,7 @@ export default function FeedMilkHomeScreen({navigation}) {
     navigation.setOptions({
       headerRight: () => (
         <TouchableOpacity onPress={() => setTriggerSubmit(true)} style={{ marginRight: 12 }}>
-          <AppText style={{ fontSize: 16 }}>Submit</AppText>
+          <AppText style={{ color: "white", fontSize: 16 }}>Submit</AppText>
         </TouchableOpacity>
       ),
     });

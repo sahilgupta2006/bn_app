@@ -9,8 +9,13 @@ const Stack = createNativeStackNavigator();
 
 export default function AuthStack() {
   return (
-    <Stack.Navigator>
-      <Stack.Screen name="RoleSelect" component={RoleSelectScreen} options={{ title: "BigNano" }}/>
+    <Stack.Navigator screenOptions={{
+      headerStyle: {
+          backgroundColor: "green"
+        },
+        headerTintColor: "white"
+    }}>
+      <Stack.Screen name="RoleSelect" component={RoleSelectScreen} options={{ title: "Bignano" }}/>
       <Stack.Screen name="Login" component={LoginScreen} options={({ route }) => ({ 
           title: `Login as ${route.params?.role === 'owner' ? 'Cattle Owner' : 'Doctor'}` 
         })}/>
