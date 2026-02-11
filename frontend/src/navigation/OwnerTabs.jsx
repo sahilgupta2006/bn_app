@@ -3,6 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import AppText from '../components/AppText';
 import CattleMgmtStack from './CattleMgmtStack';
 import OwnerMapScreen from '../screens/owner/OwnerMapScreen';
 import OwnerProfileStack from "../navigation/OwnerProfileStack";
@@ -57,7 +58,7 @@ export default function OwnerTabs() {
         options={{
           headerShown: false,
           tabBarIcon: ({ color }) => (
-            <Text style={{ color, fontSize: 20 }}>🏠</Text>
+            <AppText style={{ color, fontSize: 20 }}>🏠</AppText>
           ),
         }}
       />
@@ -67,7 +68,7 @@ export default function OwnerTabs() {
         component={OwnerMapScreen}
         options={{
           tabBarIcon: ({ color }) => (
-            <Text style={{ color, fontSize: 20 }}>📍</Text>
+            <AppText style={{ color, fontSize: 20 }}>📍</AppText>
           ),
         }}
       />
@@ -78,7 +79,7 @@ export default function OwnerTabs() {
         options={{
           headerShown: false,
           tabBarIcon: ({ color, fontSize = 20 }) => (
-            <Text style={{ color, fontSize }}>👤</Text>
+            <AppText style={{ color, fontSize }}>👤</AppText>
           ),
         }}
       />

@@ -19,6 +19,9 @@ import { doctorApi } from "../../../api/doctors";
 import Geolocation from "react-native-geolocation-service";
 import Geocoder from "react-native-geocoding";
 
+import AppText from "../../../components/AppText";
+
+
 import DateTimePicker from "@react-native-community/datetimepicker";
 import Icon from "react-native-vector-icons/MaterialIcons";
 
@@ -175,7 +178,7 @@ export default function EditDoctorProfileScreen() {
   /* -------- UI -------- */
   return (
     <ScrollView style={styles.container}>
-      <Text style={styles.title}>Edit Doctor Profile</Text>
+      <AppText style={styles.title}>Edit Doctor Profile</AppText>
 
       <Field label="Full Name" value={form.full_name}
         onChange={(v) => setForm((p) => ({ ...p, full_name: v }))} />
@@ -183,11 +186,11 @@ export default function EditDoctorProfileScreen() {
       <Field label="Email" value={form.email}
         onChange={(v) => setForm((p) => ({ ...p, email: v }))} />
 
-      <Text style={styles.label}>Date of Birth</Text>
+      <AppText style={styles.label}>Date of Birth</AppText>
       <TouchableOpacity style={styles.dateInput} onPress={() => setShowDatePicker(true)}>
-        <Text style={[styles.dateText, !form.dob && { color: "#94A3B8" }]}>
+        <AppText style={[styles.dateText, !form.dob && { color: "#94A3B8" }]}>
           {form.dob || "Select date"}
-        </Text>
+        </AppText>
       </TouchableOpacity>
 
       {showDatePicker && (
@@ -199,7 +202,7 @@ export default function EditDoctorProfileScreen() {
         />
       )}
 
-      <Text style={styles.label}>Sex</Text>
+      <AppText style={styles.label}>Sex</AppText>
       <View style={styles.toggleRow}>
         {["M", "F"].map((s) => (
           <TouchableOpacity
@@ -207,9 +210,9 @@ export default function EditDoctorProfileScreen() {
             style={[styles.toggleBtn, form.sex === s && styles.toggleActive]}
             onPress={() => setForm((p) => ({ ...p, sex: s }))}
           >
-            <Text style={[styles.toggleText, form.sex === s && styles.toggleTextActive]}>
+            <AppText style={[styles.toggleText, form.sex === s && styles.toggleTextActive]}>
               {s === "M" ? "Male" : "Female"}
-            </Text>
+            </AppText>
           </TouchableOpacity>
         ))}
       </View>
@@ -221,7 +224,7 @@ export default function EditDoctorProfileScreen() {
         onChange={(v) => setForm((p) => ({ ...p, aadhar: v }))} />
 
       {/* -------- address + LOCATION -------- */}
-      <Text style={styles.label}>address</Text>
+      <AppText style={styles.label}>address</AppText>
 
       <View style={styles.addressRow}>
         <TextInput
@@ -239,7 +242,7 @@ export default function EditDoctorProfileScreen() {
       {locationLoading && (
         <View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
           <ActivityIndicator />
-          <Text>Fetching current address</Text>
+          <AppText>Fetching current address</AppText>
         </View>
       )}
 
@@ -250,7 +253,7 @@ export default function EditDoctorProfileScreen() {
         onChange={(v) => setForm((p) => ({ ...p, instagram_id: v }))} />
 
       <TouchableOpacity style={styles.saveBtn} onPress={saveChanges} disabled={saving}>
-        {saving ? <ActivityIndicator color="#FFF" /> : <Text style={styles.saveText}>Save Changes</Text>}
+        {saving ? <ActivityIndicator color="#FFF" /> : <AppText style={styles.saveText}>Save Changes</AppText>}
       </TouchableOpacity>
     </ScrollView>
   );
@@ -259,7 +262,7 @@ export default function EditDoctorProfileScreen() {
 /* -------- SMALL COMPONENT -------- */
 const Field = ({ label, value, onChange }) => (
   <>
-    <Text style={styles.label}>{label}</Text>
+    <AppText style={styles.label}>{label}</AppText>
     <TextInput
       style={styles.input}
       value={value}

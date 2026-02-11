@@ -16,6 +16,9 @@ import {
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { launchImageLibrary } from "react-native-image-picker"; // 🆕
 
+import AppText from '../../components/AppText';
+
+
 import { authService } from "../../api/authService";
 import { uploadApi } from "../../api/uploadApi"; // 🆕
 import { useAuth } from "../../context/AuthContext";
@@ -269,7 +272,7 @@ export default function SignupScreen({ route }) {
         {loading && (
           <View style={{justifyContent: "center", alignItems: "center"}}>
             <ActivityIndicator color="#000" />
-            <Text>Fetching location coordinates</Text>
+            <AppText>Fetching location coordinates</AppText>
           </View>
         )
         }
@@ -280,7 +283,7 @@ export default function SignupScreen({ route }) {
             <Image source={{ uri: photo.uri }} style={styles.photo} />
           ) : (
             <View style={styles.photoPlaceholder}>
-              <Text style={styles.photoText}>Add Photo</Text>
+              <AppText style={styles.photoText}>Add Photo</AppText>
             </View>
           )}
         </TouchableOpacity>
@@ -291,24 +294,24 @@ export default function SignupScreen({ route }) {
             style={[styles.switchBtn, role === "owner" && styles.ownerActive]}
             onPress={() => setRole("owner")}
           >
-            <Text style={[styles.switchText, role === "owner" && styles.switchTextActive]}>
+            <AppText style={[styles.switchText, role === "owner" && styles.switchTextActive]}>
               OWNER
-            </Text>
+            </AppText>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.switchBtn, role === "doctor" && styles.doctorActive]}
             onPress={() => setRole("doctor")}
           >
-            <Text style={[styles.switchText, role === "doctor" && styles.switchTextActive]}>
+            <AppText style={[styles.switchText, role === "doctor" && styles.switchTextActive]}>
               DOCTOR
-            </Text>
+            </AppText>
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.title}>
+        <AppText style={styles.title}>
           Signup as {role === "owner" ? "Cattle Owner" : "Doctor"}
-        </Text>
+        </AppText>
 
         {roleSelected && role === "doctor" ? (
           <View>
@@ -316,7 +319,7 @@ export default function SignupScreen({ route }) {
               ["Veterinary Doctor", "Veterinary Professional", "AI Technician"]
               .map((item) => (
                 <TouchableOpacity key={item} onPress={() => handleRole(item)} style={[styles.submitBtn, {backgroundColor: (roleObj[item] ? "gray" : "white"), borderWidth: 1, borderColor: "#1A1C1E"}]}>
-                  <Text style={[styles.submitText, {color: roleObj[item] ? "white" : "black"}]}>{item}</Text>
+                  <AppText style={[styles.submitText, {color: roleObj[item] ? "white" : "black"}]}>{item}</AppText>
                 </TouchableOpacity>
               ))
               }
@@ -337,18 +340,18 @@ export default function SignupScreen({ route }) {
                     style={[styles.toggleBtn, form.sex === s && styles.toggleActive]}
                     onPress={() => setForm((prev) => ({ ...form, sex: s }))}
                   >
-                    <Text style={[styles.toggleText, form.sex === s && styles.toggleTextActive]}>
+                    <AppText style={[styles.toggleText, form.sex === s && styles.toggleTextActive]}>
                       {s === "M" ? "Male" : "Female"}
-                    </Text>
+                    </AppText>
                   </TouchableOpacity>
                 ))}
               </View>
 
               {/* DOB */}
               <TouchableOpacity style={styles.input} onPress={() => setShowDatePicker(true)}>
-                <Text style={styles.dateText}>
+                <AppText style={styles.dateText}>
                   {form.dob || "Date of Birth (YYYY-MM-DD)"}
-                </Text>
+                </AppText>
               </TouchableOpacity>
 
               {showDatePicker && (
@@ -386,21 +389,21 @@ export default function SignupScreen({ route }) {
         {
           role === "owner" ? (
             <TouchableOpacity style={styles.submitBtn} onPress={handleSignup}>
-              <Text style={styles.submitText}>Create Account</Text>
+              <AppText style={styles.submitText}>Create Account</AppText>
             </TouchableOpacity>
           ) : (!roleSelected ? (
             <TouchableOpacity style={styles.submitBtn}
             onPress={() => setRoleSelected(true)}>
-              <Text style={styles.submitText}>Select Your Role</Text>
+              <AppText style={styles.submitText}>Select Your Role</AppText>
             </TouchableOpacity>
           ) : (
             <View>
               <TouchableOpacity style={styles.submitBtn}
               onPress={() => setRoleSelected(false)}>
-                <Text style={styles.submitText}>Go Back</Text>
+                <AppText style={styles.submitText}>Go Back</AppText>
               </TouchableOpacity>
               <TouchableOpacity style={styles.submitBtn} onPress={handleSignup}>
-                <Text style={styles.submitText}>Create Account</Text>
+                <AppText style={styles.submitText}>Create Account</AppText>
               </TouchableOpacity>
             </View>
           ))

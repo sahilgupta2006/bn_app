@@ -15,6 +15,9 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { doctorApi } from "../../../api/doctors";
 import { useAuth } from "../../../context/AuthContext";
 
+import AppText from "../../../components/AppText";
+
+
 import { launchImageLibrary } from "react-native-image-picker";
 import { updateProfile } from "@react-native-firebase/auth";
 import { uploadApi } from "../../../api/uploadApi";
@@ -150,7 +153,7 @@ export default function DoctorProfileScreen() {
   if (!doctor) {
     return (
       <View style={styles.center}>
-        <Text>Unable to load profile</Text>
+        <AppText>Unable to load profile</AppText>
       </View>
     );
   }
@@ -197,7 +200,7 @@ export default function DoctorProfileScreen() {
                 resizeMode="cover"
               ></Image>)
               : (<View style={styles.modalPhotoFallback}>
-                <Text style={styles.modalInitials}>{initials}</Text>
+                <AppText style={styles.modalInitials}>{initials}</AppText>
               </View>)
             )}
           </View>
@@ -207,9 +210,9 @@ export default function DoctorProfileScreen() {
               style={styles.modalPrimaryBtn}
               onPress={modalPhoto ? updateProfilePhoto : selectImageFromLibrary}
             >
-              <Text style={styles.modalPrimaryText}>
+              <AppText style={styles.modalPrimaryText}>
                 {modalPhoto ? "Update With This Photo" : "Choose Photo"}
-              </Text>
+              </AppText>
             </TouchableOpacity>
 
 
@@ -220,7 +223,7 @@ export default function DoctorProfileScreen() {
                 setPhotoModalVisible(false);
               }}
             >
-              <Text style={styles.modalSecondaryText}>Cancel</Text>
+              <AppText style={styles.modalSecondaryText}>Cancel</AppText>
             </TouchableOpacity>
 
           </View>
@@ -239,18 +242,18 @@ export default function DoctorProfileScreen() {
                 onError={() => setImageError(true)}
               />
             ) : (
-              <Text style={styles.avatarInitials}>{initials}</Text>
+              <AppText style={styles.avatarInitials}>{initials}</AppText>
             )}
           </View>
         </TouchableOpacity>
 
-        <Text style={styles.userName}>{doctor.full_name}</Text>
-        <Text style={styles.userSub}>{doctor.email || "No email provided"}</Text>
+        <AppText style={styles.userName}>{doctor.full_name}</AppText>
+        <AppText style={styles.userSub}>{doctor.email || "No email provided"}</AppText>
 
         <View style={styles.completionWrapper}>
           <View style={styles.completionHeader}>
-            <Text style={styles.completionText}>Profile Completion</Text>
-            <Text style={styles.completionPercent}>{completion}%</Text>
+            <AppText style={styles.completionText}>Profile Completion</AppText>
+            <AppText style={styles.completionPercent}>{completion}%</AppText>
           </View>
           <View style={styles.progressBarBg}>
             <View
@@ -263,19 +266,19 @@ export default function DoctorProfileScreen() {
           style={styles.editButton}
           onPress={() => navigation.navigate("EditDoctorProfile")}
         >
-          <Text style={styles.editButtonText}>Edit Profile</Text>
+          <AppText style={styles.editButtonText}>Edit Profile</AppText>
         </TouchableOpacity>
       </View>
 
       {/* ---------------- ROLES ---------------- */}
       <View style={styles.infoSection}>
-        <Text style={styles.sectionTitle}>Doctor Roles (Verified by us based on provided licenses and qualifications)</Text>
+        <AppText style={styles.sectionTitle}>Doctor Roles (Verified by us based on provided licenses and qualifications)</AppText>
         {doctorRoles.length === 0 ? (
           <InfoRow label="Roles" value="No roles assigned yet" />
         ) : (
           doctorRoles.map(role => (
             <View key={role} style={styles.roleRow}>
-              <Text style={styles.roleText}>{role}</Text>
+              <AppText style={styles.roleText}>{role}</AppText>
             </View>
           ))
         )}
@@ -283,7 +286,7 @@ export default function DoctorProfileScreen() {
 
       {/* ---------------- DETAILS ---------------- */}
       <View style={styles.infoSection}>
-        <Text style={styles.sectionTitle}>Doctor Details</Text>
+        <AppText style={styles.sectionTitle}>Doctor Details</AppText>
 
         <InfoRow label="DOB" value={formatDob(doctor.dob)} />
         <InfoRow label="Sex" value={doctor.sex} />
@@ -307,20 +310,20 @@ export default function DoctorProfileScreen() {
         style={styles.card}
         onPress={() => navigation.navigate("DoctorQualificationsStack")}
       >
-        <Text style={styles.cardText}>🎓 Qualifications</Text>
-        <Text style={styles.arrow}>›</Text>
+        <AppText style={styles.cardText}>🎓 Qualifications</AppText>
+        <AppText style={styles.arrow}>›</AppText>
       </TouchableOpacity>
 
       <TouchableOpacity
         style={styles.card}
         onPress={() => navigation.navigate("DoctorLicensesStack")}
       >
-        <Text style={styles.cardText}>🪪 Licenses</Text>
-        <Text style={styles.arrow}>›</Text>
+        <AppText style={styles.cardText}>🪪 Licenses</AppText>
+        <AppText style={styles.arrow}>›</AppText>
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.logoutButton} onPress={logout}>
-        <Text style={styles.logoutText}>Log Out</Text>
+        <AppText style={styles.logoutText}>Log Out</AppText>
       </TouchableOpacity>
     </ScrollView>
   );
@@ -329,8 +332,8 @@ export default function DoctorProfileScreen() {
 /* ---------------- SMALL COMPONENT ---------------- */
 const InfoRow = ({ label, value }) => (
   <View style={styles.infoRow}>
-    <Text style={styles.infoLabel}>{label}</Text>
-    <Text style={styles.infoValue}>{value || "—"}</Text>
+    <AppText style={styles.infoLabel}>{label}</AppText>
+    <AppText style={styles.infoValue}>{value || "—"}</AppText>
   </View>
 );
 

@@ -16,6 +16,9 @@ import { uploadApi } from "../../../api/uploadApi";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useAuth } from "../../../context/AuthContext";
 
+import AppText from "../../../components/AppText";
+
+
 import { launchImageLibrary } from "react-native-image-picker";
 
 /* ---------------- HELPERS ---------------- */
@@ -149,7 +152,7 @@ export default function OwnerProfileScreen() {
   if (!owner) {
     return (
       <View style={styles.center}>
-        <Text>Unable to load profile</Text>
+        <AppText>Unable to load profile</AppText>
       </View>
     );
   }
@@ -190,7 +193,7 @@ export default function OwnerProfileScreen() {
                   resizeMode="cover"
                 ></Image>)
                 : (<View style={[styles.modalPhotoFallback, {borderWidth: 1, borderColor: "black"}]}>
-                  <Text style={styles.modalInitials}>{initials}</Text>
+                  <AppText style={styles.modalInitials}>{initials}</AppText>
                 </View>)
               )}
             </View>
@@ -200,9 +203,9 @@ export default function OwnerProfileScreen() {
                 style={styles.modalPrimaryBtn}
                 onPress={modalPhoto ? updateProfilePhoto : selectImageFromLibrary}
               >
-                <Text style={styles.modalPrimaryText}>
+                <AppText style={styles.modalPrimaryText}>
                   {modalPhoto ? "Update With This Photo" : "Choose Photo"}
-                </Text>
+                </AppText>
               </TouchableOpacity>
   
   
@@ -213,7 +216,7 @@ export default function OwnerProfileScreen() {
                   setPhotoModalVisible(false);
                 }}
               >
-                <Text style={styles.modalSecondaryText}>Cancel</Text>
+                <AppText style={styles.modalSecondaryText}>Cancel</AppText>
               </TouchableOpacity>
   
             </View>
@@ -231,22 +234,22 @@ export default function OwnerProfileScreen() {
                 onError={() => setImageError(true)}
               />
             ) : (
-              <Text style={styles.avatarInitials}>{initials}</Text>
+              <AppText style={styles.avatarInitials}>{initials}</AppText>
             )}
           </View>
         </TouchableOpacity>
 
-        <Text style={styles.userName}>{owner.full_name}</Text>
+        <AppText style={styles.userName}>{owner.full_name}</AppText>
 
-        <Text style={styles.userPhone}>
+        <AppText style={styles.userPhone}>
           {owner.mobile_number || "Phone not available"}
-        </Text>
+        </AppText>
 
         {/* -------- Profile Completion -------- */}
         <View style={styles.completionWrapper}>
           <View style={styles.completionHeader}>
-            <Text style={styles.completionText}>Profile Completion</Text>
-            <Text style={styles.completionPercent}>{completionPercent}%</Text>
+            <AppText style={styles.completionText}>Profile Completion</AppText>
+            <AppText style={styles.completionPercent}>{completionPercent}%</AppText>
           </View>
 
           <View style={styles.progressBarBg}>
@@ -263,7 +266,7 @@ export default function OwnerProfileScreen() {
           style={styles.editButton}
           onPress={() => navigation.navigate("EditOwnerProfile")}
         >
-          <Text style={styles.editButtonText}>Edit Profile</Text>
+          <AppText style={styles.editButtonText}>Edit Profile</AppText>
         </TouchableOpacity>
       </View>
 
@@ -281,7 +284,7 @@ export default function OwnerProfileScreen() {
       </View>
 
       <TouchableOpacity style={styles.logoutButton} onPress={logout}>
-        <Text style={styles.logoutText}>Log Out</Text>
+        <AppText style={styles.logoutText}>Log Out</AppText>
       </TouchableOpacity>
     </ScrollView>
   );
@@ -290,8 +293,8 @@ export default function OwnerProfileScreen() {
 /* ---------------- INFO ROW ---------------- */
 const InfoRow = ({ label, value }) => (
   <View style={styles.infoRow}>
-    <Text style={styles.infoLabel}>{label}</Text>
-    <Text style={styles.infoValue}>{value || "—"}</Text>
+    <AppText style={styles.infoLabel}>{label}</AppText>
+    <AppText style={styles.infoValue}>{value || "—"}</AppText>
   </View>
 );
 

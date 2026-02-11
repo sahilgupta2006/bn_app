@@ -11,6 +11,8 @@ import {
   ActivityIndicator
 } from 'react-native';
 
+import AppText from "../../../components/AppText";
+
 // import Location from "react-native-location";
 
 import MapView, { Marker } from "react-native-maps"; 
@@ -201,12 +203,12 @@ export default function DoctorsOnMapScreen({ navigation, route }) {
 
                             {/* Always-visible label */}
                             <View style={styles.labelContainer}>
-                                <Text numberOfLines={1} style={styles.labelText}>
+                                <AppText numberOfLines={1} style={styles.labelText}>
                                 {doc.full_name}
-                                </Text>
-                                <Text style={styles.subLabelText}>
+                                </AppText>
+                                <AppText style={styles.subLabelText}>
                                 {Math.round(doc.distance)} m
-                                </Text>
+                                </AppText>
                             </View>
                             </View>
                         </Marker>

@@ -9,6 +9,8 @@ import {
   ActivityIndicator,
 } from "react-native";
 
+import AppText from "../../../components/AppText";
+
 // 1. Updated Imports
 import { pick, isCancel, types } from "@react-native-documents/picker";
 import { doctorLicensesApi } from "../../../api/doctorLicensesApi";
@@ -88,7 +90,7 @@ export default function AddDoctorLicenseScreen({ navigation }) {
   /* ---------------- UI ---------------- */
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Add License</Text>
+      <AppText style={styles.title}>Add License</AppText>
 
       <TextInput
         placeholder="License ID"
@@ -99,7 +101,7 @@ export default function AddDoctorLicenseScreen({ navigation }) {
       />
 
       {/* LICENSE TYPE */}
-      <Text style={styles.label}>License Type</Text>
+      <AppText style={styles.label}>License Type</AppText>
       <View style={styles.row}>
         {LICENSE_TYPES.map((t) => (
           <TouchableOpacity
@@ -110,20 +112,20 @@ export default function AddDoctorLicenseScreen({ navigation }) {
             ]}
             onPress={() => setForm({ ...form, type: t })}
           >
-            <Text
+            <AppText
               style={[
                 styles.chipText,
                 form.type === t && styles.chipTextActive
               ]}
             >
               {t}
-            </Text>
+            </AppText>
           </TouchableOpacity>
         ))}
       </View>
 
       {/* PDF PICKER */}
-      <Text style={styles.label}>License Document (PDF)</Text>
+      <AppText style={styles.label}>License Document (PDF)</AppText>
       <TouchableOpacity 
         style={[
           styles.fileBox, 
@@ -131,9 +133,9 @@ export default function AddDoctorLicenseScreen({ navigation }) {
         ]} 
         onPress={pickDocument}
       >
-        <Text style={styles.fileText}>
+        <AppText style={styles.fileText}>
           {fileMeta ? `✅ ${fileMeta.name}` : "Select PDF document"}
-        </Text>
+        </AppText>
       </TouchableOpacity>
 
       {/* SUBMIT */}
@@ -145,7 +147,7 @@ export default function AddDoctorLicenseScreen({ navigation }) {
         {saving ? (
           <ActivityIndicator color="#FFF" />
         ) : (
-          <Text style={styles.btnText}>Save License</Text>
+          <AppText style={styles.btnText}>Save License</AppText>
         )}
       </TouchableOpacity>
     </View>

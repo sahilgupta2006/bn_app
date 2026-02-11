@@ -1,0 +1,69 @@
+{
+  "migIndex": 1,
+  "data": [
+    {
+      "path": "assets/fonts/GoogleSans-Bold.ttf",
+      "sha1": "2e577a5eecfc65e5e34bc948d4c4f846207c4612"
+    },
+    {
+      "path": "assets/fonts/GoogleSans-BoldItalic.ttf",
+      "sha1": "866a9c858c927305308581346aa2385681e625c9"
+    },
+    {
+      "path": "assets/fonts/GoogleSans-Italic.ttf",
+      "sha1": "4e4f5a4ec5a96c2f99bd3339432a6c838187d42f"
+    },
+    {
+      "path": "assets/fonts/GoogleSans-Medium.ttf",
+      "sha1": "9a24eecc0bc0c617199a6801752a42c00c7f1319"
+    },
+    {
+      "path": "assets/fonts/GoogleSans-MediumItalic.ttf",
+      "sha1": "2e391bf8b320dd0eccb4ada5a099ce018063c4bd"
+    },
+    {
+      "path": "assets/fonts/GoogleSans-Regular.ttf",
+      "sha1": "33a5cb17dc4743ee95efe6dc4b3f75a38c5acbf7"
+    },
+    {
+      "path": "assets/fonts/GoogleSans-SemiBold.ttf",
+      "sha1": "1a37a2ad4e69511f745eacb30f7c0cc362139517"
+    },
+    {
+      "path": "assets/fonts/GoogleSans-SemiBoldItalic.ttf",
+      "sha1": "7ed434486e7a67bcd9381ba06f0fec28a8a3f04c"
+    },
+    {
+      "path": "assets/fonts/GoogleSans_17pt-Bold.ttf",
+      "sha1": "d782a8956f39813ffc07889802ca367406744923"
+    },
+    {
+      "path": "assets/fonts/GoogleSans_17pt-BoldItalic.ttf",
+      "sha1": "6822e56a464219186e464f799e4e5c4832131d2b"
+    },
+    {
+      "path": "assets/fonts/GoogleSans_17pt-Italic.ttf",
+      "sha1": "e791163198b2d8f48d7552f1a87914556b67377d"
+    },
+    {
+      "path": "assets/fonts/GoogleSans_17pt-Medium.ttf",
+      "sha1": "3f5372c0708c15c659ffd49acf6e81caf60d394c"
+    },
+    {
+      "path": "assets/fonts/GoogleSans_17pt-MediumItalic.ttf",
+      "sha1": "107f7bbd048627637f8306640d398ef7c3f10e04"
+    },
+    {
+      "path": "assets/fonts/GoogleSans_17pt-Regular.ttf",
+      "sha1": "7d295a80bb40b03c3f70e3274acbc709a3906699"
+    },
+    {
+      "path": "assets/fonts/GoogleSans_17pt-SemiBold.ttf",
+      "sha1": "554864cc8904366a18bf9c8c75d3622b91bff943"
+    },
+    {
+      "path": "assets/fonts/GoogleSans_17pt-SemiBoldItalic.ttf",
+      "sha1": "9ea090c151f4f7c0e8c7e4588187c3cc1cbe89e8"
+    }
+  ]
+}

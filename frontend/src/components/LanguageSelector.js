@@ -7,31 +7,31 @@ const LanguageSelector = () => {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{translate('select_language')}:</Text>
+      <AppText style={styles.label}>{translate('select_language')}:</AppText>
       <View style={styles.buttonContainer}>
         <TouchableOpacity
           style={[styles.button, locale === 'en' && styles.selectedButton]}
           onPress={() => setLocale('en')}
         >
-          <Text style={[styles.buttonText, locale === 'en' && styles.selectedButtonText]}>
+          <AppText style={[styles.buttonText, locale === 'en' && styles.selectedButtonText]}>
             {translate('english')}
-          </Text>
+          </AppText>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.button, locale === 'hi' && styles.selectedButton]}
           onPress={() => setLocale('hi')}
         >
-          <Text style={[styles.buttonText, locale === 'hi' && styles.selectedButtonText]}>
+          <AppText style={[styles.buttonText, locale === 'hi' && styles.selectedButtonText]}>
             {translate('hindi')}
-          </Text>
+          </AppText>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.button, locale === 'kn' && styles.selectedButton]}
           onPress={() => setLocale('kn')}
         >
-          <Text style={[styles.buttonText, locale === 'kn' && styles.selectedButtonText]}>
+          <AppText style={[styles.buttonText, locale === 'kn' && styles.selectedButtonText]}>
             {translate('kannada')}
-          </Text>
+          </AppText>
         </TouchableOpacity>
       </View>
     </View>

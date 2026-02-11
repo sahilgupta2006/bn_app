@@ -12,6 +12,7 @@ import {
 
 // 1. Updated Imports
 import { pick, isCancel, types } from "@react-native-documents/picker";
+import AppText from "../../../components/AppText";
 
 import { doctorLicensesApi } from "../../../api/doctorLicensesApi";
 import { uploadApi } from "../../../api/uploadApi";
@@ -87,7 +88,7 @@ export default function EditDoctorLicenseScreen({ route, navigation }) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Edit License</Text>
+      <AppText style={styles.title}>Edit License</AppText>
 
       {/* LICENSE ID */}
       <TextInput
@@ -104,24 +105,24 @@ export default function EditDoctorLicenseScreen({ route, navigation }) {
           style={styles.pdfBox}
           onPress={() => openPdf(existingDoc)}
         >
-          <Text style={styles.pdfIcon}>📄</Text>
-          <Text style={styles.pdfText}>View Current License</Text>
+          <AppText style={styles.pdfIcon}>📄</AppText>
+          <AppText style={styles.pdfText}>View Current License</AppText>
         </TouchableOpacity>
       )}
 
       {/* NEW DOC SELECTED */}
       {newDoc && (
         <View style={styles.pdfBox}>
-          <Text style={styles.pdfIcon}>✅</Text>
-          <Text style={[styles.pdfText, { color: "#1A1C1E" }]}>{newDoc.name}</Text>
+          <AppText style={styles.pdfIcon}>✅</AppText>
+          <AppText style={[styles.pdfText, { color: "#1A1C1E" }]}>{newDoc.name}</AppText>
         </View>
       )}
 
       {/* PICK BUTTON */}
       <TouchableOpacity style={styles.pickBtn} onPress={pickPdf}>
-        <Text style={styles.pickText}>
+        <AppText style={styles.pickText}>
           {newDoc ? "Change PDF" : "Update License PDF"}
-        </Text>
+        </AppText>
       </TouchableOpacity>
 
       {/* SAVE */}
@@ -133,7 +134,7 @@ export default function EditDoctorLicenseScreen({ route, navigation }) {
         {saving ? (
           <ActivityIndicator color="#FFF" />
         ) : (
-          <Text style={styles.btnText}>Save Changes</Text>
+          <AppText style={styles.btnText}>Save Changes</AppText>
         )}
       </TouchableOpacity>
     </View>
