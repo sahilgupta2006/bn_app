@@ -305,13 +305,13 @@ export default function EditDoctorProfileScreen() {
         onChange={(v) => setForm((prev) => ({ ...prev, aadhar: v }))}
       />
 
-      <AppText style={styles.label}>address</AppText>
+      <AppText style={styles.label}>Address</AppText>
 
     <View style={styles.addressRow}>
       <TextInput
         style={[styles.input, { flex: 1 }]}
         value={form.address}
-        placeholder="address"
+        placeholder="Address"
         placeholderTextColor="#94A3B8"
         onChangeText={(v) =>
           setForm((prev) => ({ ...prev, address: v }))

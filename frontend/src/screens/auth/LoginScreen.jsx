@@ -9,6 +9,9 @@ import { useAuth } from "../../context/AuthContext";
 
 import AppText from '../../components/AppText';
 
+import PhoneIcon from "../../components/icons/PhoneIcon";
+import LockIcon from "../../components/icons/LockIcon";
+
 export default function LoginScreen({ route, navigation }) {
   const { role } = route.params;
   const { login } = useAuth();
@@ -93,7 +96,11 @@ export default function LoginScreen({ route, navigation }) {
     >
       <View style={styles.inner}>
         <View style={styles.header}>
-          <AppText style={styles.emoji}>{!confirm ? "📱" : "🔐"}</AppText>
+          {confirm ? (
+            <PhoneIcon />
+          ) : (
+            <LockIcon />
+          )}
           <AppText style={styles.title}>{!confirm ? "Verification" : "Enter Code"}</AppText>
           <AppText style={styles.subtitle}>
             {!confirm 
@@ -154,7 +161,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 12, fontWeight: "700", color: "#2196F3", textTransform: "uppercase", marginBottom: 5 },
   input: { fontSize: 20, color: "#1A1C1E", fontWeight: "600" },
   button: { 
-    backgroundColor: "#2196F3", paddingVertical: 18, borderRadius: 16, 
+    backgroundColor: "black", paddingVertical: 18, borderRadius: 16, 
     alignItems: "center", elevation: 6 
   },
   buttonDisabled: { backgroundColor: "#A0A5AB" },

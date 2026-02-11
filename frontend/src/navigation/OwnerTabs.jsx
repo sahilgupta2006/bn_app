@@ -11,6 +11,10 @@ import OwnerHomeScreen from '../screens/owner/OwnerHomeScreen';
 import OwnerHomeStack from './OwnerHomeStack';
 import FindDoctorsScreen from "../screens/owner/doctor_discovery/FindDoctorsScreen";
 
+import HomeIcon from "../components/icons/HomeIcon";
+import ProfileIcon from "../components/icons/ProfileIcon";
+import MapIcon from "../components/icons/MapIcon";
+
 const Tab = createBottomTabNavigator();
 
 export default function OwnerTabs() {
@@ -21,7 +25,7 @@ export default function OwnerTabs() {
       screenOptions={{
         headerShown: true,
         headerStyle: {
-          backgroundColor: '#F5F7FA',
+          backgroundColor: 'green',
           elevation: 0,
           shadowOpacity: 0,
         },
@@ -58,7 +62,7 @@ export default function OwnerTabs() {
         options={{
           headerShown: false,
           tabBarIcon: ({ color }) => (
-            <AppText style={{ color, fontSize: 20 }}>🏠</AppText>
+            <HomeIcon size={26} />
           ),
         }}
       />
@@ -68,7 +72,7 @@ export default function OwnerTabs() {
         component={OwnerMapScreen}
         options={{
           tabBarIcon: ({ color }) => (
-            <AppText style={{ color, fontSize: 20 }}>📍</AppText>
+            <MapIcon size={26} />
           ),
         }}
       />
@@ -79,7 +83,7 @@ export default function OwnerTabs() {
         options={{
           headerShown: false,
           tabBarIcon: ({ color, fontSize = 20 }) => (
-            <AppText style={{ color, fontSize }}>👤</AppText>
+            <ProfileIcon size={26} />
           ),
         }}
       />
