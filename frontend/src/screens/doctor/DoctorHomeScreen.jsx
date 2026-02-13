@@ -13,6 +13,17 @@ import {
 import { doctorApi } from "../../api/doctors";
 
 import AppText from "../../components/AppText";
+import CowIcon from "../../components/icons/CowIcon";
+import DoctorIcon from "../../components/icons/DoctorIcon";
+import MilkIcon from "../../components/icons/MilkIcon";
+import HealthIcon from "../../components/icons/HealthIcon";
+import MoneyIcon from "../../components/icons/MoneyIcon";
+import KnowledgeIcon from "../../components/icons/KnowledgeIcon";
+import NotificationIcon from "../../components/icons/NotificationIcon";
+import AnalyticsIcon from "../../components/icons/AnalyticsIcon";
+import RecordIcon from "../../components/icons/RecordIcon";
+
+
 
 // /* ---------------- DUMMY VISITS (DEMO DATA) ---------------- */
 
@@ -43,7 +54,7 @@ import AppText from "../../components/AppText";
 //   },
 // ];
 
-const Card = ({title, descr, emoji}) => {
+const Card = ({title, descr, type}) => {
   return (
     <View style={{
       paddingLeft: 5,
@@ -54,16 +65,25 @@ const Card = ({title, descr, emoji}) => {
             {
             padding: 10,
             borderRadius: 10,
-            backgroundColor: "black",
+            backgroundColor: "white",
             flexDirection: "row",
-            justifyContent: "space-between"
+            justifyContent: "space-between",
+            elevation:2
           }
           }>
           <View>
-            <AppText style={{fontSize: 18, color: "white", fontWeight: "bold"}}>{title}</AppText>
-            <AppText style={{fontSize: 10, color: "white"}}>{descr}</AppText>
+            <AppText style={{fontSize: 18, color: "black", fontWeight: "bold"}}>{title}</AppText>
+            <AppText style={{fontSize: 10, color: "black"}}>{descr}</AppText>
           </View>
-            <AppText style={{fontSize: 24}}>{emoji}</AppText>
+            {(type === "cow") && <CowIcon />}
+            {(type === "doctor") && <DoctorIcon />}
+            {(type === "feed-milk") && <MilkIcon />}
+            {(type === "family-health") && <HealthIcon />}
+            {(type === "trade-cattle") && <MoneyIcon />}
+            {(type === "knowledge") && <KnowledgeIcon />}
+            {(type === "notifications") && <NotificationIcon />}
+            {(type === "analytics") && <AnalyticsIcon />}
+            {(type === "record") && <RecordIcon />}
             
           </TouchableOpacity>
         </View>
@@ -130,12 +150,12 @@ export default function DoctorHomeScreen() {
         <Card
         title={"Previous Medical Visits"}
         descr={"View your previous medical visits"}
-        emoji={"📝"}>
+        type={"record"}>
         </Card>
 
         <Card title={"Schedule Appointment"} 
         descr={"Schedule a new medical visit"}
-        emoji={"🧑‍⚕️"}>
+        type={"doctor"}>
         </Card>
         
       </View>

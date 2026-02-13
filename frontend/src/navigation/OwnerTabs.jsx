@@ -31,7 +31,6 @@ export default function OwnerTabs() {
         },
         headerTitleStyle: {
           fontWeight: '800',
-          color: '#1A1C1E',
           fontSize: 20,
         },
 
@@ -74,6 +73,7 @@ export default function OwnerTabs() {
           tabBarIcon: ({ color }) => (
             <MapIcon size={26} />
           ),
+          headerTintColor: "white"
         }}
       />
 

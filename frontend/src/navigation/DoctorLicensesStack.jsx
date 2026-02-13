@@ -9,7 +9,12 @@ const Stack = createNativeStackNavigator();
 
 export default function DoctorLicensesStack() {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator screenOptions={{
+      headerTintColor: "white",
+      headerStyle: {
+        backgroundColor: "green"
+      }
+    }}>
       <Stack.Screen
         name="DoctorLicenses"
         component={DoctorLicensesScreen}
