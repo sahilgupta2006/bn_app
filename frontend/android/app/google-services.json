@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "1056217142242",
-    "project_id": "bn-app-bbcdc",
-    "storage_bucket": "bn-app-bbcdc.firebasestorage.app"
+    "project_number": "256966430872",
+    "project_id": "bn-app-5eab1",
+    "storage_bucket": "bn-app-5eab1.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1056217142242:android:9e17901f72c02598695fbb",
+        "mobilesdk_app_id": "1:256966430872:android:f070979aecb49cf831c0ed",
         "android_client_info": {
           "package_name": "com.bignano.app"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBY1CWWTBZ02_FuPXdUj7cGCVrasUjRfrE"
+          "current_key": "AIzaSyC8MgII7ESinZwCahWGd1diWNdgsUe_eLI"
         }
       ],
       "services": {
