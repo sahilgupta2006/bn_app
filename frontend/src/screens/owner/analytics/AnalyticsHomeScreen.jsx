@@ -280,7 +280,7 @@ export default function AnalyticsHomeScreen() {
                     return (
                         // <AppText>TODO: cattle list to individually show a cattles analytics</AppText>
                         <>
-                            <AppText style={{fontSize: 18, fontWeight: "bold"}}>Your Cattles:</AppText>
+                            <AppText style={{fontSize: 18, fontWeight: "bold"}}>My Cattles:</AppText>
                             <FlatList 
                             data={cattleList}
                             keyExtractor={(item) => item.id}

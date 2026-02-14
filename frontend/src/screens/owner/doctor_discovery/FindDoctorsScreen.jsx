@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
 
   sectionTitle: {
     fontSize: 16,
-    fontWeight: "600",
+    fontWeight: "700",
     marginVertical: 12,
   },
 
@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
 
   cardName: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: "700",
   },
 
   cardSub: {

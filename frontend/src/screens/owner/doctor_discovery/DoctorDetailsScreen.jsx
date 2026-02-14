@@ -40,9 +40,9 @@ export default function DoctorDetailsScreen({ route, navigation }) {
 
       {/* Info Cards */}
       <View style={styles.infoCard}>
+        <InfoRow icon="briefcase" label="Speciality" value={doctor.specifications ? doctor.specifications.join(" | ") : "N/A"} />
         <InfoRow icon="phone" label="Mobile" value={doctor.mobile_numbers.join(" | ")} />
         <InfoRow icon="email" label="Email" value={doctor.email || "N/A"} />
-        <InfoRow icon="briefcase" label="Speciality" value={doctor.specifications ? doctor.specifications.join(" | ") : "N/A"} />
         <InfoRow icon="map-marker" label="Address" value={doctor.address} />
       </View>
 
