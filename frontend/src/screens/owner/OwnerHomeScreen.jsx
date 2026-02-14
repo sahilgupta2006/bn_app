@@ -6,6 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
+  Linking,
   RefreshControl,
 } from "react-native";
 import { ownerApi } from "../../api/owners";
@@ -19,6 +20,8 @@ import MoneyIcon from "../../components/icons/MoneyIcon";
 import KnowledgeIcon from "../../components/icons/KnowledgeIcon";
 import NotificationIcon from "../../components/icons/NotificationIcon";
 import AnalyticsIcon from "../../components/icons/AnalyticsIcon";
+
+import FarmBanner from "../../components/icons/FarmBanner";
 
 const Card = ({ title, descr, type, onPress }) => {
   return (
@@ -89,78 +92,102 @@ export default function OwnerHomeScreen({navigation}) {
 
 
   return (
-    <ScrollView
-      style={styles.container}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-      }
-    >
-      <View style={styles.grid}>
-        <Card
-          title="Doctor Consultation"
-          descr="Find Nearby Vets"
-          type={"doctor"}
-          onPress={() => navigation.navigate("DoctorDiscovery")}
-        />
-
-        <Card
-          title="Cattle Management"
-          descr="View / Add cattle"
-          type={"cow"}
-          onPress={() => navigation.navigate("CattleMgmtStack")}
-        />
-
-        <Card
-          title="Feed & Milk Utilities"
-          descr="Cattle Feed and Milk Management"
-          type={"feed-milk"}
-          onPress={() => navigation.navigate("FeedMilk")}
-        />
-
-
-        <Card
-          title="Family Health"
-          descr="View Complete Records of Your Cattles"
-          type="family-health"
-        />
-
-        <Card
-          title="Trade Cattles"
-          descr="Buy or Sell Cattles"
-          type="trade-cattle"
-        />
-
-        <Card
-          title="Knowledge"
-          descr="Learn More About Animal Husbandry"
-          type="knowledge"
-        />
-
-        <Card
-          title="Notifications"
-          descr="View Your Notifications"
-          type="notifications"
-        />
-
-        <Card
-          title="Analytics"
-          descr="View Cattle Analytics"
-          type="analytics"
-          onPress={() => navigation.navigate("Analytics")}
-        />
+    <View style={{flex: 1, padding: 10}}>
+      <View style={{position: "relative"}}>
+        <AppText style={{position: "absolute", fontSize: 30, fontWeight: "bold"}}>Namaste, {owner.full_name}!</AppText>
+        <FarmBanner style={{borderRadius: 12, borderWidth: 2, opacity: 0.7}}/>
+        <Text style={[styles.attribution, {opacity: 0.29, fontSize: 10}]}>
+          Nature illustrations by{" "}
+          <Text
+            style={styles.attributionLink}
+            onPress={() => Linking.openURL("https://storyset.com/nature")}
+          >
+            Storyset
+          </Text>
+        </Text>
       </View>
+      
+      <Text></Text>
+      <AppText style={{fontWeight: "700"}}>Quick Actions</AppText>
+      <ScrollView
+        style={styles.container}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+        horizontal
+      >
+        <View style={styles.grid}>
+          <Card
+            title="Doctor Consultation"
+            descr="Find Nearby Vets"
+            type={"doctor"}
+            onPress={() => navigation.navigate("DoctorDiscovery")}
+          />
 
-    </ScrollView>
+          <Card
+            title="Cattle Management"
+            descr="View / Add cattle"
+            type={"cow"}
+            onPress={() => navigation.navigate("CattleMgmtStack")}
+          />
+
+          <Card
+            title="Feed & Milk Utilities"
+            descr="Cattle Feed and Milk Management"
+            type={"feed-milk"}
+            onPress={() => navigation.navigate("FeedMilk")}
+          />
+
+
+          <Card
+            title="Family Health"
+            descr="View Complete Records of Your Cattles"
+            type="family-health"
+          />
+
+          <Card
+            title="Trade Cattles"
+            descr="Buy or Sell Cattles"
+            type="trade-cattle"
+          />
+
+          <Card
+            title="Knowledge"
+            descr="Learn More About Animal Husbandry"
+            type="knowledge"
+          />
+
+          <Card
+            title="Notifications"
+            descr="View Your Notifications"
+            type="notifications"
+          />
+
+          <Card
+            title="Analytics"
+            descr="View Cattle Analytics"
+            type="analytics"
+            onPress={() => navigation.navigate("Analytics")}
+          />
+        </View>
+
+      </ScrollView>
+    </View>
+    
   );
 }
 
 /* ---------- Styles ---------- */
 
 const styles = StyleSheet.create({
+  attribution: {
+    fontStyle: "italic",
+    fontWeight: "100"
+  },
 
   grid: {
   flexDirection: "row",
-  flexWrap: "wrap",
+  // flexWrap: "wrap",
   justifyContent: "space-between",
   marginTop: 10,
   paddingRight: 10,
@@ -168,12 +195,16 @@ const styles = StyleSheet.create({
 },
 
 tile: {
-  width: "48%",
+  width: "180",
+  height: "180",
+  // width: "auto",
+  // height: "auto",
   aspectRatio: 1,              // square but not huge
   backgroundColor: "#FFFFFF",  // clean white
   borderRadius: 16,
   padding: 14,                 // reduced padding
   marginBottom: 14,
+  marginRight: 10,
 
   // subtle elevation
   shadowColor: "#000",
