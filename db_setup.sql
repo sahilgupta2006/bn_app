@@ -77,18 +77,20 @@ UPDATE "doctors"
 SET "search_vector_name" =
     "to_tsvector"('english', coalesce("full_name", ''));
 
-CREATE FUNCTION "doctors_search_vector_name_update()" RETURNS trigger AS $$
+CREATE OR REPLACE FUNCTION doctors_search_vector_name_update()
+RETURNS trigger AS $$
 BEGIN
-  "NEW"."search_vector_name" :=
-    "to_tsvector"('english', coalesce(NEW.full_name, ''));
-  RETURN "NEW";
+  NEW.search_vector_name :=
+    to_tsvector('english', coalesce(NEW.full_name, ''));
+  RETURN NEW;
 END;
-$$ LANGUAGE "plpgsql";
+$$ LANGUAGE plpgsql;
 
-CREATE TRIGGER "doctors_search_vector_name_trigger"
-BEFORE INSERT OR UPDATE ON "doctors"
+CREATE TRIGGER doctors_search_vector_name_trigger
+BEFORE INSERT OR UPDATE ON doctors
 FOR EACH ROW
-EXECUTE FUNCTION "doctors_search_vector_name_update()";
+EXECUTE FUNCTION doctors_search_vector_name_update();
+
 
 CREATE INDEX idx_doctors_search_vector_name
 ON doctors

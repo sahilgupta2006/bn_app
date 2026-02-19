@@ -2,7 +2,7 @@ import axios from "axios";
 import auth from "@react-native-firebase/auth";
 
 const apiClient = axios.create({
-  baseURL: "http://172.18.2.75:3000/api",
+  baseURL: "http://192.168.0.169:3000/api",
   timeout: 15000,
   headers: {
     "Content-Type": "application/json",
@@ -26,6 +26,12 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
+    console.error("API Error Debug:", {
+      status: error.response?.status,
+      data: error.response?.data,
+      message: error.message,
+      config: error.config?.url
+    });
     const normalizedError = {
       status: error.response?.status,
       error: error.response?.data?.error || "UNKNOWN_ERROR",
