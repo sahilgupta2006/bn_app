@@ -26,6 +26,12 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
+    console.error("API Error Debug:", {
+      status: error.response?.status,
+      data: error.response?.data,
+      message: error.message,
+      config: error.config?.url
+    });
     const normalizedError = {
       status: error.response?.status,
       error: error.response?.data?.error || "UNKNOWN_ERROR",
