@@ -1,13 +1,38 @@
-import { StyleSheet, Text, View, Image, TouchableOpacity, ScrollView } from "react-native";
+import { StyleSheet, Text, View, Image, TouchableOpacity, ScrollView, Linking, Alert, ImageBackground } from "react-native";
 import { useEffect, useState } from "react";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 
 import AppText from "../../../components/AppText";
 
+const FALLBACK_IMAGE = require("../../../assets/profile_placeholder.jpg");
 
 export default function DoctorDetailsScreen({ route, navigation }) {
   const { doctor } = route.params;
   const [str, setStr] = useState([]);
+
+  const openDialer = async (number) => {
+    const cleaned = number.replace(/\D/g, "");
+
+    const url = `tel:${cleaned}`;
+
+    try {
+      await Linking.openURL(url);
+    } catch (err) {
+      Alert.alert("Error", "Unable to open dialer");
+    }
+  };
+
+  const openWhatsApp = async (number) => {
+    const cleaned = number.replace(/\D/g, "");
+
+    const url = `https://wa.me/${cleaned}`;
+
+    try {
+      await Linking.openURL(url);
+    } catch (err) {
+      Alert.alert("Error", "Unable to open WhatsApp");
+    }
+  };
 
   const func = () => {
     let str = [];
@@ -23,25 +48,58 @@ export default function DoctorDetailsScreen({ route, navigation }) {
     <ScrollView contentContainerStyle={styles.container}>
       
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, {flexDirection: "column"}]}>
         {/* <Text>{doctor.profile_photo}</Text> */}
-        <Image
-          source={{ uri: doctor.profile_photo }}
-          style={styles.avatar}
-        />
-        <AppText style={styles.name}>{doctor.full_name}</AppText>
-        <AppText style={styles.type}>{(str === "") ? "Vet Doctor" : str}</AppText>
-
-        <View style={styles.ratingRow}>
-          <Icon name="star" size={16} color="#F59E0B" />
-          <AppText style={styles.ratingText}>{doctor.rating}</AppText>
+        <View style={styles.header}>
+          <View style={styles.imageWrapper}>
+            <ImageBackground
+              source={FALLBACK_IMAGE}
+              style={styles.image}
+              resizeMode="contain"
+              imageStyle={{ borderRadius: 10 }}
+            >
+              <Image
+                source={{ uri: doctor.profile_photo }}
+                style={styles.image}
+                resizeMode="cover"
+              />
+            </ImageBackground>
+          </View>
+          <View style={{flexDirection: "column"}}>
+            <AppText style={styles.name}>{doctor.full_name}</AppText>
+            <AppText style={{color: "#2563EB", lineHeight: 15}}>{(str === "") ? "Vet Doctor" : str}</AppText>
+            <View style={styles.ratingRow}> <Icon name="star" size={16} color="#F59E0B" /> 
+              <AppText style={styles.ratingText}>{doctor.rating}</AppText> 
+            </View>
+          </View>
         </View>
       </View>
 
       {/* Info Cards */}
       <View style={styles.infoCard}>
         <InfoRow icon="briefcase" label="Speciality" value={doctor.specifications ? doctor.specifications.join(" | ") : "N/A"} />
-        <InfoRow icon="phone" label="Mobile" value={doctor.mobile_numbers.join(" | ")} />
+        <View style={styles.infoRow}>
+          <Icon name="phone" size={20} color="#2563EB" />
+          <View style={{ marginLeft: 10, flex: 1 }}>
+            <AppText style={styles.infoLabel}>Mobile</AppText>
+
+            {doctor.mobile_numbers.map((num, index) => (
+              <View key={index} style={styles.phoneRow}>
+                <AppText style={styles.infoValue}>{num}</AppText>
+
+                <View style={styles.actionIcons}>
+                  <TouchableOpacity onPress={() => openDialer(num)}>
+                    <Icon name="phone-outline" size={20} color="#2563EB" />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity onPress={() => openWhatsApp(num)}>
+                    <Icon name="whatsapp" size={20} color="#25D366" />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
         <InfoRow icon="email" label="Email" value={doctor.email || "N/A"} />
         <InfoRow icon="map-marker" label="Address" value={doctor.address} />
       </View>
@@ -51,8 +109,9 @@ export default function DoctorDetailsScreen({ route, navigation }) {
         activeOpacity={0.8}
         style={styles.button}
         onPress={() => {
-          console.log("Schedule appointment with", doctor.full_name);
+          // console.log("Schedule appointment with", doctor.full_name);
           // navigation.navigate("ScheduleAppointment", { doctor });
+          navigation.navigate("BookAppointment", { doctor });
         }}
       >
         <AppText style={styles.buttonText}>Schedule Appointment</AppText>
@@ -87,7 +146,10 @@ const styles = StyleSheet.create({
 
   header: {
     alignItems: "center",
-    marginBottom: 20
+    justifyContent: "center",
+    marginBottom: 20,
+    flexDirection: "row",
+    gap: 10
   },
 
   avatar: {
@@ -112,7 +174,8 @@ const styles = StyleSheet.create({
   ratingRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 4
+    // justifyContent: "center",
+    marginTop: 0
   },
 
   ratingText: {
@@ -157,5 +220,30 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 15,
     fontWeight: "600"
-  }
+  },
+  phoneRow: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  marginTop: 6
+},
+
+actionIcons: {
+  flexDirection: "row",
+  gap: 14
+},
+
+imageWrapper: {
+  width: 100,
+  height: 100,
+  borderRadius: 10,
+  overflow: "hidden",
+  marginBottom: 6,
+  backgroundColor: "#EEE", // 👈 helps placeholder feel intentional
+},
+
+image: {
+  width: "100%",
+  height: "100%",
+},
 });

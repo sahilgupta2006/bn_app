@@ -27,7 +27,9 @@ function buildUpdateCattleQuery(tagId, payload, allowedFields) {
     let updatesInMilk = false;
 
     for (const key of keys) {
-        setClauses.push(`${key} = $${idx}`);
+        if (key !== "cattle_name") setClauses.push(`${key} = $${idx}`);
+        else setClauses.push(`name = $${idx}`)
+        
         values.push(payload[key]);
         if (key === "in_milk") updatesInMilk = true;
         idx++;

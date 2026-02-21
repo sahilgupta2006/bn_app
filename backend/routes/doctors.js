@@ -20,7 +20,10 @@ const DOCTOR_ALLOWED_FIELDS = new Set([
   "location",
   "aadhar",
   "facebook_id",
-  "instagram_id"
+  "instagram_id",
+  "is_vd",
+  "is_vp",
+  "is_ait"
 ]);
 
 const DOCTOR_SPECS = Object.values(DOCTOR_SPECIALIZATIONS);
@@ -29,11 +32,13 @@ module.exports = function doctorsRouter(app) {
 
   
   app.patch("/api/doctors/me", firebaseAuth, async (req, res) => {
+    const client = await db.connect();
+
     try {
       const firebaseUid = req.firebaseUid;
       const payload = req.body;
 
-      const doctorRes = await db.query(
+      const doctorRes = await client.query(
         `
         SELECT doctor_id
         FROM doctors_mobile_numbers
@@ -56,6 +61,13 @@ module.exports = function doctorsRouter(app) {
         return res.status(400).json({ error: "INVALID_LANGUAGE_PREF" });
       }
 
+      if (payload.specificationsObj && (!Object.keys(payload.specificationsObj) || 
+        Object.keys(payload.specificationsObj).length !== 13)) {
+        return res.status(400).json({
+          error: "INVALID_DOCTOR_SPECIFICATIONS"
+        });
+      }
+
       const query = buildUpdateQuery(
         "doctors",
         "id",
@@ -64,7 +76,49 @@ module.exports = function doctorsRouter(app) {
         DOCTOR_ALLOWED_FIELDS
       );
 
+      await client.query("BEGIN");
+
       const result = await db.query(query.text, query.values);
+
+      if (payload.specificationsObj) {
+        const toInsert = [];
+        const toDelete = [];
+
+        for (const [idx, val] of Object.entries(payload.specificationsObj)) {
+          const specId = DOCTOR_SPECIALIZATIONS[idx];
+          if (!specId) continue;
+
+          if (val === true) {
+            toInsert.push(specId);
+          } else if (val === false) {
+            toDelete.push(specId);
+          }
+        }
+
+        if (toInsert.length > 0) {
+          await client.query(
+            `
+            INSERT INTO doctors_specifications_mapping (doctor_id, specification_id)
+            SELECT $1, UNNEST($2::int[])
+            ON CONFLICT DO NOTHING
+            `,
+            [doctorId, toInsert]
+          );
+        }
+
+        if (toDelete.length > 0) {
+          await client.query(
+            `
+            DELETE FROM doctors_specifications_mapping
+            WHERE doctor_id = $1
+            AND specification_id = ANY($2::int[])
+            `,
+            [doctorId, toDelete]
+          );
+        }
+      }
+
+      await client.query("COMMIT");
 
       return res.status(200).json({
         message: "DOCTOR_UPDATED",
@@ -72,12 +126,15 @@ module.exports = function doctorsRouter(app) {
       });
 
     } catch (error) {
+      await client.query("ROLLBACK");
       if (error.message === "NO_VALID_FIELDS") {
         return res.status(400).json({ error: "NO_VALID_FIELDS" });
       }
 
       console.error("Error updating doctor:", error);
       return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
+    } finally {
+      client.release();
     }
   });
 
@@ -104,14 +161,7 @@ module.exports = function doctorsRouter(app) {
       const doctorRes = await db.query(
         `
         SELECT 
-          d.id,
-          d.profile_photo,
-          d.full_name,
-          d.rating,
-          d.address,
-          d.is_vd,
-          d.is_ait,
-          d.is_vp,
+          d.*,
           ARRAY_AGG(DISTINCT ds.specification)
             FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
           ARRAY_AGG(DISTINCT dmn.mobile_number) 

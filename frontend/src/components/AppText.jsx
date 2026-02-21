@@ -5,7 +5,7 @@ export default function AppText({ style, ...props }) {
   // Flatten style (handles array or object)
   const flattenedStyle = StyleSheet.flatten(style) || {};
 
-  let fontFamily = 'GoogleSans-Regular';
+  let fontFamily = 'GoogleSans-Medium';
 
   if (
     flattenedStyle.fontWeight === 'bold' ||

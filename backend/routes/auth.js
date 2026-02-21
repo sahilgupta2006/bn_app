@@ -17,6 +17,12 @@ module.exports = function authRouter(app) {
    */
   app.post("/api/auth/login", firebaseAuth, async (req, res) => {
     const firebaseUid = req.firebaseUid;
+    const fcm_token = req.body.fcm_token;
+
+    if (!fcm_token) return res.status(400).json({
+      error: "MISSING_FIELDS"
+    });
+
     console.log("someone tryna log in");
 
     try {
@@ -44,11 +50,23 @@ module.exports = function authRouter(app) {
       if (ownerResult.rows.length > 0) {
         roles.push("owner");
         identities.owner_id = ownerResult.rows[0].owner_id;
+        await db.query(
+          `INSERT INTO device_tokens 
+          (user_type, user_id, fcm_token)
+          VALUES ('OWNER', $1, $2) ON CONFLICT DO NOTHING;`,
+          [identities.owner_id, fcm_token]
+        );
       }
 
       if (doctorResult.rows.length > 0) {
         roles.push("doctor");
         identities.doctor_id = doctorResult.rows[0].doctor_id;
+        await db.query(
+          `INSERT INTO device_tokens 
+          (user_type, user_id, fcm_token)
+          VALUES ('DOCTOR', $1, $2) ON CONFLICT DO NOTHING;`,
+          [identities.doctor_id, fcm_token]
+        );
       }
 
       if (roles.length === 0) {
@@ -83,6 +101,8 @@ module.exports = function authRouter(app) {
     const aadhar = req.body.aadhar;
     const address = req.body.address;
     const selected_specifications = req.body.selected_specifications;
+    
+    const fcm_token = req.body.fcm_token;
 
     if (
       typeof location.lat !== "number" ||
@@ -96,6 +116,7 @@ module.exports = function authRouter(app) {
     }
 
     if (
+      !fcm_token ||
       !address ||
       !profilePhoto ||
       !fullName ||
@@ -174,6 +195,13 @@ module.exports = function authRouter(app) {
           ) VALUES ($1, $2, $3)
           `,
           [phoneNumber, firebaseUid, ownerUid]
+        );
+
+        await client.query(
+          `INSERT INTO device_tokens 
+          (user_type, user_id, fcm_token)
+          VALUES ('OWNER', $1, $2) ON CONFLICT DO NOTHING;`,
+          [ownerUid, fcm_token]
         );
 
         await client.query("COMMIT");
@@ -267,6 +295,13 @@ module.exports = function authRouter(app) {
           );
         }
 
+        await client.query(
+          `INSERT INTO device_tokens 
+          (user_type, user_id, fcm_token)
+          VALUES ('DOCTOR', $1, $2) ON CONFLICT DO NOTHING;`,
+          [doctorUid, fcm_token]
+        );
+
         await client.query("COMMIT");
 
         return res.status(201).json({ message: "NEW_DOCTOR_CREATED" });
@@ -278,6 +313,57 @@ module.exports = function authRouter(app) {
       return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
     } finally {
       client.release();
+    }
+  });
+
+  app.post("/api/auth/update-fcm", firebaseAuth, async (req, res) => {
+    const firebaseUid = req.firebaseUid;
+    const { fcm_token } = req.body;
+
+    if (!fcm_token) {
+      return res.status(400).json({ error: "MISSING_FCM_TOKEN" });
+    }
+
+    try {
+      // Check owner
+      const ownerResult = await db.query(
+        `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1`,
+        [firebaseUid]
+      );
+
+      if (ownerResult.rows.length > 0) {
+        await db.query(
+          `INSERT INTO device_tokens (user_type, user_id, fcm_token)
+          VALUES ('OWNER', $1, $2)
+          ON CONFLICT DO NOTHING`,
+          [ownerResult.rows[0].owner_id, fcm_token]
+        );
+
+        return res.status(200).json({ message: "TOKEN_UPDATED" });
+      }
+
+      // Check doctor
+      const doctorResult = await db.query(
+        `SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid = $1`,
+        [firebaseUid]
+      );
+
+      if (doctorResult.rows.length > 0) {
+        await db.query(
+          `INSERT INTO device_tokens (user_type, user_id, fcm_token)
+          VALUES ('DOCTOR', $1, $2)
+          ON CONFLICT DO NOTHING`,
+          [doctorResult.rows[0].doctor_id, fcm_token]
+        );
+
+        return res.status(200).json({ message: "TOKEN_UPDATED" });
+      }
+
+      return res.status(404).json({ error: "USER_NOT_FOUND" });
+
+    } catch (err) {
+      console.error(err);
+      return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
     }
   });
 

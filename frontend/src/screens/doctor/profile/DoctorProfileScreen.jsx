@@ -129,6 +129,7 @@ export default function DoctorProfileScreen() {
     try {
       setLoading(true);
       const data = await doctorApi.getMe();
+      // Alert.alert("test", JSON.stringify(data));
       setDoctor(data);
       setImageError(false);
     } catch {
@@ -248,6 +249,7 @@ export default function DoctorProfileScreen() {
         </TouchableOpacity>
 
         <AppText style={styles.userName}>{doctor.full_name}</AppText>
+        <AppText style={styles.userSub}>{doctor.mobile_numbers.join(" | ") || "No phone provided"}</AppText>
         <AppText style={styles.userSub}>{doctor.email || "No email provided"}</AppText>
 
         <View style={styles.completionWrapper}>
@@ -272,7 +274,7 @@ export default function DoctorProfileScreen() {
 
       {/* ---------------- ROLES ---------------- */}
       <View style={styles.infoSection}>
-        <AppText style={styles.sectionTitle}>Doctor Roles (Verified by us based on provided licenses and qualifications)</AppText>
+        <AppText style={styles.sectionTitle}>Your Roles (Verified by us based on provided licenses and qualifications)</AppText>
         {doctorRoles.length === 0 ? (
           <InfoRow label="Roles" value="No roles assigned yet" />
         ) : (
@@ -282,6 +284,11 @@ export default function DoctorProfileScreen() {
             </View>
           ))
         )}
+      </View>
+
+      <View style={styles.infoSection}>
+        <AppText style={styles.sectionTitle}>Your Specifications</AppText>
+        <AppText style={styles.roleRow}>{doctor.specifications?.join(" | ") || "You haven't specified any specifications!"}</AppText>
       </View>
 
       {/* ---------------- DETAILS ---------------- */}
@@ -357,7 +364,7 @@ const styles = StyleSheet.create({
   avatarInitials: { fontSize: 32, fontWeight: "800" },
 
   userName: { fontSize: 22, fontWeight: "800" },
-  userSub: { color: "#6C727A", marginTop: 4 },
+  userSub: { color: "#6C727A", marginTop: 0 },
 
   completionWrapper: { width: "100%", marginTop: 20, paddingHorizontal: 30 },
   completionHeader: { flexDirection: "row", justifyContent: "space-between" },
@@ -394,8 +401,18 @@ const styles = StyleSheet.create({
   },
 
   logoutButton: {
-    margin: 20, backgroundColor: "#FFEBEB",
-    paddingVertical: 18, borderRadius: 16, alignItems: "center",
+    margin: 20,
+    marginTop: 40,
+    backgroundColor: "#FFEBEB",
+    paddingVertical: 18,
+    borderRadius: 16,
+    alignItems: "center",
+  },
+
+  logoutText: {
+    color: "#FF5252",
+    fontSize: 16,
+    fontWeight: "700",
   },
 
   /* MODAL */

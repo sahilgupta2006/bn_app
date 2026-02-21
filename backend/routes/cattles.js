@@ -10,7 +10,8 @@ const CATTLE_ALLOWED_FIELDS = new Set([
     "dob",
     "sex",
     "breed",
-    "in_milk"
+    "in_milk",
+    "cattle_name"
 ]);
 
 
@@ -233,9 +234,9 @@ module.exports = function cattlesRoute(app) {
 
             if (cattleRes.rows.length === 0) {
                 // --- CREATE NEW CATTLE ---
-                const { photo, dob, sex, breed, in_milk = false , type } = req.body;
+                const { photo, dob, breed, in_milk = false , type, cattle_name} = req.body;
 
-                if (!photo || !dob || !sex || !breed) {
+                if (!photo || !dob || !breed) {
                     await client.query("ROLLBACK");
                     return res.status(400).json({
                         error: "MISSING_REQUIRED_FIELDS_FOR_CATTLE"
@@ -245,11 +246,11 @@ module.exports = function cattlesRoute(app) {
                 const insertRes = await client.query(
                     `
                     INSERT INTO cattles
-                    (owner_id, photo, tag_id, dob, sex, breed, in_milk, type)
+                    (owner_id, photo, tag_id, dob, breed, in_milk, type, name)
                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
                     RETURNING *
                     `,
-                    [owner_id, photo, tag_id, dob, sex, breed, in_milk, type]
+                    [owner_id, photo, tag_id, dob, breed, in_milk, type, cattle_name]
                 );
 
                 cattle = insertRes.rows[0];

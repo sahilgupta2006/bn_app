@@ -419,6 +419,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: "center",
     marginTop: 40,
+    marginBottom: 400
   },
 
   saveText: {

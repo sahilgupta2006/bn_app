@@ -42,9 +42,9 @@ const CattleCard = ({ item, navigation, onDisown }) => {
 
       {/* MIDDLE: INFO */}
       <View style={{ flex: 1, marginLeft: 12 }}>
-        <AppText style={styles.tag}>TAG: {item.tag_id}</AppText>
+        <AppText style={styles.tag}>{item.name} [TAG: {item.tag_id || "N/A"}]</AppText>
         <AppText style={styles.meta}>
-          {item.breed} · {item.sex}
+          {item.type} • {item.breed}
         </AppText>
       </View>
 

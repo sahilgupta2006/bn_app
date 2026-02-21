@@ -494,8 +494,8 @@ export default function FeedMilkHomeScreen({navigation}) {
                 tag_id={item.tag_id}
                 in_milk={item.in_milk}
                 breed={item.breed}
-                sex={item.sex}
                 type={item.type}
+                name={item.name}
                 photo={item.photo}
                 dietHandler={openDietSheet}
                 manualHandler={openManualSheet}

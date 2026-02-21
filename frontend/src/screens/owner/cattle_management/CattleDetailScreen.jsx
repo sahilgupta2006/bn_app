@@ -74,7 +74,7 @@ export default function CattleDetailScreen({ route, navigation }) {
 
       {/* HEADER */}
       <View style={styles.header}>
-        <AppText style={styles.tag}>TAG: {cattle.tag_id}</AppText>
+        <AppText style={styles.tag}>{cattle.name} [TAG: {cattle.tag_id}]</AppText>
         <AppText style={styles.sub}>
           {cattle.type} · {cattle.breed}
         </AppText>
@@ -82,7 +82,7 @@ export default function CattleDetailScreen({ route, navigation }) {
 
       {/* DETAILS */}
       <View style={styles.card}>
-        <Detail label="Sex" value={cattle.sex} />
+        {/* <Detail label="Sex" value={cattle.sex} /> */}
         <Detail label="In Milk" value={cattle.in_milk ? "Yes" : "No"} />
         <Detail label="Date of Birth" value={formatDate(cattle.dob)} />
         <Detail label="Created At" value={formatDate(cattle.created_at)} />
@@ -191,6 +191,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 16,
     alignItems: "center",
+    marginBottom: 200
   },
   disownText: { color: "#FF5252", fontWeight: "800" },
 });

@@ -103,8 +103,15 @@ module.exports = function ownersRouter(app) {
 
             const ownerRes = await db.query(
                 `
-                SELECT * FROM owners 
-                WHERE id = $1;
+                SELECT 
+                o.*,
+                ARRAY_AGG(DISTINCT omn.mobile_number) 
+                    FILTER (WHERE omn.mobile_number IS NOT NULL) AS mobile_numbers
+                FROM owners o
+                INNER JOIN owners_mobile_numbers omn
+                ON omn.owner_id = o.id
+                WHERE o.id = $1        
+                GROUP BY o.id;
                 `,
                 [owner_id]
             );

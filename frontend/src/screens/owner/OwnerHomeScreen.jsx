@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -22,6 +22,67 @@ import NotificationIcon from "../../components/icons/NotificationIcon";
 import AnalyticsIcon from "../../components/icons/AnalyticsIcon";
 
 import FarmBanner from "../../components/icons/FarmBanner";
+import { FlatList } from "react-native-gesture-handler";
+
+const QUICK_ACTIONS = [
+  {
+    id: "doctor",
+    title: "Doctor Consultation",
+    descr: "Find Nearby Vets",
+    type: "doctor",
+    route: "DoctorDiscovery",
+  },
+  {
+    id: "cattle",
+    title: "Cattle Management",
+    descr: "View / Add cattle",
+    type: "cow",
+    route: "CattleMgmtStack",
+  },
+  {
+    id: "feed-milk",
+    title: "Feed & Milk Utilities",
+    descr: "Cattle Feed and Milk Management",
+    type: "feed-milk",
+    route: "FeedMilk",
+  },
+  {
+    id: "family-health",
+    title: "Family Health",
+    descr: "View Complete Records of Your Cattles",
+    type: "family-health",
+    route: null,
+  },
+  {
+    id: "trade",
+    title: "Trade Cattles",
+    descr: "Buy or Sell Cattles",
+    type: "trade-cattle",
+    route: null,
+  },
+  {
+    id: "knowledge",
+    title: "Knowledge",
+    descr: "Learn More About Animal Husbandry",
+    type: "knowledge",
+    route: null,
+  },
+  {
+    id: "notifications",
+    title: "Notifications",
+    descr: "View Your Notifications",
+    type: "notifications",
+    route: null,
+  },
+  {
+    id: "analytics",
+    title: "Analytics",
+    descr: "View Cattle Analytics",
+    type: "analytics",
+    route: "Analytics",
+  },
+];
+
 
 const Card = ({ title, descr, type, onPress }) => {
   return (
@@ -52,10 +113,11 @@ export default function OwnerHomeScreen({navigation}) {
 
   // 🔹 Mock owner data (replace later)
   const [owner, setOwner] = useState({
-    full_name: "Sahil",
-    total_cattles: 14,
-    in_milk: 6,
+    full_name: "",
+    total_cattles: 0,
+    in_milk: 0,
   });
+      
 
   const loadUser = async () => {
     try {
@@ -82,6 +144,10 @@ export default function OwnerHomeScreen({navigation}) {
     }
   };
 
+  useEffect(() => {
+    onRefresh();
+  }, []);
+
   if (loading) {
     return (
       <View style={styles.center}>
@@ -93,90 +159,64 @@ export default function OwnerHomeScreen({navigation}) {
 
   return (
     <View style={{flex: 1, padding: 10}}>
-      <View style={{position: "relative"}}>
-        <AppText style={{position: "absolute", fontSize: 30, fontWeight: "bold"}}>Namaste, {owner.full_name}!</AppText>
-        <FarmBanner style={{borderRadius: 12, borderWidth: 2, opacity: 0.7}}/>
-        <Text style={[styles.attribution, {opacity: 0.29, fontSize: 10}]}>
-          Nature illustrations by{" "}
-          <Text
-            style={styles.attributionLink}
-            onPress={() => Linking.openURL("https://storyset.com/nature")}
+
+      <FlatList 
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadUser}/>}
+      data={QUICK_ACTIONS}
+      numColumns={2}
+        keyExtractor={(item) => item+item.id}
+        ListHeaderComponent={
+          <View style={{ position: "relative" }}>
+          <AppText
+            style={{
+              position: "absolute",
+              fontSize: 30,
+              fontWeight: "bold",
+              zIndex: 1,
+            }}
           >
-            Storyset
+            Namaste, {owner.full_name}!
+          </AppText>
+
+          <FarmBanner
+            style={{ borderRadius: 12, opacity: 0.7 }}
+          />
+
+          <Text style={[styles.attribution, { fontSize: 10 }]}>
+            Nature illustrations by{" "}
+            <Text
+              style={styles.attributionLink}
+              onPress={() =>
+                Linking.openURL("https://storyset.com/nature")
+              }
+            >
+              Storyset
+            </Text>
           </Text>
-        </Text>
-      </View>
-      
-      <Text></Text>
-      <AppText style={{fontWeight: "700"}}>Quick Actions</AppText>
-      <ScrollView
-        style={styles.container}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-        horizontal
-      >
-        <View style={styles.grid}>
-          <Card
-            title="Doctor Consultation"
-            descr="Find Nearby Vets"
-            type={"doctor"}
-            onPress={() => navigation.navigate("DoctorDiscovery")}
-          />
 
-          <Card
-            title="Cattle Management"
-            descr="View / Add cattle"
-            type={"cow"}
-            onPress={() => navigation.navigate("CattleMgmtStack")}
-          />
-
-          <Card
-            title="Feed & Milk Utilities"
-            descr="Cattle Feed and Milk Management"
-            type={"feed-milk"}
-            onPress={() => navigation.navigate("FeedMilk")}
-          />
-
-
-          <Card
-            title="Family Health"
-            descr="View Complete Records of Your Cattles"
-            type="family-health"
-          />
-
-          <Card
-            title="Trade Cattles"
-            descr="Buy or Sell Cattles"
-            type="trade-cattle"
-          />
-
-          <Card
-            title="Knowledge"
-            descr="Learn More About Animal Husbandry"
-            type="knowledge"
-          />
-
-          <Card
-            title="Notifications"
-            descr="View Your Notifications"
-            type="notifications"
-          />
-
-          <Card
-            title="Analytics"
-            descr="View Cattle Analytics"
-            type="analytics"
-            onPress={() => navigation.navigate("Analytics")}
-          />
+          <AppText style={{ fontWeight: "700" }}>
+            Quick Actions
+          </AppText>
         </View>
-
-      </ScrollView>
-    </View>
+        }
+      renderItem={({ item }) => (
+        // <View style={styles.grid}>
+          <Card
+            title={item.title}
+            descr={item.descr}
+            type={item.type}
+            onPress={
+              item.route
+                ? () => navigation.navigate(item.route)
+                : undefined
+            }
+          />
+        // </View>
+  )}
+/>
+</View>)
+};
     
-  );
-}
-
 /* ---------- Styles ---------- */
 
 const styles = StyleSheet.create({
@@ -187,16 +227,16 @@ const styles = StyleSheet.create({
 
   grid: {
   flexDirection: "row",
-  // flexWrap: "wrap",
+  flexWrap: "wrap",
   justifyContent: "space-between",
   marginTop: 10,
-  paddingRight: 10,
+  // paddingRight: 10,
   paddingLeft: 10
 },
 
 tile: {
-  width: "180",
-  height: "180",
+  width: "48%",
+  aspectRatio: 1,
   // width: "auto",
   // height: "auto",
   aspectRatio: 1,              // square but not huge

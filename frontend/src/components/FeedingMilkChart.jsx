@@ -158,6 +158,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
     color: "#111827",
+    // lineHeight: 20
     // marginLeft: 5
   },
   textDark: {
