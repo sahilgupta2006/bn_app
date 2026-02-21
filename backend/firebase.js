@@ -1,16 +1,12 @@
-
-require("dotenv").config();
 const admin = require("firebase-admin");
+const path = require("path");
 
-if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
-  throw new Error("FIREBASE_SERVICE_ACCOUNT not set");
-}
+const serviceAccount = require(path.join(__dirname, "serviceAccountKey.json.json"));
 
 admin.initializeApp({
-    credential: admin.credential.cert(
-        JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)
-    ),
-
+  credential: admin.credential.cert(serviceAccount),
 });
+
+console.log("✅ Firebase Admin Initialized");
 
 module.exports = admin;

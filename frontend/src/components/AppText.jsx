@@ -2,7 +2,6 @@ import React from 'react';
 import { Text, StyleSheet } from 'react-native';
 
 export default function AppText({ style, ...props }) {
-  // Flatten style (handles array or object)
   const flattenedStyle = StyleSheet.flatten(style) || {};
 
   let fontFamily = 'GoogleSans-Medium';
@@ -23,7 +22,7 @@ export default function AppText({ style, ...props }) {
   return (
     <Text
       {...props}
-      style={[{ fontFamily }, restStyle]}
+      style={flattenedStyle}
     />
   );
 }
