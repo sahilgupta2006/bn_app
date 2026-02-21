@@ -63,7 +63,7 @@ export default function DoctorDetailsScreen({ route, navigation }) {
                 style={styles.image}
                 resizeMode="cover"
               />
-            </ImageBackground>
+            </ImageBackground>  
           </View>
           <View style={{flexDirection: "column"}}>
             <AppText style={styles.name}>{doctor.full_name}</AppText>
