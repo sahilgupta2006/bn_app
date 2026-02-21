@@ -37,12 +37,12 @@ const CattleCard = ({ cattle, color, onPress }) => {
         </ImageBackground>
       </View>
 
-      <AppText numberOfLines={1} style={styles.cardName}>
+      <AppText numberOfLines={1} style={{lineHeight: 20}}>
         {cattle.name || "TEST_NAME"}
       </AppText>
-      <AppText style={styles.cardSub}>Tag ID: {cattle.tag_id}</AppText>
-      <AppText style={styles.cardSub}>{cattle.type}</AppText>
-      <AppText style={styles.cardSub}>{cattle.breed}</AppText>
+      <AppText style={{lineHeight: 20}}>Tag ID: {cattle.tag_id}</AppText>
+      <AppText style={{lineHeight: 20}}>{cattle.type}</AppText>
+      <AppText style={{lineHeight: 20}}>{cattle.breed}</AppText>
 
     </TouchableOpacity>
   );
@@ -274,7 +274,7 @@ export default function AnalyticsHomeScreen() {
             case "CATTLE_LIST":
                 if (cattleList.length === 0) {
                     return (
-                        <AppText>No Cattles Found! Maybe network error, refresh!</AppText>
+                        <AppText>You do not own any cattles!</AppText>
                     );
                 } else {
                     return (

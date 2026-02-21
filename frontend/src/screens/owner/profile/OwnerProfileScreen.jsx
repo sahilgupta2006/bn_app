@@ -16,6 +16,8 @@ import { uploadApi } from "../../../api/uploadApi";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useAuth } from "../../../context/AuthContext";
 
+import Avatar from "../../../components/Avatar";
+
 import AppText from "../../../components/AppText";
 
 
@@ -226,23 +228,19 @@ export default function OwnerProfileScreen() {
       {/* ---------------- HEADER ---------------- */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => setPhotoModalVisible(true)}>
-          <View style={styles.avatarWrapper}>
-            {owner.profile_photo && !imageError ? (
-              <Image
-                source={{ uri: owner.profile_photo }}
-                style={styles.avatarImage}
-                onError={() => setImageError(true)}
-              />
-            ) : (
-              <AppText style={styles.avatarInitials}>{initials}</AppText>
-            )}
-          </View>
+          <TouchableOpacity onPress={() => setPhotoModalVisible(true)}>
+            <Avatar
+              uri={owner.profile_photo}
+              name={owner.full_name}
+              size={100}
+            />
+          </TouchableOpacity>
         </TouchableOpacity>
 
         <AppText style={styles.userName}>{owner.full_name}</AppText>
 
         <AppText style={styles.userPhone}>
-          {owner.mobile_number || "Phone not available"}
+          {owner.mobile_numbers?.join(" | ") || "Phone not available"}
         </AppText>
 
         {/* -------- Profile Completion -------- */}

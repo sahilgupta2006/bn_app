@@ -39,7 +39,7 @@ export default function EditCattleScreen({ route, navigation }) {
   const [imageMeta, setImageMeta] = useState(null);
 
   const [form, setForm] = useState({
-    sex: cattle.sex,
+    cattle_name: cattle.name,
     breed: cattle.breed,
     in_milk: cattle.in_milk,
     dob: cattle.dob || "",
@@ -116,8 +116,18 @@ export default function EditCattleScreen({ route, navigation }) {
 
   return (
     <ScrollView style={styles.container}>
-      <AppText style={styles.title}>Edit Cattle</AppText>
+      <AppText style={styles.title}>Edit Your Cattle</AppText>
+      <AppText style={styles.title}>{cattle.name}</AppText>
       <AppText style={styles.sub}>Tag ID: {tag_id}</AppText>
+
+      <AppText style={styles.label}>Cattle Name</AppText>
+      <TextInput
+        style={styles.input}
+        placeholder="Enter cattle name"
+        placeholderTextColor="#94A3B8"
+        value={form.cattle_name}
+        onChangeText={(v) => setForm((p) => {return {...p, cattle_name: v}})}
+      />
 
       {/* PHOTO */}
       <AppText style={styles.label}>Photo</AppText>
@@ -137,7 +147,7 @@ export default function EditCattleScreen({ route, navigation }) {
 
       <AppText style={styles.hint}>Tap image to update photo (optional)</AppText>
 
-      {/* SEX */}
+      {/* SEX
       <AppText style={styles.label}>Sex</AppText>
       <View style={styles.row}>
         <Radio
@@ -154,7 +164,7 @@ export default function EditCattleScreen({ route, navigation }) {
             setForm({ ...form, sex: CATTLE_SEX.MALE })
           }
         />
-      </View>
+      </View> */}
 
       {/* IN MILK */}
       <AppText style={styles.label}>In Milk</AppText>
@@ -280,6 +290,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: "center",
     marginTop: 40,
+    marginBottom: 200
   },
 
   submitText: {
@@ -300,5 +311,13 @@ const styles = StyleSheet.create({
   image: {
     width: "100%",
     height: "100%",
+  },
+
+  input: {
+    borderBottomWidth: 1,
+    borderColor: "#E2E8F0",
+    fontSize: 16,
+    paddingVertical: 6,
+    color: "#1A1C1E",
   },
 });

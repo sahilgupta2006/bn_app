@@ -18,9 +18,9 @@ import AppText from "./AppText";
 
 export default function CattleCard({
   tag_id,
+  name,
   breed,
   type,
-  sex,
   in_milk,
   photo, // <-- URL string
   dietHandler,
@@ -195,7 +195,7 @@ export default function CattleCard({
               justifyContent: "space-between",
             }}
           >
-            <AppText style={styles.titleText}>{tag_id}</AppText>
+            <AppText style={styles.titleText}>{name} [TAG: {tag_id}]</AppText>
 
             {in_milk && (
               <View style={styles.inMilkMarkerStyle}>
@@ -212,7 +212,7 @@ export default function CattleCard({
             }}
           >
             <AppText >
-              {type} · {breed} · {sex}
+              {type} · {breed}
             </AppText>
 
             {currentMode === "FEED" && (<TouchableOpacity

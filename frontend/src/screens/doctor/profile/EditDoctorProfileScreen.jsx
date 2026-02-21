@@ -25,6 +25,28 @@ import AppText from "../../../components/AppText";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import Icon from "react-native-vector-icons/MaterialIcons";
 
+const DOCTOR_ROLE_LABELS = {
+    is_vd: "Veterinary Doctor (VD)",
+    is_ait: "Artificial Insemination Technician (AIT)",
+    is_vp: "Veterinary Practitioner (VP)",
+  };
+
+const doctorSpecifications = [
+  "General Veterinary Practice",
+  "Field & On-Site Veterinary Treatment",
+  "Artificial Insemination (AI)",
+  "Pregnancy Diagnosis (PD)",
+  "Estrus / Heat Detection",
+  "Surgery",
+  "Infertility Treatment",
+  "Semen Thawing",
+  "Mastitis Diagnosis & Treatment",
+  "Cattle Feed & Nutrition Planning",
+  "Fracture & Orthopaedic Care",
+  "Livestock Health Certification",
+  "Insurance Health Verification"
+];
+
 export default function EditDoctorProfileScreen() {
   Geocoder.init("REDACTED_GOOGLE_API_KEY");
 
@@ -42,6 +64,8 @@ export default function EditDoctorProfileScreen() {
     try {
       const doctor = await doctorApi.getMe();
 
+      // Alert.alert("test", JSON.stringify(doctor));
+
       setForm({
         full_name: doctor.full_name || "",
         email: doctor.email || "",
@@ -53,6 +77,10 @@ export default function EditDoctorProfileScreen() {
         instagram_id: doctor.instagram_id || "",
         address: doctor.address || "",
         location: doctor.location || null,
+        is_vp: doctor.is_vp || false,
+        is_vd: doctor.is_vd || false,
+        is_ait: doctor.is_ait || false,
+        specifications: doctor.specifications
       });
     } catch (err) {
       Alert.alert("Error", err?.error || "Failed to load doctor profile");
@@ -137,6 +165,31 @@ export default function EditDoctorProfileScreen() {
     );
   };
 
+  const renderSpecButton = (s) => (
+    <TouchableOpacity
+      key={s}
+      style={[styles.specBtn, form.specifications?.includes(s) && styles.toggleActive]}
+      onPress={() => {
+        setForm((p) => {
+          const currentSpecs = p.specifications || [];
+          let newSpecs;
+
+          if (currentSpecs.includes(s)) {
+            newSpecs = currentSpecs.filter(x => x !== s);
+          } else {
+            newSpecs = [...currentSpecs, s];
+          }
+
+          return { ...p, specifications: newSpecs };
+        });
+      }}
+    >
+      <AppText style={[styles.specText, form.specifications?.includes(s) && styles.toggleTextActive]}>
+        {s}
+      </AppText>
+    </TouchableOpacity>
+  );
+
   /* -------- DOB -------- */
   const onDateChange = (_, selectedDate) => {
     setShowDatePicker(false);
@@ -157,6 +210,18 @@ export default function EditDoctorProfileScreen() {
   const saveChanges = async () => {
     setSaving(true);
     try {
+      const ds = form.specifications;
+
+      const specObj = {};
+      for (const d of doctorSpecifications) {
+        if (ds.includes(d)) {
+          specObj[d] = true;
+        } else {
+          specObj[d] = false;
+        }
+      }
+
+      form.specificationsObj = specObj;
       await doctorApi.updateMe(form);
       Alert.alert("Success", "Profile updated successfully");
       navigation.goBack();
@@ -178,10 +243,65 @@ export default function EditDoctorProfileScreen() {
   /* -------- UI -------- */
   return (
     <ScrollView style={styles.container}>
-      <AppText style={styles.title}>Edit Doctor Profile</AppText>
+      <AppText style={styles.title}>Edit Your Profile</AppText>
 
       <Field label="Full Name" value={form.full_name}
         onChange={(v) => setForm((p) => ({ ...p, full_name: v }))} />
+
+      <AppText style={styles.label}>Your Roles</AppText>
+      <View style={styles.toggleRow}>
+        <ScrollView horizontal>
+          <TouchableOpacity
+            style={[styles.toggleBtn, form.is_vd === true && styles.toggleActive]}
+            onPress={() => setForm((p) => ({ ...p, is_vd: !p.is_vd }))}
+          >
+            <AppText style={[styles.toggleText, form.is_vd === true && styles.toggleTextActive]}>
+              Veterinary Doctor (VD)
+            </AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.toggleBtn, form.is_ait === true && styles.toggleActive]}
+            onPress={() => setForm((p) => ({ ...p, is_ait: !p.is_ait }))}
+          >
+            <AppText style={[styles.toggleText, form.is_ait === true && styles.toggleTextActive]}>
+              Artificial Insemination Technician (AIT)
+            </AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.toggleBtn, form.is_vp === true && styles.toggleActive]}
+            onPress={() => setForm((p) => ({ ...p, is_vp: !p.is_vp }))}
+          >
+            <AppText style={[styles.toggleText, form.is_vp === true && styles.toggleTextActive]}>
+              Veterinary Practitioner (VP)
+            </AppText>
+          </TouchableOpacity>
+        </ScrollView>
+      </View>
+
+      <AppText style={styles.label}>Your Specifications</AppText>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
+        {/* Container for the 3 rows */}
+        <View style={styles.multiRowContainer}>
+          
+          {/* Row 1: items 0, 3, 6, 9... */}
+          <View style={styles.specRow}>
+            {doctorSpecifications.filter((_, i) => i % 3 === 0).map(renderSpecButton)}
+          </View>
+          
+          {/* Row 2: items 1, 4, 7, 10... */}
+          <View style={styles.specRow}>
+            {doctorSpecifications.filter((_, i) => i % 3 === 1).map(renderSpecButton)}
+          </View>
+          
+          {/* Row 3: items 2, 5, 8, 11... */}
+          <View style={styles.specRow}>
+            {doctorSpecifications.filter((_, i) => i % 3 === 2).map(renderSpecButton)}
+          </View>
+
+        </View>
+      </ScrollView>
 
       <Field label="Email" value={form.email}
         onChange={(v) => setForm((p) => ({ ...p, email: v }))} />
@@ -297,6 +417,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: "center",
     marginTop: 40,
+    marginBottom: 400
   },
 
   saveText: { color: "#FFF", fontWeight: "700" },
@@ -304,6 +425,8 @@ const styles = StyleSheet.create({
   toggleRow: { flexDirection: "row", marginTop: 10, gap: 12 },
   toggleBtn: {
     flex: 1,
+    marginRight: 5,
+    padding: 5,
     borderWidth: 1,
     borderColor: "#E2E8F0",
     paddingVertical: 12,
@@ -313,4 +436,32 @@ const styles = StyleSheet.create({
   toggleActive: { backgroundColor: "#1A1C1E", borderColor: "#1A1C1E" },
   toggleText: { fontWeight: "600" },
   toggleTextActive: { color: "#FFF" },
+
+  specWrapper: {
+    flexDirection: "row",
+    flexWrap: "wrap", // <-- This is the magic property that makes it a grid/cloud
+    gap: 8, // Adds space between rows and columns
+    marginTop: 10,
+  },
+  multiRowContainer: {
+    gap: 8, // Vertical space between the 3 rows
+    paddingRight: 20, // Add a little padding to the end of the scroll
+  },
+  specRow: {
+    flexDirection: "row",
+    gap: 8, // Horizontal space between buttons
+  },
+  specBtn: {
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  specText: {
+    fontWeight: "600",
+    fontSize: 13,
+  },
 });

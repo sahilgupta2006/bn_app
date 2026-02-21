@@ -39,11 +39,14 @@ export default function AddCattleScreen({ navigation }) {
   const [imageMeta, setImageMeta] = useState(null);
   const [tagId, setTagId] = useState("");
 
+  const [name, setName] = useState("");
+
   const [form, setForm] = useState({
     type: "COW",
-    sex: CATTLE_SEX.FEMALE,
+    // sex: CATTLE_SEX.FEMALE,
     in_milk: false,
     breed: "",
+    cattle_name: "",
     dob: "",
   });
 
@@ -143,9 +146,9 @@ export default function AddCattleScreen({ navigation }) {
     }
     
 
-    const { type, sex, breed, dob, in_milk } = form;
+    const { type, breed, dob, in_milk, cattle_name } = form;
 
-    if (!photo || !dob || !sex || !breed || !type) {
+    if (!photo || !dob || !breed || !type) {
       return Alert.alert(
         "Missing Information",
         "Please fill all required fields"
@@ -156,17 +159,17 @@ export default function AddCattleScreen({ navigation }) {
     try {
       await cattleApi.ownCattle(tagId.trim(), {
         type,
-        sex,
         breed,
         dob,
         photo,
         in_milk,
+        cattle_name
       });
 
       Alert.alert("Success", "Cattle created & added to your herd");
       navigation.goBack();
     } catch (err) {
-      Alert.alert("Error", err || err.error || "Failed to create cattle");
+      Alert.alert("Error", err.message || err.error || "Failed to create cattle");
     } finally {
       setSaving(false);
     }
@@ -216,7 +219,16 @@ export default function AddCattleScreen({ navigation }) {
       {/* -------- CREATE STEP -------- */}
       {step === "CREATE" && (
         <>
-          <AppText style={styles.sectionTitle}>Create New Cattle</AppText>
+          <AppText style={[styles.sectionTitle, {marginTop: 0}]}>Create New Cattle</AppText>
+
+          <AppText style={styles.label}>Cattle Name (optional)</AppText>
+          <TextInput
+            style={styles.input}
+            placeholder="Enter cattle name"
+            placeholderTextColor="#94A3B8"
+            value={form.cattle_name}
+            onChangeText={(v) => setForm((p) => {return {...p, cattle_name: v}})}
+          />
 
           {/* PHOTO */}
           <AppText style={styles.label}>Photo URL *</AppText>
@@ -254,7 +266,7 @@ export default function AddCattleScreen({ navigation }) {
             ))}
           </View>
 
-          {/* SEX */}
+          {/* SEX
           <AppText style={styles.label}>Sex *</AppText>
           <View style={styles.row}>
             <Radio
@@ -271,7 +283,7 @@ export default function AddCattleScreen({ navigation }) {
                 setForm({ ...form, sex: CATTLE_SEX.MALE })
               }
             />
-          </View>
+          </View> */}
 
           {/* IN MILK */}
           <AppText style={styles.label}>In Milk *</AppText>

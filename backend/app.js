@@ -3,6 +3,7 @@ require("dotenv").config();
 const express = require('express');
 const multer = require("multer");
 const cors = require('cors');
+const firebaseAuth = require("./middlewares/firebaseAuth");
 const app = express();
 const port = process.env.PORT || 3000;
 
@@ -19,6 +20,7 @@ require("./routes/uploads")(app);
 require("./routes/cattle_feed")(app);
 require("./routes/cattle_milk")(app);
 require("./routes/diet_plan")(app);
+require("./routes/appointments")(app);
 
 app.get("/", (req, res) => {
     res.status(200).json({ status: "OK", service: "bn_app backend" });
