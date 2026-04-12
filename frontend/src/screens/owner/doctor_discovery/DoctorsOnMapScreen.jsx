@@ -116,7 +116,7 @@ export default function DoctorsOnMapScreen({ navigation, route }) {
         }
       );
       } catch (error) {
-        Alert.alert("Error in knowing your current location", error.message || "UNKNOWN_ERROR");
+        Alert.alert("Error in knowing your current location", error.message || "Could not reach the server");
       }
     };
 

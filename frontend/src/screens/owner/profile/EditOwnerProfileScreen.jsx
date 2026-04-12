@@ -125,7 +125,7 @@ export default function EditDoctorProfileScreen() {
                   ]);
                 } catch (error) {
                   setLocationLoading(false);
-                  Alert.alert("Error auto-filling your address.", error.message || "UNKNOWN_ERROR", [
+                  Alert.alert("Error auto-filling your address.", error.message || "Could not reach the server", [
                     {
                       text: "OK",
                       style: "cancel"
@@ -140,7 +140,7 @@ export default function EditDoctorProfileScreen() {
             },
           (error) => {
             setLocationLoading(false);
-            Alert.alert("Error fetching your current location", error.message || "UNKNOWN_ERROR");
+            Alert.alert("Error fetching your current location", error.message || "Could not reach the server");
   
             return;
           },

@@ -163,7 +163,7 @@ export default function FindDoctorsScreen({ navigation }) {
       setSearchResults(doctors);
     } catch (error) {
       setRefreshing(false);
-      Alert.alert("Error fetching doctors!", error.error || error.message || "UNKNOWN_ERROR");
+      Alert.alert("Error fetching doctors!", error.error || error.message || "Could not reach the server");
     }
   };
 

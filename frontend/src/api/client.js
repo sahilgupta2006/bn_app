@@ -2,7 +2,7 @@ import axios from "axios";
 import auth from "@react-native-firebase/auth";
 
 const apiClient = axios.create({
-  baseURL: "https://88ba-152-59-187-144.ngrok-free.app/api",
+  baseURL: "https://da77-152-59-184-123.ngrok-free.app/api",
   timeout: 15000,
   headers: {
     "Content-Type": "application/json",
@@ -28,7 +28,7 @@ apiClient.interceptors.response.use(
   (error) => {
     const normalizedError = {
       status: error.response?.status,
-      error: error.response?.data?.error || "UNKNOWN_ERROR",
+      error: error.response?.data?.error || "Could not reach the server",
     };
     return Promise.reject(normalizedError);
   }

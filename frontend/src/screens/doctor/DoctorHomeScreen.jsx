@@ -22,6 +22,7 @@ import KnowledgeIcon from "../../components/icons/KnowledgeIcon";
 import NotificationIcon from "../../components/icons/NotificationIcon";
 import AnalyticsIcon from "../../components/icons/AnalyticsIcon";
 import RecordIcon from "../../components/icons/RecordIcon";
+import { useAppContext } from "../../context/AppContext";
 
 
 
@@ -54,7 +55,7 @@ import RecordIcon from "../../components/icons/RecordIcon";
 //   },
 // ];
 
-const Card = ({title, descr, type}) => {
+const Card = ({title, descr, type, onPress, notifications}) => {
   return (
     <View style={{
       paddingLeft: 5,
@@ -70,7 +71,8 @@ const Card = ({title, descr, type}) => {
             justifyContent: "space-between",
             elevation:2
           }
-          }>
+          }
+          onPress={(onPress === undefined) ? (() => {}) : (onPress)}>
           <View>
             <AppText style={{fontSize: 18, color: "black", fontWeight: "bold"}}>{title}</AppText>
             <AppText style={{fontSize: 10, color: "black"}}>{descr}</AppText>
@@ -81,7 +83,20 @@ const Card = ({title, descr, type}) => {
             {(type === "family-health") && <HealthIcon />}
             {(type === "trade-cattle") && <MoneyIcon />}
             {(type === "knowledge") && <KnowledgeIcon />}
-            {(type === "notifications") && <NotificationIcon />}
+            {(type === "notifications") && (
+              <View style={{position: "relative", alignSelf: "flex-start"}}>
+                <NotificationIcon  />
+                {(notifications && notifications > 0) && (
+                  <View style={styles.notificationBadgeStyle}>
+                    <AppText style={{
+                      color: "white",
+                      fontSize: 10,
+                      fontWeight: "bold"
+                    }}>{notifications > 99 ? "99+" : notifications}</AppText>
+                  </View>
+                )}
+              </View>
+              )}
             {(type === "analytics") && <AnalyticsIcon />}
             {(type === "record") && <RecordIcon />}
             
@@ -92,10 +107,15 @@ const Card = ({title, descr, type}) => {
 
 /* ---------------------------------------------------------- */
 
-export default function DoctorHomeScreen() {
+export default function DoctorHomeScreen({navigation}) {
+  
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [doctor, setDoctor] = useState(null);
+
+  const { notifications } = useAppContext();
+  const unread = Object.values(notifications).filter(n => !n.read).length;
+  // Alert.alert("test", JSON.stringify(notifications));
 
   const fetchDoctor = async (silent = false) => {
     if (!silent) setLoading(true);
@@ -158,6 +178,17 @@ export default function DoctorHomeScreen() {
         type={"doctor"}>
         </Card>
         
+        <Card title={"Notifications"} 
+        descr={"View appointment requests here"}
+        type={"notifications"}
+        notifications={unread}
+        onPress={() => {
+          navigation.navigate("ViewNotificationList", {
+            user_type: "DOCTOR"
+          });
+        }}>
+        </Card>
+
       </View>
     </ScrollView>
   );
@@ -234,4 +265,18 @@ const styles = StyleSheet.create({
     marginTop: 40,
     color: "#6C727A",
   },
+
+  notificationBadgeStyle: {
+    backgroundColor: "red",
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 6,
+    justifyContent: "center",
+    alignItems: "center",
+    marginLeft: 4,
+    position: "absolute",
+    top: -6,
+    right: -1,
+  }
 });

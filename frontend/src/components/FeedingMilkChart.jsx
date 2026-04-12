@@ -1,39 +1,53 @@
 import React, { useState } from "react";
 import {
   View,
-  Text,
   StyleSheet,
   Dimensions,
   useColorScheme,
   TouchableOpacity,
-  Alert
 } from "react-native";
 import { LineChart } from "react-native-chart-kit";
+import AppText from "./AppText";
 
 const screenWidth = Dimensions.get("window").width;
 const chartWidth = screenWidth - 64;
 
-import AppText from "./AppText";
-
-export default function FeedingMilkChart({setShowDatePicker, date, slot, setSlot, feed_data, milk_data}) {
+export default function FeedingMilkChart({
+  x = 30,
+  setShowDatePicker,
+  date,
+  slot,
+  setSlot,
+  feed_data,
+  milk_data,
+}) {
   const isDarkMode = useColorScheme() === "dark";
-  // const [slot, setSlot] = useState("MORNING");
-  // const [date, setDate] = useState(new Date());
-  // Dummy data (replace later with API)
-  let labels = Object.keys(feed_data);
 
-  const feedobj = Object.values(feed_data);
-  const milkobj = Object.values(milk_data);
+  const WINDOW_SIZE = 7;
+  const [startIndex, setStartIndex] = useState(0);
 
-  const feedmorn = labels.map(d => feed_data[d]["MORNING"]);
-  const feedeve = labels.map(d => feed_data[d]["EVENING"]);
+  // ---- Full labels (dates) ----
+  const allLabels = Object.keys(feed_data);
 
-  const milkmorn = labels.map(d => milk_data[d]["MORNING"]);
-  const milkeve = labels.map(d => milk_data[d]["EVENING"]);
+  // ---- Clamp startIndex if data smaller ----
+  const maxStart = Math.max(0, allLabels.length - WINDOW_SIZE);
 
-  labels = Object.keys(feed_data).map((d) => (d.split("-")[2]));
+  // ---- Visible window ----
+  const visibleLabels = allLabels.slice(
+    startIndex,
+    startIndex + WINDOW_SIZE
+  );
 
-  // Alert.alert("test", feedmorn.toString());
+  // ---- Extract data ----
+  const feedmorn = visibleLabels.map((d) => feed_data[d]?.MORNING || 0);
+  const feedeve = visibleLabels.map((d) => feed_data[d]?.EVENING || 0);
+
+  const milkmorn = visibleLabels.map((d) => milk_data[d]?.MORNING || 0);
+  const milkeve = visibleLabels.map((d) => milk_data[d]?.EVENING || 0);
+
+  // ---- Clean labels (day only) ----
+  const labels = visibleLabels.map((d) => d.split("-")[2]);
+
   const DATA = {
     MORNING: {
       feeding: feedmorn,
@@ -66,17 +80,12 @@ export default function FeedingMilkChart({setShowDatePicker, date, slot, setSlot
 
   return (
     <View style={[styles.card, isDarkMode && styles.cardDark]}>
-      {/* Header */}
+      {/* HEADER */}
       <View style={styles.headerRow}>
-        <View style={{flexDirection: "row", 
-          alignItems: "center"}}>
-          <AppText style={[styles.title, isDarkMode && styles.textDark]}>
-            Feeding & Milk Trend (Last 7 Days)
-          </AppText>
-          
-        </View>
+        <AppText style={[styles.title, isDarkMode && styles.textDark]}>
+          Feeding & Milk Trend (Last {x} Days)
+        </AppText>
 
-        {/* Slot toggle */}
         <View style={styles.toggleRow}>
           <Toggle
             label="M"
@@ -90,17 +99,48 @@ export default function FeedingMilkChart({setShowDatePicker, date, slot, setSlot
           />
         </View>
       </View>
-      <View style={{flexDirection: "row", alignItems: "center", justifyContent: "space-between"}}>
-        <TouchableOpacity style={styles.datePickerStyle} onPress={() => setShowDatePicker(true)}>
-              <AppText>{date.toISOString().split("T")[0]}</AppText>
-          </TouchableOpacity>
 
-          <AppText style={styles.subtitle}>
-            {slot === "MORNING" ? "Morning" : "Evening"}
-          </AppText>
+      {/* DATE + SLOT */}
+      <View style={styles.dateRow}>
+        <TouchableOpacity
+          style={styles.datePickerStyle}
+          onPress={() => setShowDatePicker(true)}
+        >
+          <AppText>{date.toISOString().split("T")[0]}</AppText>
+        </TouchableOpacity>
+
+        <AppText style={styles.subtitle}>
+          {slot === "MORNING" ? "Morning" : "Evening"}
+        </AppText>
       </View>
 
-      {/* Line Chart */}
+      {/* SLIDER CONTROLS */}
+      <View style={styles.sliderControls}>
+        <TouchableOpacity
+          onPress={() =>
+            setStartIndex((prev) => Math.max(prev - 1, 0))
+          }
+        >
+          <AppText style={styles.arrow}>←</AppText>
+        </TouchableOpacity>
+
+        <AppText style={{color: "white"}}>
+          Days {startIndex + 1} -{" "}
+          {Math.min(startIndex + WINDOW_SIZE, allLabels.length)}
+        </AppText>
+
+        <TouchableOpacity
+          onPress={() =>
+            setStartIndex((prev) =>
+              Math.min(prev + 1, maxStart)
+            )
+          }
+        >
+          <AppText style={styles.arrow}>→</AppText>
+        </TouchableOpacity>
+      </View>
+
+      {/* CHART */}
       <LineChart
         data={{
           labels,
@@ -158,8 +198,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
     color: "#111827",
-    // lineHeight: 20
-    // marginLeft: 5
   },
   textDark: {
     color: "#ffffff",
@@ -189,14 +227,28 @@ const styles = StyleSheet.create({
     marginTop: 8,
     borderRadius: 12,
   },
+  dateRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
   datePickerStyle: {
-    // shadowColor: "black",
     backgroundColor: "#FFFFFF",
-    shadowRadius: 4,
-    shadowOpacity: 0.05,
     elevation: 2,
-    paddingHorizontal: 5,
-    paddingVertical: 7,
-    borderRadius: 12
-    }
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 10,
+  },
+  sliderControls: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    // color: "white",
+    marginVertical: 10,
+  },
+  arrow: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "white"  
+  },
 });
