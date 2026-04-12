@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppText from "../components/AppText";
 import HomeIcon from "../components/icons/HomeIcon";
 import DoctorIcon from "../components/icons/DoctorIcon";
+import ViewAppointmentRequest from "../screens/doctor/appointment_handling/ViewAppointmentRequest";
 
 const Tab = createBottomTabNavigator();
 

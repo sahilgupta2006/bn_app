@@ -147,6 +147,7 @@ COMMENT ON COLUMN "doctors_licenses"."type" IS 'Restricted values: VP (Vet Profe
 CREATE TABLE IF NOT EXISTS "cattles" (
     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     "owner_id" UUID REFERENCES "owners"("id") ON DELETE SET NULL, 
+    "name" VARCHAR(255),
     "photo" TEXT NOT NULL,
     "tag_id" TEXT NOT NULL UNIQUE,
     "type" cattle_type NOT NULL,
@@ -275,7 +276,7 @@ CREATE TABLE IF NOT EXISTS "doctors_appointments" (
     "id" UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),
     "doctor_id" UUID NOT NULL REFERENCES "doctors"("id") ON DELETE RESTRICT,
     "owner_id" UUID NOT NULL REFERENCES "owners"("id") ON DELETE RESTRICT,
-    "appointment_type" appointment_type DEFAULT 'TBD',
+    -- "appointment_type" appointment_type DEFAULT 'TBD',
     "description_text" TEXT,
     "status" appointment_status DEFAULT 'PENDING',
     "updated_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -291,6 +292,18 @@ CREATE TABLE IF NOT EXISTS "cattles_in_appointments" (
 
     UNIQUE("cattle_id", "appointment_id")
 );
+
+CREATE TABLE IF NOT EXISTS appointment_types_mapping (
+    id UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),
+    appointment_id UUID NOT NULL REFERENCES doctors_appointments(id) ON DELETE CASCADE,
+    appointment_type appointment_type NOT NULL,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE(appointment_id, appointment_type)
+);
+
+CREATE INDEX idx_doctors_appointments_mapping ON appointment_types_mapping
+(appointment_type);
 
 CREATE INDEX idx_appointments_doctor_status
 ON doctors_appointments (doctor_id, status);
@@ -415,3 +428,19 @@ CREATE TABLE IF NOT EXISTS "device_tokens" (
 
     UNIQUE(user_type, user_id, fcm_token)
 );
+
+CREATE TABLE IF NOT EXISTS "notifications" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "body" TEXT NOT NULL,
+    "user_type" VARCHAR(12) NOT NULL CHECK ("user_type" IN ('OWNER', 'DOCTOR')),
+    "user_id" UUID NOT NULL,
+    "read" BOOLEAN NOT NULL DEFAULT FALSE,
+    "type" VARCHAR(50),
+    "data" JSONB, 
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS "idx_notifications" ON "notifications"("user_type", "user_id", "created_at" DESC);
+CREATE INDEX idx_notifications_unread 
+ON notifications(user_type, user_id) 
+WHERE read = FALSE;

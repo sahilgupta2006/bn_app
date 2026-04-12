@@ -180,7 +180,7 @@ export default function AnalyticsHomeScreen() {
             setRefreshing(false);
         } catch (error) {
             setRefreshing(false);
-            Alert.alert("Error fetching weekly logs!", error.message || error.error || "UNKNOWN_ERROR");
+            Alert.alert("Error fetching weekly logs!", error.message || error.error || "Could not reach the server");
         }
     };
 
@@ -260,7 +260,7 @@ export default function AnalyticsHomeScreen() {
                         ,marginBottom: 10
                     }}>{(selectedCattle === null) ? "Overall Summary of All Cattles: " : "Summary for selected cattle: "}</AppText>
                     {(Object.keys(feedDataTotal).length === 7 && Object.keys(milkDataTotal).length === 7) ? (
-                        <FeedingMilkChart date={date} setShowDatePicker={setShowDatePicker}
+                        <FeedingMilkChart x={7} date={date} setShowDatePicker={setShowDatePicker}
                         feed_data={feedDataTotal}
                         milk_data={milkDataTotal}
                     slot={slot} setSlot={setSlot}/>) : (
