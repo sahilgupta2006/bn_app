@@ -184,7 +184,7 @@ export default function SignupScreen({ route }) {
                   ]);
                 } catch (error) {
                   setLoading(false);
-                  Alert.alert("Error auto-filling your address.", error.error || error.message || "UNKNOWN_ERROR", [
+                  Alert.alert("Error auto-filling your address.", error.error || error.message || "Could not reach the server", [
                     {
                       text: "OK",
                       style: "cancel"
@@ -199,7 +199,7 @@ export default function SignupScreen({ route }) {
             },
           (error) => {
             setLoading(false);
-            Alert.alert("Error fetching your current location", error.error || error.message || "UNKNOWN_ERROR");
+            Alert.alert("Error fetching your current location", error.error || error.message || "Could not reach the server");
   
             return;
           },

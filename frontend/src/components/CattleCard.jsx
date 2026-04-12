@@ -73,7 +73,7 @@ export default function CattleCard({
         setLoading(false);
       } catch (error) {
         setLoading(false);
-        Alert.alert("Error fetching diet plans", error.error || error.message || "UNKNOWN_ERROR");
+        Alert.alert("Error fetching diet plans", error.error || error.message || "Could not reach the server");
       }
     } else {
       setShowDietPlans(!b);
