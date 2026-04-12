@@ -74,7 +74,7 @@ export default function AddCattleScreen({ navigation }) {
       
       return result.photo_url;
     } catch (error) {
-      return Alert.alert("Error uploading the picture", error.error || "UNKNOWN_ERROR");
+      return Alert.alert("Error uploading the picture", error.error || "Could not reach the server");
     }
 
 

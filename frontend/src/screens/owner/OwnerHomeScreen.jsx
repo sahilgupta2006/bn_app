@@ -128,7 +128,7 @@ export default function OwnerHomeScreen({navigation}) {
             in_milk: owner.in_milk
         });
     } catch (error) {
-        throw new Error(error.message || "UNKNOWN_ERROR");
+        throw new Error(error.message || "Could not reach the server");
     }
   };
 
@@ -140,7 +140,7 @@ export default function OwnerHomeScreen({navigation}) {
         setRefreshing(false);
     } catch (error) {
         setRefreshing(false);
-        Alert.alert("Couldn't fetch the user", error.message || "UNKNOWN_ERROR");
+        Alert.alert("Couldn't fetch the user", error.message || "Could not reach the server");
     }
   };
 

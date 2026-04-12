@@ -17,15 +17,32 @@ import { ownerApi } from "../../../api/owners";
 import { cattleApi } from "../../../api/cattles";
 import { appointmentApi } from "../../../api/appointmentApi";
 
+import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 const FALLBACK_IMAGE = require("../../../assets/photo_not_loaded_placeholder.jpg");
 
-const CattleCard = ({ cattle, color, onPress }) => {
+const CattleCard = ({ cattle, onPress, isSelected }) => {
   return (
     <TouchableOpacity
       activeOpacity={0.8}
       onPress={onPress}
-      style={[styles.cardWrapper, { backgroundColor: color, marginLeft: 10 }]}
+      style={[
+        styles.cardWrapper,
+        {
+          marginLeft: 10,
+          position: "relative",
+          borderWidth: 2,
+          borderColor: isSelected ? "#2563EB" : "transparent",
+          backgroundColor: isSelected ? "#EFF6FF" : "#FFFFFF",
+        },
+      ]}
     >
+      <View style={{ position: "absolute", top: 8, right: 8 }}>
+        <MaterialIcons
+          name={isSelected ? "check-box" : "check-box-outline-blank"}
+          size={24}
+          color={isSelected ? "#2563EB" : "#9CA3AF"}
+        />
+      </View>
       <View style={styles.imageWrapper}>
         <ImageBackground
           source={FALLBACK_IMAGE}
@@ -53,8 +70,8 @@ const CattleCard = ({ cattle, color, onPress }) => {
 export default function BookAppointmentScreen({ route }) {
   const { doctor } = route.params;
 
-  const [appointmentType, setAppointmentType] = useState("-");
-  const [selectedCattle, setSelectedCattle] = useState(null);
+  const [selectedCattles, setSelectedCattles] = useState([]);
+  const [selectedCategories, setSelectedCategories] = useState([]);
   const [cattleList, setCattleList] = useState([]);
   const [owner, setOwner] = useState({});
   const [loading, setLoading] = useState(true);
@@ -64,6 +81,22 @@ export default function BookAppointmentScreen({ route }) {
   const [modalVisible, setModalVisible] = useState(false);
 
   const [cattleTagIds, setCattleTagIds] = useState([]);
+
+  const toggleCattle = (id) => {
+    setSelectedCattles((prev) =>
+      prev.includes(id)
+        ? prev.filter((item) => item !== id)
+        : [...prev, id]
+    );
+  };
+
+  const toggleCategory = (category) => {
+    setSelectedCategories((prev) =>
+      prev.includes(category)
+        ? prev.filter((item) => item !== category)
+        : [...prev, category]
+    );
+  };
 
   const SECTIONS = [
     "CATTLE_SELECTION",
@@ -136,8 +169,8 @@ export default function BookAppointmentScreen({ route }) {
               renderItem={({ item }) => (
                 <CattleCard
                   cattle={item}
-                  color={selectedCattle === item.id ? "#3461eb" : "#ffffff"}
-                  onPress={() => handleShowCattleStat(item.id)}
+                  onPress={() => toggleCattle(item.id)}
+                  isSelected={selectedCattles.includes(item.id)}
                 />
               )}
             />
@@ -152,26 +185,29 @@ export default function BookAppointmentScreen({ route }) {
             </AppText>
 
             <View style={styles.buttonContainer}>
-              {["GENERAL MEDICAL CHECKUP", "VACCINATION", "PREGNANCY", "-"].map(
-                (item) => (
-                  <TouchableOpacity
-                    key={item}
-                    style={[
-                      styles.buttonStyle,
-                      item === appointmentType && styles.buttonSelected,
-                    ]}
-                    onPress={() => setAppointmentType(item)}
-                  >
-                    <AppText
-                      style={{
-                        color: item === appointmentType ? "black" : "white",
-                        textAlign: "center",
-                      }}
+              {["GENERAL MEDICAL CHECKUP", "VACCINATION", "PREGNANCY"].map(
+                (item) => {
+                  const selected = selectedCategories.includes(item);
+
+                  return (
+                    <TouchableOpacity
+                      key={item}
+                      style={styles.checkboxRow}
+                      onPress={() => toggleCategory(item)}
+                      activeOpacity={0.8}
                     >
-                      {item}
-                    </AppText>
-                  </TouchableOpacity>
-                )
+                      <MaterialIcons
+                        name={selected ? "check-box" : "check-box-outline-blank"}
+                        size={24}
+                        color={selected ? "#2563EB" : "#9CA3AF"}
+                      />
+
+                      <AppText style={{ marginLeft: 10 }}>
+                        {item}
+                      </AppText>
+                    </TouchableOpacity>
+                  );
+                }
               )}
             </View>
           </View>
@@ -199,14 +235,24 @@ export default function BookAppointmentScreen({ route }) {
                 style={styles.button}
                 onPress={async () => {
                     try {
-                        await appointmentApi.requestAppointment(doctor.id,
-                            [selectedCattle],
-                            mapping[appointmentType],
-                            descr
+                        if (selectedCattles.length === 0) {
+                          return Alert.alert("Select at least one cattle");
+                        }
+
+                        if (selectedCategories.length === 0) {
+                          return Alert.alert("Select at least one appointment type");
+                        }
+                        await appointmentApi.requestAppointment(
+                          doctor.id,
+                          selectedCattles,
+                          selectedCategories.map((cat) => mapping[cat]),
+                          descr
                         );
+
+                        //Alert.alert("Appointment Requested!");
                     }
                      catch (error) {
-                        Alert.alert("Error while requesting appointment", error.error || error.message || "UNKNOWN_ERROR");
+                        Alert.alert("Error while requesting appointment", error.error || error.message || "Could not reach the server");
                      }
                 }}
             >
@@ -329,7 +375,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: "white"
-  }
+  },
   // Optional future button
   // bookButton: {
   //   backgroundColor: "#3461eb",
@@ -338,4 +384,9 @@ const styles = StyleSheet.create({
   //   alignItems: "center",
   //   marginTop: 24,
   // },
+  checkboxRow: {
+  flexDirection: "row",
+  alignItems: "center",
+  paddingVertical: 12,
+}
 });

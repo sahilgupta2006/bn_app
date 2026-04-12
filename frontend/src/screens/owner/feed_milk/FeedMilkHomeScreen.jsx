@@ -124,7 +124,7 @@ export default function FeedMilkHomeScreen({navigation}) {
         const plans = await dietPlanApi.getAll();
         setDietPlans(plans);
       } catch (error) {
-        Alert.alert("Error fetching diet plans", error.message || "UNKNOWN_ERROR");
+        Alert.alert("Error fetching diet plans", error.message || "Could not reach the server");
       }
     };
 
@@ -136,7 +136,7 @@ export default function FeedMilkHomeScreen({navigation}) {
         setSelectedTagId(tag_id);
         bottomSheetRef.current?.snapToIndex(0);
       } catch (error) {
-        Alert.alert("Error fetching the diet plans", error.message || "UNKNOWN_ERROR");
+        Alert.alert("Error fetching the diet plans", error.message || "Could not reach the server");
       }
     };
 
@@ -200,7 +200,7 @@ export default function FeedMilkHomeScreen({navigation}) {
         // Alert.alert(String(data));
     } catch (error) {
         setLoading(false);
-        return Alert.alert("Error fetching cattles", error.error || error.message || "UNKNOWN_ERROR");
+        return Alert.alert("Error fetching cattles", error.error || error.message || "Could not reach the server");
     }    
   };
 
@@ -253,7 +253,7 @@ export default function FeedMilkHomeScreen({navigation}) {
         await cattleFeedApi.submitFeedLogs(objToSubmit);
         Alert.alert("Success", "Feed logs uploaded");
       } catch (error) {
-        // Alert.alert("Error", error.message || "UNKNOWN_ERROR");
+        // Alert.alert("Error", error.message || "Could not reach the server");
       } finally {
         setUploadingLogs(false);
         setTriggerSubmit(false);
@@ -285,7 +285,7 @@ export default function FeedMilkHomeScreen({navigation}) {
 
         // Alert.alert("Successful!", "Cattle Milk Data Uploaded successfully!");
       } catch (error) {
-        Alert.alert("Error uploading milk data", error.message || error.error || "UNKNOWN_ERROR");
+        Alert.alert("Error uploading milk data", error.message || error.error || "Could not reach the server");
       } finally {
         setUploadingLogs(false);
         setTriggerSubmit(false);
