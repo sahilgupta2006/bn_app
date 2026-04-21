@@ -21,6 +21,7 @@ const { width } = Dimensions.get('window');
 
 import Geolocation from "react-native-geolocation-service";
 import { useFocusEffect } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 
 function notifyMessage(msg) {
   if (Platform.OS === 'android') {
@@ -31,6 +32,7 @@ function notifyMessage(msg) {
 }
 
 export default function DoctorsOnMapScreen({ navigation, route }) {
+  const { t } = useTranslation();
   const { nearbyDoctors = [] } = route.params || {};
 
   const [coordinates, setCoordinates] = useState({ lat: null, lng: null});
@@ -76,14 +78,14 @@ export default function DoctorsOnMapScreen({ navigation, route }) {
         const granted = await requestPermissions();
         // if (granted === true) Linking.openSettings();
         if (!granted) {
-          Alert.alert("Permissions not granted", "Please enable location permission from settings to continue.", 
+          Alert.alert(t('permissions_not_granted'), t('enable_location_perm'), 
             [{
-              text: "Cancel",
+              text: t('cancel'),
               onPress: () => {navigation.goBack();},
               style: 'cancel'
             },
           {
-            text: "Take Me to Settings",
+            text: t('take_me_settings'),
             onPress: () => {Linking.openSettings()},
             style: 'default'
           }]);
@@ -94,7 +96,7 @@ export default function DoctorsOnMapScreen({ navigation, route }) {
         }
   
       } catch (error) {
-        Alert.alert("Permissions not granted", "There was an error granting location permission to the app.");
+        Alert.alert(t('permissions_not_granted'), t('err_grant_location'));
       }
     };
   
@@ -106,7 +108,7 @@ export default function DoctorsOnMapScreen({ navigation, route }) {
           setCoordinates({lat: latitude, lng:longitude});
         },
         (error) => {
-          Alert.alert("Error in getting your current location", error);
+          Alert.alert(t('err_get_location'), error);
         },
         {
           enableHighAccuracy: true,
@@ -116,7 +118,7 @@ export default function DoctorsOnMapScreen({ navigation, route }) {
         }
       );
       } catch (error) {
-        Alert.alert("Error in knowing your current location", error.message || "Could not reach the server");
+        Alert.alert(t('err_know_location'), error.message || t('err_server'));
       }
     };
 
@@ -146,7 +148,7 @@ export default function DoctorsOnMapScreen({ navigation, route }) {
   useEffect(() => {
     console.log("Doctors received:", nearbyDoctors);
     // notifyMessage("Press on doctor icon to get directions.");
-    notifyMessage("Press on doctor icon to view doctor profile.");
+    notifyMessage(t('press_doc_icon_view'));
 
   }, []);
 
@@ -190,7 +192,7 @@ export default function DoctorsOnMapScreen({ navigation, route }) {
                             longitude: Number(doc.lng),
                             }}
                             draggable={false}
-                            onPress={() => openDirections(doc.lat, doc.lng, `To ${doc.full_name}`)}
+                            onPress={() => openDirections(doc.lat, doc.lng, `${t('to_prefix')}${doc.full_name}`)}
                         >
                             <View style={styles.markerWrapper}>
                             {/* Marker bubble */}

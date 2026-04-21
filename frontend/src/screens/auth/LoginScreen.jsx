@@ -11,10 +11,12 @@ import AppText from '../../components/AppText';
 
 import PhoneIcon from "../../components/icons/PhoneIcon";
 import LockIcon from "../../components/icons/LockIcon";
+import { useTranslation } from "react-i18next";
 
 export default function LoginScreen({ route, navigation }) {
   const { role } = route.params;
   const { login } = useAuth();
+  const { t } = useTranslation();
 
   const [phoneNumber, setPhoneNumber] = useState('');
   const [code, setCode] = useState('');
@@ -58,7 +60,7 @@ export default function LoginScreen({ route, navigation }) {
           [
             { text: "Cancel", style: "cancel" },
             {
-              text: "Create Account",
+              text: t('create_account'),
               onPress: () => navigation.navigate("Signup", { role }),
             },
           ]
@@ -71,9 +73,9 @@ export default function LoginScreen({ route, navigation }) {
           "Account not found",
           "No account exists for this phone number. Would you like to create a new account?",
           [
-            { text: "Cancel", style: "cancel" },
+            { text: t('cancel'), style: "cancel" },
             {
-              text: "Create Account",
+              text: t('create_account'),
               onPress: () => navigation.navigate("Signup", { role }),
             },
           ]
@@ -101,16 +103,16 @@ export default function LoginScreen({ route, navigation }) {
           ) : (
             <LockIcon />
           )}
-          <AppText style={styles.title}>{!confirm ? "Verification" : "Enter Code"}</AppText>
+          <AppText style={styles.title}>{!confirm ? t('verification') : t('enter_code')}</AppText>
           <AppText style={styles.subtitle}>
             {!confirm 
-              ? `Entering as ${role === 'owner' ? 'Cattle Owner' : 'Doctor'}`
-              : `Code sent to ${phoneNumber}`}
+              ? (role === 'owner' ? t('entering_owner') : t('entering_doctor'))
+              : `${t('code_sent_to')} ${phoneNumber}`}
           </AppText>
         </View>
 
         <View style={styles.inputCard}>
-          <AppText style={styles.label}>{!confirm ? "Phone Number" : "OTP Code"}</AppText>
+          <AppText style={styles.label}>{!confirm ? t('phone_number') : t('otp_code')}</AppText>
           <TextInput 
             placeholder={!confirm ? "+91 98765 43210" : "123456"} 
             value={!confirm? phoneNumber : code}
@@ -131,14 +133,14 @@ export default function LoginScreen({ route, navigation }) {
             <ActivityIndicator color="#FFF" />
           ) : (
             <AppText style={styles.buttonText}>
-              {!confirm ? "Send OTP" : "Verify & Login"}
+              {!confirm ? t('send_otp') : t('verify_login')}
             </AppText>
           )}
         </TouchableOpacity>
 
         {confirm && (
           <TouchableOpacity onPress={() => setConfirm(null)} style={styles.secondaryBtn}>
-            <AppText style={styles.secondaryBtnText}>Change Number</AppText>
+            <AppText style={styles.secondaryBtnText}>{t('change_number')}</AppText>
           </TouchableOpacity>
         )}
       </View>

@@ -3,10 +3,12 @@ import { useEffect, useState } from "react";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 
 import AppText from "../../../components/AppText";
+import { useTranslation } from "react-i18next";
 
 const FALLBACK_IMAGE = require("../../../assets/profile_placeholder.jpg");
 
 export default function DoctorDetailsScreen({ route, navigation }) {
+  const { t } = useTranslation();
   const { doctor } = route.params;
   const [str, setStr] = useState([]);
 
@@ -18,7 +20,7 @@ export default function DoctorDetailsScreen({ route, navigation }) {
     try {
       await Linking.openURL(url);
     } catch (err) {
-      Alert.alert("Error", "Unable to open dialer");
+      Alert.alert("Error", t('unable_open_dialer'));
     }
   };
 
@@ -30,15 +32,15 @@ export default function DoctorDetailsScreen({ route, navigation }) {
     try {
       await Linking.openURL(url);
     } catch (err) {
-      Alert.alert("Error", "Unable to open WhatsApp");
+      Alert.alert("Error", t('unable_open_whatsapp'));
     }
   };
 
   const func = () => {
     let str = [];
-    if (doctor.is_vp) str.push("Vet Practitioner")
-    if (doctor.is_vd) str.push("Vet Doctor")
-    if (doctor.is_ait) str.push("Artifical Insemination Technician")
+    if (doctor.is_vp) str.push(t('vet_practitioner'))
+    if (doctor.is_vd) str.push(t('vet_dr'))
+    if (doctor.is_ait) str.push(t('ai_tech'))
     setStr(str);
   };
 
@@ -67,7 +69,7 @@ export default function DoctorDetailsScreen({ route, navigation }) {
           </View>
           <View style={{flexDirection: "column"}}>
             <AppText style={styles.name}>{doctor.full_name}</AppText>
-            <AppText style={{color: "#2563EB", lineHeight: 15}}>{(str === "") ? "Vet Doctor" : str}</AppText>
+            <AppText style={{color: "#2563EB", lineHeight: 15}}>{(str === "") ? t('vet_dr') : str}</AppText>
             <View style={styles.ratingRow}> <Icon name="star" size={16} color="#F59E0B" /> 
               <AppText style={styles.ratingText}>{doctor.rating}</AppText> 
             </View>
@@ -77,11 +79,11 @@ export default function DoctorDetailsScreen({ route, navigation }) {
 
       {/* Info Cards */}
       <View style={styles.infoCard}>
-        <InfoRow icon="briefcase" label="Speciality" value={doctor.specifications ? doctor.specifications.join(" | ") : "N/A"} />
+        <InfoRow icon="briefcase" label={t('speciality')} value={doctor.specifications ? doctor.specifications.join(" | ") : "N/A"} />
         <View style={styles.infoRow}>
           <Icon name="phone" size={20} color="#2563EB" />
           <View style={{ marginLeft: 10, flex: 1 }}>
-            <AppText style={styles.infoLabel}>Mobile</AppText>
+            <AppText style={styles.infoLabel}>{t('mobile')}</AppText>
 
             {doctor.mobile_numbers.map((num, index) => (
               <View key={index} style={styles.phoneRow}>
@@ -114,7 +116,7 @@ export default function DoctorDetailsScreen({ route, navigation }) {
           navigation.navigate("BookAppointment", { doctor });
         }}
       >
-        <AppText style={styles.buttonText}>Schedule Appointment</AppText>
+        <AppText style={styles.buttonText}>{t('schedule_appt')}</AppText>
       </TouchableOpacity>
 
     </ScrollView>
