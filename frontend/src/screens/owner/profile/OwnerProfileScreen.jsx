@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   View,
   Text,
@@ -66,6 +67,7 @@ const calculateProfileCompletion = (owner) => {
 /* ----------------------------------------- */
 
 export default function OwnerProfileScreen() {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const { logout } = useAuth();
 
@@ -102,46 +104,46 @@ export default function OwnerProfileScreen() {
   };
 
   const selectImageFromLibrary = async () => {
-      const options = {
-        mediaType: 'photo',
-        quality: 1
-      };
-  
-      const response = await launchImageLibrary(options);
-  
-      if (response.error) {
-        Alert.alert("Error while picking image", response.error);
-      } else if (!response.didCancel) {
-        const meta = response.assets?.[0];
-        setModalPhoto(meta);
-      }
+    const options = {
+      mediaType: 'photo',
+      quality: 1
     };
-  
-    const updateProfilePhoto = async () => {
-      if (!modalPhoto.uri) {
-        return Alert.alert("Invalid Update Photo");
-      }
-  
-      try {
-        const uploadRes = await uploadApi.uploadProfilePhoto(modalPhoto);
-        Alert.alert("UPLOAD RESULT", uploadRes.photo_url);
-  
-  
-        const result = await ownerApi.updateMe({
-          profile_photo: uploadRes.photo_url
-        });
-  
-        Alert.alert("Profile photo updated successfully", "", ["OK", () => {setPhotoModalVisible(false)}]);
-      } catch (error) {
-        const msg =
-          error?.response?.data?.error ||   // backend error
-          error?.message ||                 // axios message
-          "Something went wrong";
-  
-        Alert.alert("Error updating the photo", msg);
-        // Alert.alert("Error updating the photo", error?.message || "Something went wrong");
-      }
+
+    const response = await launchImageLibrary(options);
+
+    if (response.error) {
+      Alert.alert("Error while picking image", response.error);
+    } else if (!response.didCancel) {
+      const meta = response.assets?.[0];
+      setModalPhoto(meta);
     }
+  };
+
+  const updateProfilePhoto = async () => {
+    if (!modalPhoto.uri) {
+      return Alert.alert("Invalid Update Photo");
+    }
+
+    try {
+      const uploadRes = await uploadApi.uploadProfilePhoto(modalPhoto);
+      Alert.alert("UPLOAD RESULT", uploadRes.photo_url);
+
+
+      const result = await ownerApi.updateMe({
+        profile_photo: uploadRes.photo_url
+      });
+
+      Alert.alert("Profile photo updated successfully", "", ["OK", () => { setPhotoModalVisible(false) }]);
+    } catch (error) {
+      const msg =
+        error?.response?.data?.error ||   // backend error
+        error?.message ||                 // axios message
+        "Something went wrong";
+
+      Alert.alert("Error updating the photo", msg);
+      // Alert.alert("Error updating the photo", error?.message || "Something went wrong");
+    }
+  }
 
   if (loading) {
     return (
@@ -154,7 +156,7 @@ export default function OwnerProfileScreen() {
   if (!owner) {
     return (
       <View style={styles.center}>
-        <AppText>Unable to load profile</AppText>
+        <AppText>{t('unable_load_profile')}</AppText>
       </View>
     );
   }
@@ -164,23 +166,23 @@ export default function OwnerProfileScreen() {
 
   return (
     <ScrollView style={styles.container}
-    refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            colors={["#2196F3"]}     // Android spinner color
-            tintColor="#2196F3"      // iOS spinner color
-          />}>
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          colors={["#2196F3"]}     // Android spinner color
+          tintColor="#2196F3"      // iOS spinner color
+        />}>
       <Modal
-          visible={photoModalVisible}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setPhotoModalVisible(false)}
-        >
-          <View style={styles.modalBackdrop}>
-            <View style={styles.modalCard}>
-  
-              <View style={styles.modalPhotoWrapper}>
+        visible={photoModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPhotoModalVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+
+            <View style={styles.modalPhotoWrapper}>
               {modalPhoto && modalPhoto.uri ? (
                 <Image
                   source={{ uri: modalPhoto.uri }}
@@ -188,42 +190,42 @@ export default function OwnerProfileScreen() {
                   resizeMode="cover"
                 />
               ) : (
-                owner.profile_photo && !imageError ? 
-                (<Image
-                  source={{uri: owner.profile_photo }}
-                  style={styles.modalPhoto}
-                  resizeMode="cover"
-                ></Image>)
-                : (<View style={[styles.modalPhotoFallback, {borderWidth: 1, borderColor: "black"}]}>
-                  <AppText style={styles.modalInitials}>{initials}</AppText>
-                </View>)
+                owner.profile_photo && !imageError ?
+                  (<Image
+                    source={{ uri: owner.profile_photo }}
+                    style={styles.modalPhoto}
+                    resizeMode="cover"
+                  ></Image>)
+                  : (<View style={[styles.modalPhotoFallback, { borderWidth: 1, borderColor: "black" }]}>
+                    <AppText style={styles.modalInitials}>{initials}</AppText>
+                  </View>)
               )}
             </View>
-  
-  
-              <TouchableOpacity
-                style={styles.modalPrimaryBtn}
-                onPress={modalPhoto ? updateProfilePhoto : selectImageFromLibrary}
-              >
-                <AppText style={styles.modalPrimaryText}>
-                  {modalPhoto ? "Update With This Photo" : "Choose Photo"}
-                </AppText>
-              </TouchableOpacity>
-  
-  
-              <TouchableOpacity
-                style={styles.modalSecondaryBtn}
-                onPress={() => {
-                  setModalPhoto(null);
-                  setPhotoModalVisible(false);
-                }}
-              >
-                <AppText style={styles.modalSecondaryText}>Cancel</AppText>
-              </TouchableOpacity>
-  
-            </View>
+
+
+            <TouchableOpacity
+              style={styles.modalPrimaryBtn}
+              onPress={modalPhoto ? updateProfilePhoto : selectImageFromLibrary}
+            >
+              <AppText style={styles.modalPrimaryText}>
+                {modalPhoto ? t('update_with_this_photo') : t('choose_photo')}
+              </AppText>
+            </TouchableOpacity>
+
+
+            <TouchableOpacity
+              style={styles.modalSecondaryBtn}
+              onPress={() => {
+                setModalPhoto(null);
+                setPhotoModalVisible(false);
+              }}
+            >
+              <AppText style={styles.modalSecondaryText}>{t('cancel')}</AppText>
+            </TouchableOpacity>
+
           </View>
-        </Modal>
+        </View>
+      </Modal>
 
       {/* ---------------- HEADER ---------------- */}
       <View style={styles.header}>
@@ -240,13 +242,13 @@ export default function OwnerProfileScreen() {
         <AppText style={styles.userName}>{owner.full_name}</AppText>
 
         <AppText style={styles.userPhone}>
-          {owner.mobile_numbers?.join(" | ") || "Phone not available"}
+          {owner.mobile_numbers?.join(" | ") || t('phone_not_available')}
         </AppText>
 
         {/* -------- Profile Completion -------- */}
         <View style={styles.completionWrapper}>
           <View style={styles.completionHeader}>
-            <AppText style={styles.completionText}>Profile Completion</AppText>
+            <AppText style={styles.completionText}>{t('profile_completion')}</AppText>
             <AppText style={styles.completionPercent}>{completionPercent}%</AppText>
           </View>
 
@@ -264,25 +266,25 @@ export default function OwnerProfileScreen() {
           style={styles.editButton}
           onPress={() => navigation.navigate("EditOwnerProfile")}
         >
-          <AppText style={styles.editButtonText}>Edit Profile</AppText>
+          <AppText style={styles.editButtonText}>{t('edit_your_profile')}</AppText>
         </TouchableOpacity>
       </View>
 
       {/* ---------------- BASIC INFO ---------------- */}
       <View style={styles.infoSection}>
-        <InfoRow label="Address" value={owner.address} />
-        <InfoRow label="Date of Birth" value={formatDob(owner.dob)} />
-        <InfoRow label="Sex" value={owner.sex} />
-        <InfoRow label="Language" value={owner.language_pref} />
-        <InfoRow label="Email" value={owner.email} />
-        <InfoRow label="GSTIN" value={owner.gstin} />
-        <InfoRow label="Aadhar" value={owner.aadhar} />
-        <InfoRow label="Facebook" value={owner.facebook_id} />
-        <InfoRow label="Instagram" value={owner.instagram_id} />
+        <InfoRow label={t('address_label')} value={owner.address} />
+        <InfoRow label={t('dob_label')} value={formatDob(owner.dob)} />
+        <InfoRow label={t('sex_label')} value={owner.sex} />
+        <InfoRow label={t('language_label')} value={owner.language_pref} />
+        <InfoRow label={t('email_label')} value={owner.email} />
+        <InfoRow label={t('gstin_label')} value={owner.gstin} />
+        <InfoRow label={t('aadhar_label')} value={owner.aadhar} />
+        <InfoRow label={t('facebook_id_label')} value={owner.facebook_id} />
+        <InfoRow label={t('instagram_id_label')} value={owner.instagram_id} />
       </View>
 
       <TouchableOpacity style={styles.logoutButton} onPress={logout}>
-        <AppText style={styles.logoutText}>Log Out</AppText>
+        <AppText style={styles.logoutText}>{t('logout')}</AppText>
       </TouchableOpacity>
     </ScrollView>
   );

@@ -63,11 +63,15 @@ const DOCTORS_SPECIFICATIONS_MAPPING = {
   "Livestock Health Certification": 12,
   "Insurance Health Verification": 13
 };
+
+import { useTranslation } from "react-i18next";
+
 export default function SignupScreen({ route }) {
 
   Geocoder.init("AIzaSyBbmOijZ8hCRJvZN8AHHlp-UNCOoGKJS8s");
 
   const { login } = useAuth();
+  const { t } = useTranslation();
 
   const lockedRole = route?.params?.role || null;
   const [role, setRole] = useState(lockedRole || "owner");
@@ -324,7 +328,7 @@ export default function SignupScreen({ route }) {
         {loading && (
           <View style={{justifyContent: "center", alignItems: "center"}}>
             <ActivityIndicator color="#000" />
-            <AppText>Fetching location coordinates</AppText>
+            <AppText>{t('loading_location')}</AppText>
           </View>
         )
         }
@@ -335,7 +339,7 @@ export default function SignupScreen({ route }) {
             <Image source={{ uri: photo.uri }} style={styles.photo} />
           ) : (
             <View style={styles.photoPlaceholder}>
-              <AppText style={styles.photoText}>Add Photo</AppText>
+              <AppText style={styles.photoText}>{t('add_photo')}</AppText>
             </View>
           )}
         </TouchableOpacity>
@@ -347,7 +351,7 @@ export default function SignupScreen({ route }) {
             onPress={() => setRole("owner")}
           >
             <AppText style={[styles.switchText, role === "owner" && styles.switchTextActive]}>
-              OWNER
+              {t('role_owner')}
             </AppText>
           </TouchableOpacity>
 
@@ -356,13 +360,13 @@ export default function SignupScreen({ route }) {
             onPress={() => setRole("doctor")}
           >
             <AppText style={[styles.switchText, role === "doctor" && styles.switchTextActive]}>
-              DOCTOR
+              {t('role_doctor')}
             </AppText>
           </TouchableOpacity>
         </View>
 
         <AppText style={styles.title}>
-          Signup as {role === "owner" ? "Cattle Owner" : "Doctor"}
+          {t('signup_as')} {role === "owner" ? t('cattle_label') : "Doctor"}
         </AppText>
 
         {roleSelected && role === "doctor" ? (
@@ -378,7 +382,7 @@ export default function SignupScreen({ route }) {
           </View>) : (
             <View>
               <TextInput
-                placeholder="Full Name"
+                placeholder={t('full_name')}
                 style={styles.input}
                 placeholderTextColor="#6C727A"
                 onChangeText={(v) => setForm((prev) => ({ ...prev, full_name: v }))}
@@ -393,7 +397,7 @@ export default function SignupScreen({ route }) {
                     onPress={() => setForm((prev) => ({ ...form, sex: s }))}
                   >
                     <AppText style={[styles.toggleText, form.sex === s && styles.toggleTextActive]}>
-                      {s === "M" ? "Male" : "Female"}
+                      {s === "M" ? t('male') : t('female')}
                     </AppText>
                   </TouchableOpacity>
                 ))}
@@ -402,7 +406,7 @@ export default function SignupScreen({ route }) {
               {/* DOB */}
               <TouchableOpacity style={styles.input} onPress={() => setShowDatePicker(true)}>
                 <AppText style={styles.dateText}>
-                  {form.dob || "Date of Birth (YYYY-MM-DD)"}
+                  {form.dob || t('dob_placeholder')}
                 </AppText>
               </TouchableOpacity>
 
@@ -412,7 +416,7 @@ export default function SignupScreen({ route }) {
               )}
 
               <TextInput
-                placeholder="Aadhar Number"
+                placeholder={t('aadhar_number')}
                 keyboardType="numeric"
                 maxLength={12}
                 style={styles.input}
@@ -424,7 +428,7 @@ export default function SignupScreen({ route }) {
                 styles.addressInputView
               }>
                 <TextInput
-                  placeholder="Address"
+                  placeholder={t('address_placeholder')}
                   value={form.address}
                   style={[styles.input, {flex: 1, marginBottom: 0}]}
                   placeholderTextColor="#6C727A"
@@ -441,21 +445,21 @@ export default function SignupScreen({ route }) {
         {
           role === "owner" ? (
             <TouchableOpacity style={styles.submitBtn} onPress={handleSignup}>
-              <Text style={styles.submitText}>Create Account</Text>
+              <Text style={styles.submitText}>{t('create_account')}</Text>
             </TouchableOpacity>
           ) : (!roleSelected ? (
             <TouchableOpacity style={styles.submitBtn}
             onPress={() => setRoleSelected(true)}>
-              <Text style={styles.submitText}>Select Your Role</Text>
+              <Text style={styles.submitText}>{t('select_role_btn')}</Text>
             </TouchableOpacity>
           ) : (
             <View>
               <TouchableOpacity style={styles.submitBtn}
               onPress={() => setRoleSelected(false)}>
-                <Text style={styles.submitText}>Go Back</Text>
+                <Text style={styles.submitText}>{t('go_back')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.submitBtn} onPress={handleSignup}>
-                <Text style={styles.submitText}>Create Account</Text>
+                <Text style={styles.submitText}>{t('create_account')}</Text>
               </TouchableOpacity>
             </View>
           ))
@@ -471,7 +475,7 @@ export default function SignupScreen({ route }) {
             <BottomSheetScrollView style={{ flex: 1, padding: 16 }} 
             contentContainerStyle={{paddingBottom: 40}}  
             keyboardShouldPersistTaps="handled">
-              <Text style={{padding: 10, fontSize: 18, fontWeight: "bold"}}>Select Your Area of Specialization</Text>
+              <Text style={{padding: 10, fontSize: 18, fontWeight: "bold"}}>{t('select_specialization')}</Text>
               {
                 DOCTORS_SPECIFICATIONS.map((item) => (
                   <TouchableOpacity

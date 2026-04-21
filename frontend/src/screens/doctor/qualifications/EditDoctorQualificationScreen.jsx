@@ -13,11 +13,13 @@ import {
 // 1. Updated Imports
 import { pick, isCancel, types } from "@react-native-documents/picker";
 import AppText from "../../../components/AppText";
+import { useTranslation } from "react-i18next";
 
 import { doctorQualificationsApi } from "../../../api/doctorQualificationsApi";
 import { uploadApi } from "../../../api/uploadApi";
 
 export default function EditDoctorQualificationScreen({ route, navigation }) {
+  const { t } = useTranslation();
   const { qualification } = route.params;
 
   const [saving, setSaving] = useState(false);
@@ -45,7 +47,7 @@ export default function EditDoctorQualificationScreen({ route, navigation }) {
     } catch (err) {
       // 3. Updated cancel check
       if (!isCancel(err)) {
-        Alert.alert("Error", "Failed to pick document");
+        Alert.alert("Error", t('err_pick_doc'));
       }
     }
   };
@@ -76,7 +78,7 @@ export default function EditDoctorQualificationScreen({ route, navigation }) {
     } catch (err) {
       Alert.alert(
         "Error",
-        err?.error || "Failed to update qualification"
+        err?.error || t('failed_upd_qual')
       );
     } finally {
       setSaving(false);
@@ -87,12 +89,12 @@ export default function EditDoctorQualificationScreen({ route, navigation }) {
 
   return (
     <View style={styles.container}>
-      <AppText style={styles.title}>Edit Qualification</AppText>
+      <AppText style={styles.title}>{t('edit_qualification')}</AppText>
 
       {/* DEGREE */}
       <TextInput
         style={styles.input}
-        placeholder="Degree / Qualification"
+        placeholder={t('degree_placeholder')}
         placeholderTextColor="#94A3B8"
         value={form.degree_qualification}
         onChangeText={(v) =>
@@ -103,7 +105,7 @@ export default function EditDoctorQualificationScreen({ route, navigation }) {
       {/* INSTITUTION */}
       <TextInput
         style={styles.input}
-        placeholder="Institution"
+        placeholder={t('institution')}
         placeholderTextColor="#94A3B8"
         value={form.institution}
         onChangeText={(v) =>
@@ -112,14 +114,14 @@ export default function EditDoctorQualificationScreen({ route, navigation }) {
       />
 
       {/* CURRENT DOCUMENT */}
-      <AppText style={styles.label}>Current Document</AppText>
+      <AppText style={styles.label}>{t('current_document')}</AppText>
 
       <TouchableOpacity
         style={styles.pdfPreview}
         onPress={() => Linking.openURL(form.proof_document)}
       >
         <AppText style={styles.pdfIcon}>📄</AppText>
-        <AppText style={styles.pdfText}>View uploaded document</AppText>
+        <AppText style={styles.pdfText}>{t('view_uploaded_doc_simple')}</AppText>
       </TouchableOpacity>
 
       {/* PICK NEW DOCUMENT */}
@@ -128,7 +130,7 @@ export default function EditDoctorQualificationScreen({ route, navigation }) {
         onPress={pickDocument}
       >
         <AppText style={styles.replaceText}>
-          {pickedDoc ? `✅ ${pickedDoc.name}` : "Replace Document"}
+          {pickedDoc ? `✅ ${pickedDoc.name}` : t('replace_document')}
         </AppText>
       </TouchableOpacity>
 
@@ -141,7 +143,7 @@ export default function EditDoctorQualificationScreen({ route, navigation }) {
         {saving ? (
           <ActivityIndicator color="#FFF" />
         ) : (
-          <AppText style={styles.saveText}>Save Changes</AppText>
+          <AppText style={styles.saveText}>{t('save_changes')}</AppText>
         )}
       </TouchableOpacity>
     </View>

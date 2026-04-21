@@ -21,6 +21,7 @@ import { FlatList } from "react-native-gesture-handler";
 import Geolocation from "react-native-geolocation-service";
 import Image from "react-native-image-fallback";
 import { doctorApi } from "../../../api/doctors";
+import { useTranslation } from 'react-i18next';
 
 const FALLBACK_IMAGE = require("../../../assets/profile_placeholder.jpg");
 
@@ -109,6 +110,7 @@ const DoctorListCard = ({ doctor, navigation }) => {
 /* ---------------- SCREEN ---------------- */
 
 export default function FindDoctorsScreen({ navigation }) {
+  const { t } = useTranslation();
   const [searchString, setSearchString] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [coords, setCoords] = useState({ lat: null, lng: null });
@@ -137,7 +139,7 @@ export default function FindDoctorsScreen({ navigation }) {
           lng: pos.coords.longitude,
         }),
       (err) =>
-        Alert.alert("Location error", err.message || "Unknown error"),
+        Alert.alert(t('location_error'), err.message || t('unknown_error')),
       { enableHighAccuracy: true, timeout: 15000 }
     );
   };
@@ -163,7 +165,7 @@ export default function FindDoctorsScreen({ navigation }) {
       setSearchResults(doctors);
     } catch (error) {
       setRefreshing(false);
-      Alert.alert("Error fetching doctors!", error.error || error.message || "Could not reach the server");
+      Alert.alert(t('err_fetch_doctors'), error.error || error.message || t('err_server'));
     }
   };
 
@@ -187,7 +189,7 @@ export default function FindDoctorsScreen({ navigation }) {
         });
         setNearbyDoctors(res);
       } catch (e) {
-        Alert.alert("Error", "Failed to fetch nearby doctors");
+        Alert.alert("Error", t('failed_fetch_nearby_docs'));
       }
     };
 
@@ -205,19 +207,19 @@ export default function FindDoctorsScreen({ navigation }) {
 
   const SECTIONS = ["HEADER", "FAVORITES", "TITLE", "NEARBY"];
   const DOCTOR_SPECS = [
-    "General Veterinary Practice",
-    "Field & On-Site Veterinary Treatment",
-    "Artificial Insemination [AI]",
-    "Pregnancy Diagnosis [PD]",
-    "Estrus / Heat Detection",
-    "Surgery",
-    "Infertility Treatment",
-    "Thawing",
-    "Mastitis Diagnosis & Treatment",
-    "Cattle Feed & Nutrition Planning",
-    "Fracture & Orthopaedic Care",
-    "Livestock Health Certification",
-    "Insurance Health Verification"
+    t('spec_gen_vet'),
+    t('spec_field'),
+    t('spec_ai'),
+    t('spec_pd'),
+    t('spec_estrus'),
+    t('spec_surgery'),
+    t('spec_infert'),
+    t('spec_semen'),
+    t('spec_mastitis'),
+    t('spec_nutrition'),
+    t('spec_ortho'),
+    t('spec_cert'),
+    t('spec_insur')
   ];
 
   const renderSection = ({ item }) => {
@@ -230,7 +232,7 @@ export default function FindDoctorsScreen({ navigation }) {
                 <TextInput
                   style={styles.searchBar}
                   placeholderTextColor={"gray"}
-                  placeholder="Search a doctor..."
+                  placeholder={t('search_doctor_ph')}
                   value={searchString}
                   // onFocus={() => handleActivateSearch()}
                   onChangeText={(v) => setSearchString(v)}
@@ -264,7 +266,7 @@ export default function FindDoctorsScreen({ navigation }) {
               </View>
             </View>
             {(searchResults.length > 0) && (<View>
-              <Text style={styles.sectionTitle}>Search Results</Text>
+              <Text style={styles.sectionTitle}>{t('search_results')}</Text>
               <FlatList
               scrollEnabled={false}
               data={searchResults}
@@ -282,7 +284,7 @@ export default function FindDoctorsScreen({ navigation }) {
         if (searchResults.length === 0) {
           return (
           <>
-            <AppText style={styles.sectionTitle}>Favorite Doctors</AppText>
+            <AppText style={styles.sectionTitle}>{t('favorite_doctors')}</AppText>
             <FlatList
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -300,15 +302,15 @@ export default function FindDoctorsScreen({ navigation }) {
       case "TITLE":
         if (searchResults.length === 0) return (
           <View style={styles.titleRow}>
-            <AppText style={styles.sectionTitle}>Doctors Nearby You</AppText>
+            <AppText style={styles.sectionTitle}>{t('doctors_nearby_you')}</AppText>
               <View style={{flexDirection: "row"}}>
                 <TouchableOpacity onPress={handleRangeClick}>
-                  <AppText style={[styles.linkText, {color: "gray", marginRight: 8}]}>{range} KM</AppText>
+                  <AppText style={[styles.linkText, {color: "gray", marginRight: 8}]}>{range} {t('km')}</AppText>
                 </TouchableOpacity>
 
               <TouchableOpacity onPress={() => navigation.navigate("DoctorsOnMap", {nearbyDoctors})}>
                 {/* <View style={{flexDirection: "row"}}> */}
-                  <AppText style={styles.linkText}>Show on Map</AppText>
+                  <AppText style={styles.linkText}>{t('show_on_map')}</AppText>
                 {/* </View> */}
               </TouchableOpacity>
               </View>
@@ -380,7 +382,7 @@ export default function FindDoctorsScreen({ navigation }) {
                   fontWeight: "600",
                 }}
               >
-                {item} KM
+                {item} {t('km')}
               </AppText>
             </TouchableOpacity>
           )}

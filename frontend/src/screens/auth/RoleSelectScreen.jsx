@@ -1,4 +1,4 @@
-import React, {useEffect} from "react";
+import React, { useEffect } from "react";
 import { View, TouchableOpacity, StyleSheet, Dimensions, Alert } from "react-native";
 
 const { width } = Dimensions.get("window");
@@ -11,45 +11,46 @@ import AppText from '../../components/AppText';
 import FarmerIcon from "../../components/icons/FarmerIcon";
 import DoctorIcon from "../../components/icons/DoctorIcon";
 
+import { useTranslation } from "react-i18next";
 
 export default function RoleSelectScreen({ navigation }) {
-
+  const { t } = useTranslation();
   return (
     <View style={styles.container}>
       {/* 1. Header Section */}
       <View style={styles.header}>
-        <AppText style={styles.title}>Welcome</AppText>
-        <AppText style={styles.subtitle}>Please select your role to continue</AppText>
+        <AppText style={styles.title}>{t('welcome')}</AppText>
+        <AppText style={styles.subtitle}>{t('select_role_btn')}</AppText>
       </View>
 
       {/* 2. Selection Buttons */}
       <View style={styles.buttonContainer}>
-        <TouchableOpacity 
-          style={[styles.card, styles.ownerCard]} 
+        <TouchableOpacity
+          style={[styles.card, styles.ownerCard]}
           activeOpacity={0.8}
           onPress={() => navigation.navigate("Login", { role: "owner" })}
         >
           <FarmerIcon />
-          <AppText style={styles.cardText}>I am a cattle owner</AppText>
+          <AppText style={styles.cardText}>{t('cattle_label')}</AppText>
         </TouchableOpacity>
 
-        <TouchableOpacity 
-          style={[styles.card, styles.doctorCard]} 
+        <TouchableOpacity
+          style={[styles.card, styles.doctorCard]}
           activeOpacity={0.8}
           onPress={() => navigation.navigate("Login", { role: "doctor" })}
         >
           <DoctorIcon />
-          <AppText style={styles.cardText}>I am a veterinarian</AppText>
+          <AppText style={styles.cardText}>{t('iam_doctor')}</AppText>
         </TouchableOpacity>
       </View>
 
       {/* 3. Footer Section */}
-      <TouchableOpacity 
+      <TouchableOpacity
         onPress={() => navigation.navigate("EnterPhone")}
         style={styles.signupLink}
       >
         <AppText style={styles.footerText}>
-          Don't have an account? <AppText style={styles.signupText}>Sign Up</AppText>
+          {t('no_account')} <AppText style={styles.signupText}>{t('sign_up')}</AppText>
         </AppText>
       </TouchableOpacity>
     </View>
