@@ -21,6 +21,7 @@ import AppText from "../../../components/AppText";
 import { launchImageLibrary } from "react-native-image-picker";
 import { updateProfile } from "@react-native-firebase/auth";
 import { uploadApi } from "../../../api/uploadApi";
+import { useTranslation } from "react-i18next";
 
 /* ---------------- HELPERS ---------------- */
 const formatDob = (dob) => (dob ? dob.split("T")[0] : "—");
@@ -50,12 +51,13 @@ const calculateCompletion = (doctor) => {
   return Math.round(
     (fields.filter(v => v !== null && v !== undefined && v !== "").length /
       fields.length) *
-      100
+    100
   );
 };
 /* ---------------------------------------- */
 
 export default function DoctorProfileScreen() {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const { logout } = useAuth();
 
@@ -113,7 +115,7 @@ export default function DoctorProfileScreen() {
         profile_photo: uploadRes.photo_url
       });
 
-      Alert.alert("Profile photo updated successfully", "", ["OK", () => {setPhotoModalVisible(false)}]);
+      Alert.alert("Profile photo updated successfully", "", ["OK", () => { setPhotoModalVisible(false) }]);
     } catch (error) {
       const msg =
         error?.response?.data?.error ||   // backend error
@@ -124,7 +126,7 @@ export default function DoctorProfileScreen() {
       // Alert.alert("Error updating the photo", error?.message || "Something went wrong");
     }
   }
- 
+
   const fetchDoctor = async () => {
     try {
       setLoading(true);
@@ -154,7 +156,7 @@ export default function DoctorProfileScreen() {
   if (!doctor) {
     return (
       <View style={styles.center}>
-        <AppText>Unable to load profile</AppText>
+        <AppText>{t('unable_load_profile')}</AppText>
       </View>
     );
   }
@@ -168,13 +170,13 @@ export default function DoctorProfileScreen() {
 
   return (
     <ScrollView style={styles.container}
-    refreshControl={
-      <RefreshControl
-        refreshing={refreshing}
-        onRefresh={onRefresh}
-        colors={["#2196F3"]}     // Android spinner color
-        tintColor="#2196F3"      // iOS spinner color
-      />}>
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          colors={["#2196F3"]}     // Android spinner color
+          tintColor="#2196F3"      // iOS spinner color
+        />}>
 
       {/* ================= MODAL ================= */}
       <Modal
@@ -187,24 +189,24 @@ export default function DoctorProfileScreen() {
           <View style={styles.modalCard}>
 
             <View style={styles.modalPhotoWrapper}>
-            {modalPhoto && modalPhoto.uri ? (
-              <Image
-                source={{ uri: modalPhoto.uri }}
-                style={styles.modalPhoto}
-                resizeMode="cover"
-              />
-            ) : (
-              doctor.profile_photo && !imageError ? 
-              (<Image
-                source={{uri: doctor.profile_photo }}
-                style={styles.modalPhoto}
-                resizeMode="cover"
-              ></Image>)
-              : (<View style={styles.modalPhotoFallback}>
-                <AppText style={styles.modalInitials}>{initials}</AppText>
-              </View>)
-            )}
-          </View>
+              {modalPhoto && modalPhoto.uri ? (
+                <Image
+                  source={{ uri: modalPhoto.uri }}
+                  style={styles.modalPhoto}
+                  resizeMode="cover"
+                />
+              ) : (
+                doctor.profile_photo && !imageError ?
+                  (<Image
+                    source={{ uri: doctor.profile_photo }}
+                    style={styles.modalPhoto}
+                    resizeMode="cover"
+                  ></Image>)
+                  : (<View style={styles.modalPhotoFallback}>
+                    <AppText style={styles.modalInitials}>{initials}</AppText>
+                  </View>)
+              )}
+            </View>
 
 
             <TouchableOpacity
@@ -212,7 +214,7 @@ export default function DoctorProfileScreen() {
               onPress={modalPhoto ? updateProfilePhoto : selectImageFromLibrary}
             >
               <AppText style={styles.modalPrimaryText}>
-                {modalPhoto ? "Update With This Photo" : "Choose Photo"}
+                {modalPhoto ? t('update_with_this_photo') : t('choose_photo')}
               </AppText>
             </TouchableOpacity>
 
@@ -224,7 +226,7 @@ export default function DoctorProfileScreen() {
                 setPhotoModalVisible(false);
               }}
             >
-              <AppText style={styles.modalSecondaryText}>Cancel</AppText>
+              <AppText style={styles.modalSecondaryText}>{t('cancel')}</AppText>
             </TouchableOpacity>
 
           </View>
@@ -249,12 +251,12 @@ export default function DoctorProfileScreen() {
         </TouchableOpacity>
 
         <AppText style={styles.userName}>{doctor.full_name}</AppText>
-        <AppText style={styles.userSub}>{doctor.mobile_numbers.join(" | ") || "No phone provided"}</AppText>
-        <AppText style={styles.userSub}>{doctor.email || "No email provided"}</AppText>
+        <AppText style={styles.userSub}>{doctor.mobile_numbers.join(" | ") || t('no_phone')}</AppText>
+        <AppText style={styles.userSub}>{doctor.email || t('no_email')}</AppText>
 
         <View style={styles.completionWrapper}>
           <View style={styles.completionHeader}>
-            <AppText style={styles.completionText}>Profile Completion</AppText>
+            <AppText style={styles.completionText}>{t('profile_completion')}</AppText>
             <AppText style={styles.completionPercent}>{completion}%</AppText>
           </View>
           <View style={styles.progressBarBg}>
@@ -268,15 +270,15 @@ export default function DoctorProfileScreen() {
           style={styles.editButton}
           onPress={() => navigation.navigate("EditDoctorProfile")}
         >
-          <AppText style={styles.editButtonText}>Edit Profile</AppText>
+          <AppText style={styles.editButtonText}>{t('edit_your_profile')}</AppText>
         </TouchableOpacity>
       </View>
 
       {/* ---------------- ROLES ---------------- */}
       <View style={styles.infoSection}>
-        <AppText style={styles.sectionTitle}>Your Roles (Verified by us based on provided licenses and qualifications)</AppText>
+        <AppText style={styles.sectionTitle}>{t('your_roles_title')}</AppText>
         {doctorRoles.length === 0 ? (
-          <InfoRow label="Roles" value="No roles assigned yet" />
+          <InfoRow label="Roles" value={t('no_roles')} />
         ) : (
           doctorRoles.map(role => (
             <View key={role} style={styles.roleRow}>
@@ -287,27 +289,27 @@ export default function DoctorProfileScreen() {
       </View>
 
       <View style={styles.infoSection}>
-        <AppText style={styles.sectionTitle}>Your Specifications</AppText>
-        <AppText style={styles.roleRow}>{doctor.specifications?.join(" | ") || "You haven't specified any specifications!"}</AppText>
+        <AppText style={styles.sectionTitle}>{t('your_specifications')}</AppText>
+        <AppText style={styles.roleRow}>{doctor.specifications?.join(" | ") || t('no_specifications')}</AppText>
       </View>
 
       {/* ---------------- DETAILS ---------------- */}
       <View style={styles.infoSection}>
-        <AppText style={styles.sectionTitle}>Doctor Details</AppText>
+        <AppText style={styles.sectionTitle}>{t('doctor_details')}</AppText>
 
-        <InfoRow label="DOB" value={formatDob(doctor.dob)} />
-        <InfoRow label="Sex" value={doctor.sex} />
-        <InfoRow label="Language" value={doctor.language_pref} />
+        <InfoRow label={t('dob')} value={formatDob(doctor.dob)} />
+        <InfoRow label={t('sex')} value={doctor.sex} />
+        <InfoRow label={t('language')} value={doctor.language_pref} />
 
-        <InfoRow label="Address" value={doctor.address} />
+        <InfoRow label={t('address')} value={doctor.address} />
 
-        <InfoRow label="Aadhar" value={doctor.aadhar} />
-        <InfoRow label="Facebook" value={doctor.facebook_id} />
-        <InfoRow label="Instagram" value={doctor.instagram_id} />
+        <InfoRow label={t('aadhar')} value={doctor.aadhar} />
+        <InfoRow label={t('facebook_id')} value={doctor.facebook_id} />
+        <InfoRow label={t('instagram_id')} value={doctor.instagram_id} />
 
         <InfoRow
-          label="Location"
-          value={doctor.location ? "Location set" : "Not set"}
+          label={t('location_label')}
+          value={doctor.location ? t('location_set') : t('not_set')}
         />
       </View>
 
@@ -317,7 +319,7 @@ export default function DoctorProfileScreen() {
         style={styles.card}
         onPress={() => navigation.navigate("DoctorQualificationsStack")}
       >
-        <AppText style={styles.cardText}>🎓 Qualifications</AppText>
+        <AppText style={styles.cardText}>{t('qualifications')}</AppText>
         <AppText style={styles.arrow}>›</AppText>
       </TouchableOpacity>
 
@@ -325,12 +327,12 @@ export default function DoctorProfileScreen() {
         style={styles.card}
         onPress={() => navigation.navigate("DoctorLicensesStack")}
       >
-        <AppText style={styles.cardText}>🪪 Licenses</AppText>
+        <AppText style={styles.cardText}>{t('licenses')}</AppText>
         <AppText style={styles.arrow}>›</AppText>
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.logoutButton} onPress={logout}>
-        <AppText style={styles.logoutText}>Log Out</AppText>
+        <AppText style={styles.logoutText}>{t('logout')}</AppText>
       </TouchableOpacity>
     </ScrollView>
   );

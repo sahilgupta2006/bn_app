@@ -13,8 +13,10 @@ import { doctorLicensesApi } from "../../../api/doctorLicensesApi";
 import AppText from "../../../components/AppText";
 
 import { useFocusEffect } from "@react-navigation/native";
+import { useTranslation } from "react-i18next";
 
 export default function DoctorLicensesListScreen({ navigation }) {
+  const { t } = useTranslation();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -23,7 +25,7 @@ export default function DoctorLicensesListScreen({ navigation }) {
       const data = await doctorLicensesApi.getAll();
       setItems(data || []);
     } catch (err) {
-      Alert.alert("Error", err?.error || "Failed to load licenses");
+      Alert.alert("Error", err?.error || t('failed_load_licenses'));
     } finally {
       setLoading(false);
     }
@@ -42,17 +44,17 @@ export default function DoctorLicensesListScreen({ navigation }) {
   );
 
   const deleteLicense = async (type) => {
-    Alert.alert("Delete License", "Are you sure?", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t('delete_license'), t('are_you_sure'), [
+      { text: t('cancel'), style: "cancel" },
       {
-        text: "Delete",
+        text: t('delete'),
         style: "destructive",
         onPress: async () => {
           try {
             await doctorLicensesApi.delete(type);
             fetchLicenses();
           } catch (err) {
-            Alert.alert("Error", err?.error || "Failed to delete license");
+            Alert.alert("Error", err?.error || t('failed_delete_license'));
           }
         },
       },
@@ -61,13 +63,13 @@ export default function DoctorLicensesListScreen({ navigation }) {
 
   const openPdf = async (url) => {
     if (!url) {
-      Alert.alert("Error", "No document available");
+      Alert.alert("Error", t('no_document'));
       return;
     }
 
     const supported = await Linking.canOpenURL(url);
     if (!supported) {
-      Alert.alert("Error", "Cannot open document");
+      Alert.alert("Error", t('cannot_open_doc'));
       return;
     }
 
@@ -92,7 +94,7 @@ export default function DoctorLicensesListScreen({ navigation }) {
           style={styles.addBtn}
           onPress={() => navigation.navigate("AddDoctorLicense")}
         >
-          <AppText style={styles.addText}>+ Add License</AppText>
+          <AppText style={styles.addText}>{t('add_license_btn')}</AppText>
         </TouchableOpacity>
       }
       renderItem={({ item }) => (
@@ -101,7 +103,7 @@ export default function DoctorLicensesListScreen({ navigation }) {
           <View style={{ flex: 1 }}>
             <AppText style={styles.title}>{item.type}</AppText>
             <AppText style={styles.status}>
-              Status: {item.verification_status}
+              {t('status_colon')}{item.verification_status}
             </AppText>
 
             {/* PDF PREVIEW */}
@@ -110,7 +112,7 @@ export default function DoctorLicensesListScreen({ navigation }) {
               onPress={() => openPdf(item.license_photo)}
             >
               <AppText style={styles.pdfIcon}>📄</AppText>
-              <AppText style={styles.pdfText}>View License Document</AppText>
+              <AppText style={styles.pdfText}>{t('view_license_doc')}</AppText>
             </TouchableOpacity>
           </View>
 
@@ -123,17 +125,17 @@ export default function DoctorLicensesListScreen({ navigation }) {
                 })
               }
             >
-              <AppText style={styles.edit}>Edit</AppText>
+              <AppText style={styles.edit}>{t('edit')}</AppText>
             </TouchableOpacity>
 
             <TouchableOpacity onPress={() => deleteLicense(item.type)}>
-              <AppText style={styles.delete}>Delete</AppText>
+              <AppText style={styles.delete}>{t('delete')}</AppText>
             </TouchableOpacity>
           </View>
         </View>
       )}
       ListEmptyComponent={
-        <AppText style={styles.empty}>No licenses added yet</AppText>
+        <AppText style={styles.empty}>{t('no_licenses_added')}</AppText>
       }
     />
   );

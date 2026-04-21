@@ -15,9 +15,11 @@ import { pick, isCancel, types } from "@react-native-documents/picker";
 import AppText from "../../../components/AppText";
 
 import { doctorLicensesApi } from "../../../api/doctorLicensesApi";
+import { useTranslation } from "react-i18next";
 import { uploadApi } from "../../../api/uploadApi";
 
 export default function EditDoctorLicenseScreen({ route, navigation }) {
+  const { t } = useTranslation();
   const { license } = route.params;
 
   const [saving, setSaving] = useState(false);
@@ -42,7 +44,7 @@ export default function EditDoctorLicenseScreen({ route, navigation }) {
     } catch (err) {
       // 3. Updated cancel check
       if (!isCancel(err)) {
-        Alert.alert("Error", "Failed to pick document");
+        Alert.alert("Error", t('err_pick_doc'));
       }
     }
   };
@@ -53,7 +55,7 @@ export default function EditDoctorLicenseScreen({ route, navigation }) {
 
     const supported = await Linking.canOpenURL(url);
     if (!supported) {
-      Alert.alert("Error", "Cannot open document");
+      Alert.alert("Error", t('cannot_open_doc'));
       return;
     }
 
@@ -80,7 +82,7 @@ export default function EditDoctorLicenseScreen({ route, navigation }) {
 
       navigation.goBack();
     } catch (err) {
-      Alert.alert("Error", err?.error || "Update failed");
+      Alert.alert("Error", err?.error || t('update_failed'));
     } finally {
       setSaving(false);
     }
@@ -88,14 +90,14 @@ export default function EditDoctorLicenseScreen({ route, navigation }) {
 
   return (
     <View style={styles.container}>
-      <AppText style={styles.title}>Edit License</AppText>
+      <AppText style={styles.title}>{t('edit_license')}</AppText>
 
       {/* LICENSE ID */}
       <TextInput
         style={styles.input}
         value={licenseId}
         onChangeText={setLicenseId}
-        placeholder="License ID"
+        placeholder={t('license_id')}
         placeholderTextColor="#94A3B8"
       />
 
@@ -106,7 +108,7 @@ export default function EditDoctorLicenseScreen({ route, navigation }) {
           onPress={() => openPdf(existingDoc)}
         >
           <AppText style={styles.pdfIcon}>📄</AppText>
-          <AppText style={styles.pdfText}>View Current License</AppText>
+          <AppText style={styles.pdfText}>{t('view_curr_license')}</AppText>
         </TouchableOpacity>
       )}
 
@@ -121,7 +123,7 @@ export default function EditDoctorLicenseScreen({ route, navigation }) {
       {/* PICK BUTTON */}
       <TouchableOpacity style={styles.pickBtn} onPress={pickPdf}>
         <AppText style={styles.pickText}>
-          {newDoc ? "Change PDF" : "Update License PDF"}
+          {newDoc ? t('change_pdf') : t('update_license_pdf')}
         </AppText>
       </TouchableOpacity>
 
@@ -134,7 +136,7 @@ export default function EditDoctorLicenseScreen({ route, navigation }) {
         {saving ? (
           <ActivityIndicator color="#FFF" />
         ) : (
-          <AppText style={styles.btnText}>Save Changes</AppText>
+          <AppText style={styles.btnText}>{t('save_changes')}</AppText>
         )}
       </TouchableOpacity>
     </View>

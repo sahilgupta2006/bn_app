@@ -14,9 +14,10 @@ import { cattleApi } from "../../../api/cattles";
 import { useFocusEffect } from "@react-navigation/native";
 
 import AppText from "../../../components/AppText";
-
+import { useTranslation } from "react-i18next";
 
 const CattleCard = ({ item, navigation, onDisown }) => {
+  const { t } = useTranslation();
   const [imageFailed, setImageFailed] = useState(false);
 
   const imageSource =
@@ -42,7 +43,7 @@ const CattleCard = ({ item, navigation, onDisown }) => {
 
       {/* MIDDLE: INFO */}
       <View style={{ flex: 1, marginLeft: 12 }}>
-        <AppText style={styles.tag}>{item.name} [TAG: {item.tag_id || "N/A"}]</AppText>
+        <AppText style={styles.tag}>{item.name} [TAG: {item.tag_id || t('n_a')}]</AppText>
         <AppText style={styles.meta}>
           {item.type} • {item.breed}
         </AppText>
@@ -58,11 +59,11 @@ const CattleCard = ({ item, navigation, onDisown }) => {
             })
           }
         >
-          <AppText style={styles.edit}>Edit</AppText>
+          <AppText style={styles.edit}>{t('edit')}</AppText>
         </TouchableOpacity>
 
         <TouchableOpacity onPress={() => onDisown(item.tag_id)}>
-          <AppText style={styles.remove}>Disown</AppText>
+          <AppText style={styles.remove}>{t('disown')}</AppText>
         </TouchableOpacity>
       </View>
     </TouchableOpacity>
@@ -71,6 +72,7 @@ const CattleCard = ({ item, navigation, onDisown }) => {
 
 
 export default function HerdStatusScreen({ navigation }) {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [cattles, setCattles] = useState([]);
@@ -81,7 +83,7 @@ export default function HerdStatusScreen({ navigation }) {
       const data = await cattleApi.getMyCattles();
       setCattles(data.cattles || []);
     } catch (err) {
-      Alert.alert("Error", err.error || "Failed to load herd");
+      Alert.alert("Error", err.error || t('failed_load_herd'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -101,19 +103,19 @@ export default function HerdStatusScreen({ navigation }) {
 
   const disownCattle = (tag_id) => {
     Alert.alert(
-        "Remove Cattle",
-        "Are you sure you want to remove this cattle?",
+        t('remove_cattle'),
+        t('sure_remove_cattle'),
         [
-        { text: "Cancel", style: "cancel" },
+        { text: t('cancel'), style: "cancel" },
         {
-            text: "Remove",
+            text: t('remove'),
             style: "destructive",
             onPress: async () => {
             try {
                 await cattleApi.disownCattle(tag_id);
                 fetchCattles(true);
             } catch (err) {
-                Alert.alert("Error", err.error || "Failed to remove cattle");
+                Alert.alert("Error", err.error || t('failed_remove_cattle'));
             }
             },
         },
@@ -143,7 +145,7 @@ export default function HerdStatusScreen({ navigation }) {
           style={styles.addButton}
           onPress={() => navigation.navigate("AddCattle")}
         >
-          <AppText style={styles.addText}>+ Add New Cattle</AppText>
+          <AppText style={styles.addText}>{t('add_new_cattle')}</AppText>
         </TouchableOpacity>
       }
       renderItem={({ item }) => (
@@ -155,7 +157,7 @@ export default function HerdStatusScreen({ navigation }) {
       />
       )}
       ListEmptyComponent={
-        <AppText style={styles.empty}>No cattle registered yet</AppText>
+        <AppText style={styles.empty}>{t('no_cattle_registered')}</AppText>
       }
     />
   );

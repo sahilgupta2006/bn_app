@@ -13,8 +13,10 @@ import { doctorQualificationsApi } from "../../../api/doctorQualificationsApi";
 
 import { useFocusEffect } from "@react-navigation/native";
 import AppText from "../../../components/AppText";
+import { useTranslation } from "react-i18next";
 
 export default function DoctorQualificationsListScreen({ navigation }) {
+  const { t } = useTranslation();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -23,7 +25,7 @@ export default function DoctorQualificationsListScreen({ navigation }) {
       const data = await doctorQualificationsApi.getAll();
       setItems(data || []);
     } catch (err) {
-      Alert.alert("Error", "Failed to load qualifications");
+      Alert.alert("Error", t('failed_load_qualifications'));
     } finally {
       setLoading(false);
     }
@@ -43,12 +45,12 @@ export default function DoctorQualificationsListScreen({ navigation }) {
 
   const deleteItem = async (id) => {
     Alert.alert(
-      "Delete Qualification",
-      "Are you sure?",
+      t('delete_qualification'),
+      t('are_you_sure'),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t('cancel'), style: "cancel" },
         {
-          text: "Delete",
+          text: t('delete'),
           style: "destructive",
           onPress: async () => {
             await doctorQualificationsApi.delete(id);
@@ -77,7 +79,7 @@ export default function DoctorQualificationsListScreen({ navigation }) {
           style={styles.addBtn}
           onPress={() => navigation.navigate("AddDoctorQualification")}
         >
-          <AppText style={styles.addText}>+ Add Qualification</AppText>
+          <AppText style={styles.addText}>{t('add_qualification_btn')}</AppText>
         </TouchableOpacity>
       }
       renderItem={({ item }) => (
@@ -98,14 +100,14 @@ export default function DoctorQualificationsListScreen({ navigation }) {
             >
               <AppText style={styles.pdfIcon}>📄</AppText>
               <AppText style={styles.pdfText}>
-                View uploaded document
+                {t('view_uploaded_doc_simple')}
               </AppText>
             </TouchableOpacity>
           </View>
 
           {/* RIGHT */}
           <TouchableOpacity onPress={() => deleteItem(item.id)}>
-            <AppText style={styles.delete}>Delete</AppText>
+            <AppText style={styles.delete}>{t('delete')}</AppText>
           </TouchableOpacity>
         </View>
       )}

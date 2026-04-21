@@ -2,7 +2,7 @@ import axios from "axios";
 import auth from "@react-native-firebase/auth";
 
 const apiClient = axios.create({
-  baseURL: "https://da77-152-59-184-123.ngrok-free.app/api",
+  baseURL: "https://51b3-152-59-185-126.ngrok-free.app/api",
   timeout: 15000,
   headers: {
     "Content-Type": "application/json",

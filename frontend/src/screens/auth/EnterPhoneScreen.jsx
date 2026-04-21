@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import auth from '@react-native-firebase/auth';
 
 import AppText from '../../components/AppText';
+import { useTranslation } from 'react-i18next';
 
 import { ActivityIndicator } from "react-native";
 
@@ -13,6 +14,7 @@ export default function EnterPhoneScreen({navigation}) {
   const [otpCode, setOtpCode] = useState("");
   const [confirm, setConfirmation] = useState(null);
   const [loading, setLoading] = useState(false);
+  const { t } = useTranslation();
 
   const handleNumberEntered = async () => {
     if (numberEntered) handleOtpButton();
@@ -20,13 +22,13 @@ export default function EnterPhoneScreen({navigation}) {
         const formattedNumber = phoneNumber.trim();
 
         if (!formattedNumber.startsWith("+")) {
-            Alert.alert("Format Error", "Please include country code (e.g., +91)");
+            Alert.alert(t('format_error'), t('include_country_code'));
             return;
         }
 
         if (formattedNumber.length !== 13) {
-        Alert.alert("Invalid Phone Number Format"
-        , "Phone number format: +911234567890");
+        Alert.alert(t('invalid_phone_format')
+        , t('phone_format_hint'));
         return;
         }
 
@@ -38,7 +40,7 @@ export default function EnterPhoneScreen({navigation}) {
             setNumberEntered(true);
         } catch (error) {
             setLoading(false);
-            Alert.alert("Phone number verification failed", "Please try again");
+            Alert.alert(t('phone_verify_failed'), t('please_try_again'));
         }
     }
     
@@ -54,8 +56,8 @@ export default function EnterPhoneScreen({navigation}) {
     } catch (error) {
         setLoading(false);
         Alert.alert(
-        "OTP Verification Failed",
-        error?.message || "Invalid OTP"
+        t('otp_verify_failed'),
+        error?.message || t('invalid_otp')
         );
 
     } 
@@ -77,7 +79,7 @@ export default function EnterPhoneScreen({navigation}) {
             !numberEntered ? 
             <TextInput placeholderTextColor={"gray"} value={phoneNumber} onChangeText={setPhoneNumber} keyboardType="phone-pad" placeholder="+911234567890" style={styles.phoneNumberInput}>
             </TextInput>
-            : <TextInput placeholderTextColor={"gray"} value={otpCode} onChangeText={setOtpCode} keyboardType="number-pad" placeholder="Enter the otp" style={styles.phoneNumberInput}>
+            : <TextInput placeholderTextColor={"gray"} value={otpCode} onChangeText={setOtpCode} keyboardType="number-pad" placeholder={t('enter_otp')} style={styles.phoneNumberInput}>
             </TextInput>
         } 
         <TouchableOpacity
@@ -89,7 +91,7 @@ export default function EnterPhoneScreen({navigation}) {
                 <ActivityIndicator color="#fff" />
             ) : (
                 <AppText style={styles.buttonTextStyle}>
-                {!numberEntered ? "Send OTP" : "Enter details"}
+                {!numberEntered ? t('send_otp') : t('enter_details')}
                 </AppText>
             )}
             </TouchableOpacity>

@@ -26,50 +26,52 @@ import AppText from "../../../components/AppText";
 
 
 import { cattleMilkApi } from '../../../api/cattleMilk';
+import { useTranslation } from "react-i18next";
 
-const FEED_FORM_SCHEMA = [
+const FEED_FORM_SCHEMA = (t) => [
   {
-    nutrient: "Fibre",
+    nutrient: t('fibre'),
     fields: [
-      { key: "Grass", label: "Grass (g)" },
-      { key: "Hay", label: "Maize Fodder (g)" },
-      { key: "Straw", label: "Sorghum Fodder (g)" },
-      { key: "Silage", label: "Silage (g)" },
+      { key: "Grass", label: t('grass_g') },
+      { key: "Hay", label: t('maize_fodder_g') },
+      { key: "Straw", label: t('sorghum_fodder_g') },
+      { key: "Silage", label: t('silage_g') },
     ],
   },
   {
-    nutrient: "Energy & Concentrates",
+    nutrient: t('energy_concentrates'),
     fields: [
-      { key: "Grains", label: "Grains (g)" },
-      { key: "Maize", label: "Maize (g)" },
-      { key: "Sorghum", label: "Sorghum (g)" },
+      { key: "Grains", label: t('grains_g') },
+      { key: "Maize", label: t('maize_g') },
+      { key: "Sorghum", label: t('sorghum_g') },
     ],
   },
   {
-    nutrient: "Protein",
+    nutrient: t('protein'),
     fields: [
-      { key: "Soybean", label: "Soybean (g)" },
-      { key: "Groundnut Cake", label: "Groundnut Cake (g)" },
-      { key: "Rice Bran", label: "Rice Bran (g)" },
-      { key: "Molasses", label: "Molasses (g)" },
+      { key: "Soybean", label: t('soybean_g') },
+      { key: "Groundnut Cake", label: t('groundnut_cake_g') },
+      { key: "Rice Bran", label: t('rice_bran_g') },
+      { key: "Molasses", label: t('molasses_g') },
     ],
   },
   {
-    nutrient: "Other Essentials",
+    nutrient: t('other_essentials'),
     fields: [
-      { key: "Water", label: "Water (g)" },
-      { key: "Minerals Concentrate", label: "Minerals Concentrate (g)" },
+      { key: "Water", label: t('water_g') },
+      { key: "Minerals Concentrate", label: t('minerals_concentrate_g') },
     ],
   },
   {
-    nutrient: "Cattle Feed",
+    nutrient: t('cattle_feed'),
     fields: [
-      { key: "Cattle Feed", label: "Cattle Feed (g)" },
+      { key: "Cattle Feed", label: t('cattle_feed_g') },
     ],
   },
 ];
 
 export default function FeedMilkHomeScreen({navigation}) {
+  const { t } = useTranslation();
   const [currentMode, selectCurrentMode] = useState("FEED");
   const [currentSlot, setCurrentSlot] = useState("MORNING");
   const [isSlotOpen, setIsSlotOpen] = useState(false);
@@ -112,7 +114,7 @@ export default function FeedMilkHomeScreen({navigation}) {
     navigation.setOptions({
       headerRight: () => (
         <TouchableOpacity onPress={() => setTriggerSubmit(true)} style={{ marginRight: 12 }}>
-          <AppText style={{ color: "white", fontSize: 16 }}>Submit</AppText>
+          <AppText style={{ color: "white", fontSize: 16 }}>{t('submit')}</AppText>
         </TouchableOpacity>
       ),
     });
@@ -124,7 +126,7 @@ export default function FeedMilkHomeScreen({navigation}) {
         const plans = await dietPlanApi.getAll();
         setDietPlans(plans);
       } catch (error) {
-        Alert.alert("Error fetching diet plans", error.message || "Could not reach the server");
+        Alert.alert(t('err_fetch_diet_plans'), error.message || t('err_server'));
       }
     };
 
@@ -136,7 +138,7 @@ export default function FeedMilkHomeScreen({navigation}) {
         setSelectedTagId(tag_id);
         bottomSheetRef.current?.snapToIndex(0);
       } catch (error) {
-        Alert.alert("Error fetching the diet plans", error.message || "Could not reach the server");
+        Alert.alert(t('err_fetch_the_diet_plans'), error.message || t('err_server'));
       }
     };
 
@@ -200,7 +202,7 @@ export default function FeedMilkHomeScreen({navigation}) {
         // Alert.alert(String(data));
     } catch (error) {
         setLoading(false);
-        return Alert.alert("Error fetching cattles", error.error || error.message || "Could not reach the server");
+        return Alert.alert(t('err_fetch_cattles'), error.error || error.message || t('err_server'));
     }    
   };
 
@@ -209,14 +211,14 @@ export default function FeedMilkHomeScreen({navigation}) {
 
     const performFeedSubmit = async () => {
       if (!date || !currentSlot) {
-        Alert.alert("Incomplete data");
+        Alert.alert(t('incomplete_data'));
         setTriggerSubmit(false);
         return;
       }
 
       // Alert.alert("Debugg", JSON.stringify(cattleFeeds));
       if (Object.keys(cattleFeeds).length === 0) {
-        Alert.alert("No feed data selected");
+        Alert.alert(t('no_feed_data_selected'));
         setTriggerSubmit(false);
         return;
       }
@@ -231,7 +233,7 @@ export default function FeedMilkHomeScreen({navigation}) {
         for (const [name, qty] of Object.entries(feeds)) {
           const idx = getIndex(name);
           if (!idx) {
-            throw new Error(`Unknown feed category: ${name}`);
+            throw new Error(`${t('unknown_feed_cat')} ${name}`);
           }
           values[idx] = qty;
         }
@@ -243,7 +245,7 @@ export default function FeedMilkHomeScreen({navigation}) {
         }
       }
       if (objToSubmit.feed_data.length === 0) {
-        Alert.alert("Nothing to submit");
+        Alert.alert(t('nothing_to_submit'));
         setTriggerSubmit(false);
         return;
       }
@@ -251,7 +253,7 @@ export default function FeedMilkHomeScreen({navigation}) {
       setUploadingLogs(true);
       try {
         await cattleFeedApi.submitFeedLogs(objToSubmit);
-        Alert.alert("Success", "Feed logs uploaded");
+        Alert.alert(t('success_label'), t('feed_logs_uploaded'));
       } catch (error) {
         // Alert.alert("Error", error.message || "Could not reach the server");
       } finally {
@@ -277,7 +279,7 @@ export default function FeedMilkHomeScreen({navigation}) {
 
 
         if (Object.keys(objToSend.milk_data).length === 0) {
-          return Alert.alert("Note!", "No data has been filled to submit!");
+          return Alert.alert(t('note_label'), t('no_data_to_submit'));
         }
 
         await cattleMilkApi.submitMilk(objToSend);
@@ -285,7 +287,7 @@ export default function FeedMilkHomeScreen({navigation}) {
 
         // Alert.alert("Successful!", "Cattle Milk Data Uploaded successfully!");
       } catch (error) {
-        Alert.alert("Error uploading milk data", error.message || error.error || "Could not reach the server");
+        Alert.alert(t('err_upload_milk_data'), error.message || error.error || t('err_server'));
       } finally {
         setUploadingLogs(false);
         setTriggerSubmit(false);
@@ -415,12 +417,12 @@ export default function FeedMilkHomeScreen({navigation}) {
 
   if (loading) {
     return (
-        <AppText>Loading cattles...</AppText>
+        <AppText>{t('loading_cattles')}</AppText>
     );
   }
   else if (uploadingLogs) {
     return (
-        <AppText>Uploading cattle feed logs...</AppText>
+        <AppText>{t('uploading_cattle_feed_logs')}</AppText>
     );
   }
   else {
@@ -436,7 +438,7 @@ export default function FeedMilkHomeScreen({navigation}) {
                 currentMode === mode && styles.isActive,
                 ]}
             >
-                <AppText style={styles.buttonTextStyle}>{mode}</AppText>
+                <AppText style={styles.buttonTextStyle}>{t(mode.toLowerCase() + '_mode')}</AppText>
             </TouchableOpacity>
             ))}
         </View>
@@ -468,8 +470,8 @@ export default function FeedMilkHomeScreen({navigation}) {
             onValueChange={setCurrentSlot}
             style={{ width: 140, color: "black" , backgroundColor: "#e5e7e8"}}
           >
-            <Picker.Item label="MORNING" value="MORNING" />
-            <Picker.Item label="EVENING " value="EVENING" />
+            <Picker.Item label={t('morning_uppercase')} value="MORNING" />
+            <Picker.Item label={t('evening_uppercase')} value="EVENING" />
           </Picker>
         </View>
 
@@ -482,7 +484,7 @@ export default function FeedMilkHomeScreen({navigation}) {
               const b = applyForAll;
               setApplyForAll(!b);
             }}/>
-            <AppText>Apply For All Cattles</AppText>
+            <AppText>{t('apply_for_all_cattles')}</AppText>
           </View>
           )}
 
@@ -547,7 +549,7 @@ export default function FeedMilkHomeScreen({navigation}) {
                 style={{ flex: 1, padding: 10 }}
                 contentContainerStyle={{ paddingBottom: 40 }}
                 keyboardShouldPersistTaps="handled">
-                  {FEED_FORM_SCHEMA.map(group => (
+                  {FEED_FORM_SCHEMA(t).map(group => (
                     <View key={group.nutrient} style={styles.groupBlock}>
                       <AppText style={styles.groupTitle}>{group.nutrient}</AppText>
 

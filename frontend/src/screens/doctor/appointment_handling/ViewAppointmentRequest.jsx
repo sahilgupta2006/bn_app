@@ -6,9 +6,11 @@ import { appointmentApi } from "../../../api/appointmentApi";
 import CattlePlaceholder from "../../../components/placeholders/CattlePlaceholder";
 
 import { Image } from "react-native";
+import { useTranslation } from "react-i18next";
 
 export default function ViewAppointmentRequest({ route, navigation }) {
     const { appointment_id } = route.params;
+    const { t } = useTranslation();
 
     const [loading, setLoading] = useState(true);
     const [data, setData] = useState(null);
@@ -57,7 +59,7 @@ export default function ViewAppointmentRequest({ route, navigation }) {
     if (!data) {
         return (
             <View style={styles.center}>
-                <AppText>No data found</AppText>
+                <AppText>{t('no_data_found')}</AppText>
             </View>
         );
     }
@@ -75,25 +77,25 @@ export default function ViewAppointmentRequest({ route, navigation }) {
 
             {/* HEADER */}
             <View style={styles.headerCard}>
-                <AppText style={styles.title}>Appointment Request</AppText>
+                <AppText style={styles.title}>{t('appointment_request')}</AppText>
                 <AppText style={styles.status}>{data.status}</AppText>
             </View>
 
             {/* META INFO */}
             <View style={styles.card}>
-                <AppText style={styles.label}>Appointment ID</AppText>
+                <AppText style={styles.label}>{t('appointment_id')}</AppText>
                 <AppText>{data.id}</AppText>
 
-                <AppText style={styles.label}>Created At</AppText>
+                <AppText style={styles.label}>{t('created_at')}</AppText>
                 <AppText>{new Date(data.created_at).toLocaleString()}</AppText>
 
-                <AppText style={styles.label}>Last Updated</AppText>
+                <AppText style={styles.label}>{t('last_updated')}</AppText>
                 <AppText>{new Date(data.updated_at).toLocaleString()}</AppText>
             </View>
 
             {/* OWNER INFO */}
             <View style={styles.card}>
-                <AppText style={styles.sectionTitle}>Owner</AppText>
+                <AppText style={styles.sectionTitle}>{t('owner_label')}</AppText>
 
                 <View style={styles.ownerRow}>
                     <View style={styles.ownerPhotoWrapper}>
@@ -126,29 +128,29 @@ export default function ViewAppointmentRequest({ route, navigation }) {
             {/* DESCRIPTION */}
             {data.description_text && (
                 <View style={styles.card}>
-                    <AppText style={styles.sectionTitle}>Description</AppText>
+                    <AppText style={styles.sectionTitle}>{t('description')}</AppText>
                     <AppText>{data.description_text}</AppText>
                 </View>
             )}
 
             {/* APPOINTMENT TYPES */}
             <View style={styles.card}>
-                <AppText style={styles.sectionTitle}>Appointment Types</AppText>
+                <AppText style={styles.sectionTitle}>{t('appointment_types')}</AppText>
                 {types.length === 0 ? (
-                    <AppText>No types available</AppText>
+                    <AppText>{t('no_types_available')}</AppText>
                 ) : (
-                    types.map((t, i) => (
-                        <AppText key={i}>• {t}</AppText>
+                    types.map((tItem, i) => (
+                        <AppText key={i}>• {tItem}</AppText>
                     ))
                 )}
             </View>
 
             {/* CATTLES */}
             <View style={styles.card}>
-                <AppText style={styles.sectionTitle}>Cattles</AppText>
+                <AppText style={styles.sectionTitle}>{t('cattles')}</AppText>
 
                 {cattles.length === 0 ? (
-                    <AppText>No cattle data</AppText>
+                    <AppText>{t('no_cattle_data')}</AppText>
                 ) : (
                     cattles.map((c, i) => (
                         <TouchableOpacity key={i} style={styles.cattleCard}
@@ -174,7 +176,7 @@ export default function ViewAppointmentRequest({ route, navigation }) {
 
                                     <AppText>{c.breed}</AppText>
 
-                                    <AppText>DOB: {c.dob}</AppText>
+                                    <AppText>{t('dob_prefix')}{c.dob}</AppText>
                                 </View>
                             </View>
 
@@ -190,14 +192,14 @@ export default function ViewAppointmentRequest({ route, navigation }) {
                         style={[styles.btn, styles.accept]}
                         onPress={() => updateStatus("ACCEPTED")}
                     >
-                        <AppText style={styles.btnText}>Accept</AppText>
+                        <AppText style={styles.btnText}>{t('accept')}</AppText>
                     </TouchableOpacity>
 
                     <TouchableOpacity
                         style={[styles.btn, styles.reject]}
                         onPress={() => updateStatus("REJECTED")}
                     >
-                        <AppText style={styles.btnText}>Reject</AppText>
+                        <AppText style={styles.btnText}>{t('reject')}</AppText>
                     </TouchableOpacity>
                 </View>
             )}

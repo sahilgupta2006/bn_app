@@ -1,9 +1,12 @@
-import { View, StyleSheet, Image, ScrollView } from "react-native";
 import AppText from "../../../components/AppText";
 import CattlePlaceholder from "../../../components/placeholders/CattlePlaceholder";
+import { useTranslation } from "react-i18next";
+
+import { StyleSheet } from "react-native";
 
 export default function CattleAnalyticsScreen({ route }) {
     const { cattle } = route.params;
+    const { t } = useTranslation();
 
     const feedData = Array.isArray(cattle.feed_data_thirty_days)
         ? cattle.feed_data_thirty_days
@@ -61,14 +64,14 @@ export default function CattleAnalyticsScreen({ route }) {
                         {cattle.name} ({cattle.type})
                     </AppText>
                     <AppText>{cattle.breed}</AppText>
-                    <AppText>DOB: {cattle.dob}</AppText>
+                    <AppText>{t('dob_prefix')}{cattle.dob}</AppText>
                 </View>
             </View>
 
             {/* DATA CARDS */}
             {entries.length === 0 ? (
                 <View style={styles.card}>
-                    <AppText>No data available</AppText>
+                    <AppText>{t('no_data_available')}</AppText>
                 </View>
             ) : (
                 entries.map((item, index) => (
@@ -80,10 +83,10 @@ export default function CattleAnalyticsScreen({ route }) {
 
                         {/* FEED */}
                         <View style={{ marginTop: 6 }}>
-                            <AppText style={styles.sectionTitle}>Feed</AppText>
+                            <AppText style={styles.sectionTitle}>{t('feed')}</AppText>
 
                             {item.feed.length === 0 ? (
-                                <AppText style={styles.noData}>No feed data</AppText>
+                                <AppText style={styles.noData}>{t('no_feed_data')}</AppText>
                             ) : (
                                 item.feed.map((f, i) => (
                                     <AppText key={i}>
@@ -95,10 +98,10 @@ export default function CattleAnalyticsScreen({ route }) {
 
                         {/* MILK */}
                         <View style={{ marginTop: 8 }}>
-                            <AppText style={styles.sectionTitle}>Milk</AppText>
+                            <AppText style={styles.sectionTitle}>{t('milk')}</AppText>
 
                             {item.milk === null ? (
-                                <AppText style={styles.noData}>No milk data</AppText>
+                                <AppText style={styles.noData}>{t('no_milk_data')}</AppText>
                             ) : (
                                 <AppText>
                                     {(item.milk / 1000).toFixed(2)} L

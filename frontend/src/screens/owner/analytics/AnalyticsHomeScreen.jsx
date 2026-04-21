@@ -12,10 +12,12 @@ import Image from "react-native-image-fallback";
 import { cattleApi } from "../../../api/cattles";
 
 import AppText from "../../../components/AppText";
+import { useTranslation } from "react-i18next";
 
 const FALLBACK_IMAGE = require("../../../assets/photo_not_loaded_placeholder.jpg")
 
 const CattleCard = ({ cattle, color, onPress }) => {
+  const { t } = useTranslation();
   return (
     <TouchableOpacity
       activeOpacity={0.8}
@@ -38,9 +40,9 @@ const CattleCard = ({ cattle, color, onPress }) => {
       </View>
 
       <AppText numberOfLines={1} style={{lineHeight: 20}}>
-        {cattle.name || "TEST_NAME"}
+        {cattle.name || t('test_name')}
       </AppText>
-      <AppText style={{lineHeight: 20}}>Tag ID: {cattle.tag_id}</AppText>
+      <AppText style={{lineHeight: 20}}>{t('tag_id_prefix')}{cattle.tag_id}</AppText>
       <AppText style={{lineHeight: 20}}>{cattle.type}</AppText>
       <AppText style={{lineHeight: 20}}>{cattle.breed}</AppText>
 
@@ -49,6 +51,7 @@ const CattleCard = ({ cattle, color, onPress }) => {
 };
 
 export default function AnalyticsHomeScreen() {
+    const { t } = useTranslation();
     const [date, setDate] = useState(new Date());
     const [showDatePicker, setShowDatePicker] = useState(false);
     const [slot, setSlot] = useState("MORNING");
@@ -180,7 +183,7 @@ export default function AnalyticsHomeScreen() {
             setRefreshing(false);
         } catch (error) {
             setRefreshing(false);
-            Alert.alert("Error fetching weekly logs!", error.message || error.error || "Could not reach the server");
+            Alert.alert(t('err_fetch_logs'), error.message || error.error || t('err_server'));
         }
     };
 
@@ -258,14 +261,14 @@ export default function AnalyticsHomeScreen() {
                     <>
                     <AppText style={{fontSize: 18, fontWeight: "bold"
                         ,marginBottom: 10
-                    }}>{(selectedCattle === null) ? "Overall Summary of All Cattles: " : "Summary for selected cattle: "}</AppText>
+                    }}>{(selectedCattle === null) ? t('overall_summary') : t('summary_selected')}</AppText>
                     {(Object.keys(feedDataTotal).length === 7 && Object.keys(milkDataTotal).length === 7) ? (
                         <FeedingMilkChart x={7} date={date} setShowDatePicker={setShowDatePicker}
                         feed_data={feedDataTotal}
                         milk_data={milkDataTotal}
                     slot={slot} setSlot={setSlot}/>) : (
                         <View style={{justifyContent: "center", alignItems: "center"}}>
-                            <AppText style={{fontSize: 14, fontWeight: "bold"}}>Preparing Chart...</AppText>
+                            <AppText style={{fontSize: 14, fontWeight: "bold"}}>{t('preparing_chart')}</AppText>
                         </View>
                     )}
                     </>
@@ -274,13 +277,13 @@ export default function AnalyticsHomeScreen() {
             case "CATTLE_LIST":
                 if (cattleList.length === 0) {
                     return (
-                        <AppText>You do not own any cattles!</AppText>
+                        <AppText>{t('no_cattles_owned')}</AppText>
                     );
                 } else {
                     return (
                         // <AppText>TODO: cattle list to individually show a cattles analytics</AppText>
                         <>
-                            <AppText style={{fontSize: 18, fontWeight: "bold"}}>My Cattles:</AppText>
+                            <AppText style={{fontSize: 18, fontWeight: "bold"}}>{t('my_cattles')}</AppText>
                             <FlatList 
                             data={cattleList}
                             keyExtractor={(item) => item.id}

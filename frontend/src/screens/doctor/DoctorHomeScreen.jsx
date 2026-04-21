@@ -26,6 +26,8 @@ import { useAppContext } from "../../context/AppContext";
 
 
 
+import { useTranslation } from "react-i18next";
+
 // /* ---------------- DUMMY VISITS (DEMO DATA) ---------------- */
 
 // const DUMMY_VISITS = [
@@ -108,7 +110,7 @@ const Card = ({title, descr, type, onPress, notifications}) => {
 /* ---------------------------------------------------------- */
 
 export default function DoctorHomeScreen({navigation}) {
-  
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [doctor, setDoctor] = useState(null);
@@ -150,7 +152,7 @@ export default function DoctorHomeScreen({navigation}) {
   if (!doctor) {
     return (
       <View style={styles.center}>
-        <AppText>Unable to load data</AppText>
+        <AppText>{t('unable_load_data')}</AppText>
       </View>
     );
   }
@@ -163,23 +165,23 @@ export default function DoctorHomeScreen({navigation}) {
 
         <View style={styles.greetingWrapper}>
           <AppText style={styles.greetingText}>
-            Hello, Dr. Sahil! 👋
+            Namaste, Dr. {doctor.full_name.split(" ")[0]}! 👋
           </AppText>
         </View>
 
         <Card
-        title={"Previous Medical Visits"}
-        descr={"View your previous medical visits"}
+        title={t('prev_medical_visits')}
+        descr={t('view_prev_medical')}
         type={"record"}>
         </Card>
 
-        <Card title={"Schedule Appointment"} 
-        descr={"Schedule a new medical visit"}
+        <Card title={t('schedule_appt')} 
+        descr={t('schedule_new_visit')}
         type={"doctor"}>
         </Card>
         
-        <Card title={"Notifications"} 
-        descr={"View appointment requests here"}
+        <Card title={t('notifications')} 
+        descr={t('view_appt_requests')}
         type={"notifications"}
         notifications={unread}
         onPress={() => {
