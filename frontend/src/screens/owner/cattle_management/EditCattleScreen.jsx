@@ -20,7 +20,7 @@ import {
 } from "../../../constants/cattleBreeds";
 
 import AppText from "../../../components/AppText";
-
+import { useTranslation } from "react-i18next";
 
 const CATTLE_SEX = {
   MALE: "MALE",
@@ -28,6 +28,7 @@ const CATTLE_SEX = {
 };
 
 export default function EditCattleScreen({ route, navigation }) {
+  const { t } = useTranslation();
   const { tag_id, cattle } = route.params;
 
   const [saving, setSaving] = useState(false);
@@ -91,12 +92,12 @@ export default function EditCattleScreen({ route, navigation }) {
         photo: finalPhotoUrl,
       });
 
-      Alert.alert("Success", "Cattle updated");
+      Alert.alert("Success", t('cattle_updated'));
       navigation.goBack();
     } catch (err) {
       Alert.alert(
         "Error",
-        err?.error || err?.message || "Failed to update cattle"
+        err?.error || err?.message || t('failed_update_cattle')
       );
     } finally {
       setSaving(false);
@@ -116,11 +117,11 @@ export default function EditCattleScreen({ route, navigation }) {
 
   return (
     <ScrollView style={styles.container}>
-      <AppText style={styles.title}>Edit Your Cattle</AppText>
+      <AppText style={styles.title}>{t('edit_your_cattle')}</AppText>
       <AppText style={styles.title}>{cattle.name}</AppText>
       <AppText style={styles.sub}>Tag ID: {tag_id}</AppText>
 
-      <AppText style={styles.label}>Cattle Name</AppText>
+      <AppText style={styles.label}>{t('cattle_name')}</AppText>
       <TextInput
         style={styles.input}
         placeholder="Enter cattle name"
@@ -130,7 +131,7 @@ export default function EditCattleScreen({ route, navigation }) {
       />
 
       {/* PHOTO */}
-      <AppText style={styles.label}>Photo</AppText>
+      <AppText style={styles.label}>{t('photo')}</AppText>
 
       <TouchableOpacity style={styles.imageWrapper} onPress={loadImage}>
         <Image
@@ -145,7 +146,7 @@ export default function EditCattleScreen({ route, navigation }) {
         />
       </TouchableOpacity>
 
-      <AppText style={styles.hint}>Tap image to update photo (optional)</AppText>
+      <AppText style={styles.hint}>{t('tap_to_update_photo')}</AppText>
 
       {/* SEX
       <AppText style={styles.label}>Sex</AppText>
@@ -167,22 +168,22 @@ export default function EditCattleScreen({ route, navigation }) {
       </View> */}
 
       {/* IN MILK */}
-      <AppText style={styles.label}>In Milk</AppText>
+      <AppText style={styles.label}>{t('in_milk')}</AppText>
       <View style={styles.row}>
         <Radio
-          label="Yes"
+          label={t('yes')}
           selected={form.in_milk === true}
           onPress={() => setForm({ ...form, in_milk: true })}
         />
         <Radio
-          label="No"
+          label={t('no')}
           selected={form.in_milk === false}
           onPress={() => setForm({ ...form, in_milk: false })}
         />
       </View>
 
       {/* DOB */}
-      <AppText style={styles.label}>Date of Birth</AppText>
+      <AppText style={styles.label}>{t('dob')}</AppText>
       <TextInput
         style={styles.input}
         value={form.dob}
@@ -192,7 +193,7 @@ export default function EditCattleScreen({ route, navigation }) {
       />
 
       {/* BREED */}
-      <AppText style={styles.label}>Breed</AppText>
+      <AppText style={styles.label}>{t('breed')}</AppText>
       {breeds.map((b) => (
         <TouchableOpacity
           key={b}
@@ -215,7 +216,7 @@ export default function EditCattleScreen({ route, navigation }) {
         {saving ? (
           <ActivityIndicator color="#FFF" />
         ) : (
-          <AppText style={styles.submitText}>Save Changes</AppText>
+          <AppText style={styles.submitText}>{t('save_changes')}</AppText>
         )}
       </TouchableOpacity>
     </ScrollView>

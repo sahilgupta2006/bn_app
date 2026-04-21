@@ -1,4 +1,5 @@
 import React, { useCallback, useRef, useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   StyleSheet,
   Dimensions,
@@ -19,7 +20,7 @@ import AppText from "../../components/AppText";
 
 
 export default function OwnerMapScreen({navigation}) {
-
+  const { t } = useTranslation();
   const [coordinates, setCoordinates] = useState({ lat: 37.42, lng: -122.08 });
   const [mapReady, setMapReady] = useState(false);
 

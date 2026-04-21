@@ -16,8 +16,10 @@ import AppText from "../../../components/AppText";
 import { pick, isCancel, types } from "@react-native-documents/picker"; 
 import { doctorQualificationsApi } from "../../../api/doctorQualificationsApi";
 import { uploadApi } from "../../../api/uploadApi";
+import { useTranslation } from "react-i18next";
 
 export default function AddDoctorQualificationScreen({ navigation }) {
+  const { t } = useTranslation();
   const [form, setForm] = useState({
     degree_qualification: "",
     institution: "",
@@ -50,8 +52,8 @@ export default function AddDoctorQualificationScreen({ navigation }) {
       if (isCancel(err)) return;
 
       Alert.alert(
-        "Upload failed",
-        err?.message || "Unable to upload document"
+        t('upload_failed_title'),
+        err?.message || t('unable_upload_doc')
       );
     } finally {
       setUploading(false);
@@ -64,8 +66,8 @@ export default function AddDoctorQualificationScreen({ navigation }) {
 
     if (!degree_qualification || !institution || !proof_document) {
       return Alert.alert(
-        "Missing Information",
-        "Please fill all fields and upload the document"
+        t('missing_info'),
+        t('fill_fields_doc')
       );
     }
 
@@ -73,14 +75,14 @@ export default function AddDoctorQualificationScreen({ navigation }) {
       await doctorQualificationsApi.create(form);
       navigation.goBack();
     } catch (err) {
-      Alert.alert("Error", err?.error || "Failed");
+      Alert.alert("Error", err?.error || t('failed'));
     }
   };
 
   return (
     <View style={styles.container}>
       <TextInput
-        placeholder="Degree"
+        placeholder={t('degree')}
         placeholderTextColor={"gray"}
         style={styles.input}
         value={form.degree_qualification}
@@ -88,14 +90,14 @@ export default function AddDoctorQualificationScreen({ navigation }) {
       />
 
       <TextInput
-        placeholder="Institution"
+        placeholder={t('institution')}
         placeholderTextColor={"gray"}
         style={styles.input}
         value={form.institution}
         onChangeText={(v) => setForm({ ...form, institution: v })}
       />
 
-      <AppText style={styles.label}>Proof Document (PDF)</AppText>
+      <AppText style={styles.label}>{t('proof_document')}</AppText>
 
       <TouchableOpacity
         style={styles.docBox}
@@ -111,14 +113,14 @@ export default function AddDoctorQualificationScreen({ navigation }) {
         ) : (
           <AppText style={styles.docText}>
             {form.proof_document
-              ? "📄 View uploaded document"
-              : "📤 Upload PDF document"}
+              ? t('view_uploaded_doc')
+              : t('upload_pdf_doc')}
           </AppText>
         )}
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.btn} onPress={submit}>
-        <AppText style={styles.btnText}>Save</AppText>
+        <AppText style={styles.btnText}>{t('save')}</AppText>
       </TouchableOpacity>
     </View>
   );

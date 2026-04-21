@@ -24,67 +24,69 @@ import AnalyticsIcon from "../../components/icons/AnalyticsIcon";
 import FarmBanner from "../../components/icons/FarmBanner";
 import { FlatList } from "react-native-gesture-handler";
 
+import { useTranslation } from 'react-i18next';
+
 const QUICK_ACTIONS = [
   {
     id: "doctor",
-    title: "Doctor Consultation",
-    descr: "Find Nearby Vets",
+    title: "consult_doctor",
+    descr: "doctors_nearby",
     type: "doctor",
     route: "DoctorDiscovery",
   },
   {
     id: "cattle",
-    title: "Cattle Management",
-    descr: "View / Add cattle",
+    title: "cattle_label",
+    descr: "herd_summary",
     type: "cow",
     route: "CattleMgmtStack",
   },
   {
     id: "feed-milk",
-    title: "Feed & Milk Utilities",
-    descr: "Cattle Feed and Milk Management",
+    title: "log_feeding",
+    descr: "feeding_trend",
     type: "feed-milk",
     route: "FeedMilk",
   },
   {
     id: "family-health",
-    title: "Family Health",
-    descr: "View Complete Records of Your Cattles",
+    title: "family_health",
+    descr: "view_records",
     type: "family-health",
     route: null,
   },
   {
     id: "trade",
-    title: "Trade Cattles",
-    descr: "Buy or Sell Cattles",
+    title: "trade_cattles",
+    descr: "buy_sell",
     type: "trade-cattle",
     route: null,
   },
   {
     id: "knowledge",
-    title: "Knowledge",
-    descr: "Learn More About Animal Husbandry",
+    title: "knowledge",
+    descr: "learn_more",
     type: "knowledge",
     route: null,
   },
   {
     id: "notifications",
-    title: "Notifications",
-    descr: "View Your Notifications",
+    title: "notifications",
+    descr: "view_notifications",
     type: "notifications",
     route: null,
   },
   {
     id: "analytics",
-    title: "Analytics",
-    descr: "View Cattle Analytics",
+    title: "analytics",
+    descr: "view_analytics",
     type: "analytics",
     route: "Analytics",
   },
 ];
 
 
-const Card = ({ title, descr, type, onPress }) => {
+const Card = ({ title, descr, type, onPress, t }) => {
   return (
     <TouchableOpacity style={styles.tile} onPress={onPress} activeOpacity={0.85}>
       {(type === "cow") && <CowIcon />}
@@ -98,8 +100,8 @@ const Card = ({ title, descr, type, onPress }) => {
        
 
       <View>
-        <AppText style={styles.tileTitle}>{title}</AppText>
-        <AppText style={styles.tileDesc}>{descr}</AppText>
+        <AppText style={styles.tileTitle}>{t(title)}</AppText>
+        <AppText style={styles.tileDesc}>{t(descr)}</AppText>
       </View>
     </TouchableOpacity>
   );
@@ -108,6 +110,7 @@ const Card = ({ title, descr, type, onPress }) => {
 
 
 export default function OwnerHomeScreen({navigation}) {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -140,7 +143,7 @@ export default function OwnerHomeScreen({navigation}) {
         setRefreshing(false);
     } catch (error) {
         setRefreshing(false);
-        Alert.alert("Couldn't fetch the user", error.message || "Could not reach the server");
+        Alert.alert(t('error_fetch_user'), error.message || "Could not reach the server");
     }
   };
 
@@ -175,7 +178,7 @@ export default function OwnerHomeScreen({navigation}) {
               zIndex: 1,
             }}
           >
-            Namaste, {owner.full_name}!
+            {t('namaste')}, {owner.full_name}!
           </AppText>
 
           <FarmBanner
@@ -183,19 +186,19 @@ export default function OwnerHomeScreen({navigation}) {
           />
 
           <Text style={[styles.attribution, { fontSize: 10 }]}>
-            Nature illustrations by{" "}
+            {t('nature_illustrations')}{" "}
             <Text
               style={styles.attributionLink}
               onPress={() =>
                 Linking.openURL("https://storyset.com/nature")
               }
             >
-              Storyset
+              {t('storyset')}
             </Text>
           </Text>
 
           <AppText style={{ fontWeight: "700" }}>
-            Quick Actions
+            {t('quick_actions')}
           </AppText>
         </View>
         }
@@ -205,6 +208,7 @@ export default function OwnerHomeScreen({navigation}) {
             title={item.title}
             descr={item.descr}
             type={item.type}
+            t={t}
             onPress={
               item.route
                 ? () => navigation.navigate(item.route)

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import './src/i18n'; // Initialize i18next
 import { NavigationContainer, useNavigation } from "@react-navigation/native";
 import { AuthProvider } from "./src/context/AuthContext";
 import RootNavigator from "./src/navigation/RootNavigator";

@@ -16,11 +16,13 @@ import AppText from "../../../components/AppText";
 import { ownerApi } from "../../../api/owners";
 import { cattleApi } from "../../../api/cattles";
 import { appointmentApi } from "../../../api/appointmentApi";
+import { useTranslation } from "react-i18next";
 
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 const FALLBACK_IMAGE = require("../../../assets/photo_not_loaded_placeholder.jpg");
 
 const CattleCard = ({ cattle, onPress, isSelected }) => {
+  const { t } = useTranslation();
   return (
     <TouchableOpacity
       activeOpacity={0.8}
@@ -58,7 +60,7 @@ const CattleCard = ({ cattle, onPress, isSelected }) => {
         </ImageBackground>
       </View>
       <AppText numberOfLines={1} style={styles.cardName}>
-        {cattle.name || "Unnamed"}
+        {cattle.name || t('unnamed')}
       </AppText>
       <AppText style={styles.cardSub}>{cattle.type}</AppText>
       <AppText style={styles.cardSub}>{cattle.breed}</AppText>
@@ -68,6 +70,7 @@ const CattleCard = ({ cattle, onPress, isSelected }) => {
 };
 
 export default function BookAppointmentScreen({ route }) {
+  const { t } = useTranslation();
   const { doctor } = route.params;
 
   const [selectedCattles, setSelectedCattles] = useState([]);
@@ -112,7 +115,7 @@ export default function BookAppointmentScreen({ route }) {
       setOwner(ownerData);
       setCattleList(cattlesData["cattles"] || []);
     } catch (error) {
-      Alert.alert("Error", "Couldn't fetch data!");
+      Alert.alert("Error", t('couldnt_fetch_data'));
       console.error(error);
     } finally {
       setLoading(false);
@@ -140,7 +143,7 @@ export default function BookAppointmentScreen({ route }) {
         if (loading) {
           return (
             <View style={styles.center}>
-              <AppText>Loading cattle...</AppText>
+              <AppText>{t('loading_cattle')}</AppText>
             </View>
           );
         }
@@ -148,7 +151,7 @@ export default function BookAppointmentScreen({ route }) {
         if (cattleList.length === 0) {
           return (
             <View style={styles.center}>
-              <AppText>You don't own any cattle!</AppText>
+              <AppText>{t('dont_own_cattle')}</AppText>
             </View>
           );
         }
@@ -156,9 +159,9 @@ export default function BookAppointmentScreen({ route }) {
         return (
           <View>
             <AppText style={[styles.sectionTitle, {marginBottom: 0}]}>
-              My Cattles (tap to select/deselect)
+              {t('my_cattles_select')}
             </AppText>
-            <AppText>Select the cattles you want to request appointment for...</AppText>
+            <AppText>{t('select_cattles_request')}</AppText>
 
             <FlatList
               data={cattleList}
@@ -181,11 +184,11 @@ export default function BookAppointmentScreen({ route }) {
         return (
           <View style={{ marginTop: 20 }}>
             <AppText style={styles.sectionTitle}>
-              Choose the type of Appointment
+              {t('choose_appt_type')}
             </AppText>
 
             <View style={styles.buttonContainer}>
-              {["GENERAL MEDICAL CHECKUP", "VACCINATION", "PREGNANCY"].map(
+              {[t('gen_med_checkup'), t('vaccination'), t('pregnancy')].map(
                 (item) => {
                   const selected = selectedCategories.includes(item);
 
@@ -217,14 +220,14 @@ export default function BookAppointmentScreen({ route }) {
         return (
           <View style={{ marginTop: 20, marginBottom: 40 }}>
             <AppText style={styles.sectionTitle}>
-              Describe the problem (optional)
+              {t('describe_problem')}
             </AppText>
 
             <TextInput
               multiline
               numberOfLines={5}
               placeholderTextColor="gray"
-              placeholder="Describe your issue..."
+              placeholder={t('describe_issue_ph')}
               style={styles.input}
               value={descr}
               onChangeText={(v) => setDescr(v)}
@@ -236,11 +239,11 @@ export default function BookAppointmentScreen({ route }) {
                 onPress={async () => {
                     try {
                         if (selectedCattles.length === 0) {
-                          return Alert.alert("Select at least one cattle");
+                          return Alert.alert(t('select_one_cattle'));
                         }
 
                         if (selectedCategories.length === 0) {
-                          return Alert.alert("Select at least one appointment type");
+                          return Alert.alert(t('select_one_appt'));
                         }
                         await appointmentApi.requestAppointment(
                           doctor.id,
@@ -252,11 +255,11 @@ export default function BookAppointmentScreen({ route }) {
                         //Alert.alert("Appointment Requested!");
                     }
                      catch (error) {
-                        Alert.alert("Error while requesting appointment", error.error || error.message || "Could not reach the server");
+                        Alert.alert(t('err_req_appt'), error.error || error.message || t('err_server'));
                      }
                 }}
             >
-                <AppText style={styles.buttonText}>Schedule Appointment</AppText>
+                <AppText style={styles.buttonText}>{t('schedule_appt')}</AppText>
             </TouchableOpacity>
           </View>
         );
@@ -284,7 +287,7 @@ export default function BookAppointmentScreen({ route }) {
         ListHeaderComponent={
           loading ? (
             <View style={styles.center}>
-              <AppText>Loading...</AppText>
+              <AppText>{t('loading_simple')}</AppText>
             </View>
           ) : null
         }

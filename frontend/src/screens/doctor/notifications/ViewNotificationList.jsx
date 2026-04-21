@@ -9,8 +9,10 @@ import { RefreshControl } from "react-native-gesture-handler";
 import AppText from "../../../components/AppText";
 import { useAppContext } from "../../../context/AppContext";
 import Toast from "react-native-toast-message";
+import { useTranslation } from "react-i18next";
 
 const NotificationItem = ({ item, onPress, onReadPress, onDelete }) => {
+    const { t } = useTranslation();
     return (
         <TouchableOpacity 
          onPress={onPress} 
@@ -28,12 +30,12 @@ const NotificationItem = ({ item, onPress, onReadPress, onDelete }) => {
             <View style={styles.actions}>
                 {!item.read && (
                     <TouchableOpacity onPress={() => onReadPress(item)}>
-                        <AppText style={styles.markRead}>Mark Read</AppText>
+                        <AppText style={styles.markRead}>{t('mark_read')}</AppText>
                     </TouchableOpacity>
                 )}
 
                 <TouchableOpacity onPress={() => onDelete(item)}>
-                    <AppText style={styles.delete}>Delete</AppText>
+                    <AppText style={styles.delete}>{t('delete')}</AppText>
                 </TouchableOpacity>
             </View>
         </TouchableOpacity>
@@ -41,6 +43,7 @@ const NotificationItem = ({ item, onPress, onReadPress, onDelete }) => {
 };
 
 export default function ViewNotificationList({ route, navigation }) {
+    const { t } = useTranslation();
     const [refreshing, setRefreshing] = useState(false);
     const [firstLoad, setFirstLoad] = useState(false);
     // const [notifications, setNotifications] = useState([]);
@@ -60,7 +63,7 @@ export default function ViewNotificationList({ route, navigation }) {
             }
 
         } catch (error) {
-            Toast.show({type:'error', text1:"Error fetching notifications", text2:error.error || error.message, position: 'bottom'});
+            Toast.show({type:'error', text1:t('err_fetch_notif'), text2:error.error || error.message, position: 'bottom'});
         } finally {
             setRefreshing(false);
         }
@@ -77,7 +80,7 @@ export default function ViewNotificationList({ route, navigation }) {
                     addNotification(d);
                 }
             } catch (error) {
-                Toast.show({type:'error', text1:"Error fetching notifications", text2:error.error || error.message, position: 'bottom'});
+                Toast.show({type:'error', text1:t('err_fetch_notif'), text2:error.error || error.message, position: 'bottom'});
             } finally {
                 setFirstLoad(false);
             }
@@ -99,7 +102,7 @@ export default function ViewNotificationList({ route, navigation }) {
                 read: !item.read
             }]);
         } catch (err) {
-            Toast.show({type:'error', text1:'Error updating notification', text2: err.error || err.message, position: 'bottom'});
+            Toast.show({type:'error', text1:t('err_update_notif'), text2: err.error || err.message, position: 'bottom'});
         }
     };
 
@@ -112,7 +115,7 @@ export default function ViewNotificationList({ route, navigation }) {
 
             removeNotification(item.id);
         } catch (err) {
-            Toast.show({type:'error', text1:"Error deleting notification", text2: err.error || err.message, position: 'bottom'});
+            Toast.show({type:'error', text1:t('err_delete_notif'), text2: err.error || err.message, position: 'bottom'});
         }
     };
 
@@ -150,7 +153,7 @@ export default function ViewNotificationList({ route, navigation }) {
                     )}
                     ListEmptyComponent={
                         <AppText style={styles.empty}>
-                            No notifications
+                            {t('no_notifications')}
                         </AppText>
                     }
                 />

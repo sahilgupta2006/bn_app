@@ -24,12 +24,13 @@ import AppText from "../../../components/AppText";
 
 import DateTimePicker from "@react-native-community/datetimepicker";
 import Icon from "react-native-vector-icons/MaterialIcons";
+import { useTranslation } from "react-i18next";
 
 const DOCTOR_ROLE_LABELS = {
-    is_vd: "Veterinary Doctor (VD)",
-    is_ait: "Artificial Insemination Technician (AIT)",
-    is_vp: "Veterinary Practitioner (VP)",
-  };
+  is_vd: "Veterinary Doctor (VD)",
+  is_ait: "Artificial Insemination Technician (AIT)",
+  is_vp: "Veterinary Practitioner (VP)",
+};
 
 const doctorSpecifications = [
   "General Veterinary Practice",
@@ -49,6 +50,7 @@ const doctorSpecifications = [
 
 export default function EditDoctorProfileScreen() {
   Geocoder.init("AIzaSyBbmOijZ8hCRJvZN8AHHlp-UNCOoGKJS8s");
+  const { t } = useTranslation();
 
   const navigation = useNavigation();
 
@@ -83,7 +85,7 @@ export default function EditDoctorProfileScreen() {
         specifications: doctor.specifications
       });
     } catch (err) {
-      Alert.alert("Error", err?.error || "Failed to load doctor profile");
+      Alert.alert("Error", err?.error || t('failed_load_profile'));
     } finally {
       setLoading(false);
     }
@@ -113,8 +115,8 @@ export default function EditDoctorProfileScreen() {
 
     if (!allowed) {
       return Alert.alert(
-        "Permission required",
-        "Location permission is needed to auto-fill address"
+        t('permission_req'),
+        t('location_perm_needed')
       );
     }
 
@@ -134,20 +136,20 @@ export default function EditDoctorProfileScreen() {
             const json = await Geocoder.from(coords.lat, coords.lng);
             const address = json.results[0].formatted_address;
 
-            Alert.alert("Use this address?", address, [
+            Alert.alert(t('use_this_address'), address, [
               {
-                text: "Use this address",
+                text: t('use_this_address_btn'),
                 style: "default",
                 onPress: () =>
                   setForm((prev) => ({ ...prev, address: address })),
               },
               {
-                text: "i will fill on my own",
+                text: t('fill_manually'),
                 style: "cancel",
               },
             ]);
           } catch (err) {
-            Alert.alert("Error", "Failed to fetch address");
+            Alert.alert("Error", t('failed_fetch_address'));
           }
         }
 
@@ -155,7 +157,7 @@ export default function EditDoctorProfileScreen() {
       },
       (error) => {
         setLocationLoading(false);
-        Alert.alert("Location error", error.message);
+        Alert.alert(t('location_error'), error.message);
       },
       {
         enableHighAccuracy: true,
@@ -223,10 +225,10 @@ export default function EditDoctorProfileScreen() {
 
       form.specificationsObj = specObj;
       await doctorApi.updateMe(form);
-      Alert.alert("Success", "Profile updated successfully");
+      Alert.alert("Success", t('profile_updated'));
       navigation.goBack();
     } catch (err) {
-      Alert.alert("Error", err?.error || "Failed to update profile");
+      Alert.alert("Error", err?.error || t('failed_update_profile'));
     } finally {
       setSaving(false);
     }
@@ -243,12 +245,12 @@ export default function EditDoctorProfileScreen() {
   /* -------- UI -------- */
   return (
     <ScrollView style={styles.container}>
-      <AppText style={styles.title}>Edit Your Profile</AppText>
+      <AppText style={styles.title}>{t('edit_your_profile')}</AppText>
 
-      <Field label="Full Name" value={form.full_name}
+      <Field label={t('full_name')} value={form.full_name}
         onChange={(v) => setForm((p) => ({ ...p, full_name: v }))} />
 
-      <AppText style={styles.label}>Your Roles</AppText>
+      <AppText style={styles.label}>{t('your_roles')}</AppText>
       <View style={styles.toggleRow}>
         <ScrollView horizontal>
           <TouchableOpacity
@@ -280,21 +282,21 @@ export default function EditDoctorProfileScreen() {
         </ScrollView>
       </View>
 
-      <AppText style={styles.label}>Your Specifications</AppText>
+      <AppText style={styles.label}>{t('your_specs')}</AppText>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
         {/* Container for the 3 rows */}
         <View style={styles.multiRowContainer}>
-          
+
           {/* Row 1: items 0, 3, 6, 9... */}
           <View style={styles.specRow}>
             {doctorSpecifications.filter((_, i) => i % 3 === 0).map(renderSpecButton)}
           </View>
-          
+
           {/* Row 2: items 1, 4, 7, 10... */}
           <View style={styles.specRow}>
             {doctorSpecifications.filter((_, i) => i % 3 === 1).map(renderSpecButton)}
           </View>
-          
+
           {/* Row 3: items 2, 5, 8, 11... */}
           <View style={styles.specRow}>
             {doctorSpecifications.filter((_, i) => i % 3 === 2).map(renderSpecButton)}
@@ -303,13 +305,13 @@ export default function EditDoctorProfileScreen() {
         </View>
       </ScrollView>
 
-      <Field label="Email" value={form.email}
+      <Field label={t('email')} value={form.email}
         onChange={(v) => setForm((p) => ({ ...p, email: v }))} />
 
-      <AppText style={styles.label}>Date of Birth</AppText>
+      <AppText style={styles.label}>{t('dob_label')}</AppText>
       <TouchableOpacity style={styles.dateInput} onPress={() => setShowDatePicker(true)}>
         <AppText style={[styles.dateText, !form.dob && { color: "#94A3B8" }]}>
-          {form.dob || "Select date"}
+          {form.dob || t('select_date')}
         </AppText>
       </TouchableOpacity>
 
@@ -322,7 +324,7 @@ export default function EditDoctorProfileScreen() {
         />
       )}
 
-      <AppText style={styles.label}>Sex</AppText>
+      <AppText style={styles.label}>{t('sex')}</AppText>
       <View style={styles.toggleRow}>
         {["M", "F"].map((s) => (
           <TouchableOpacity
@@ -331,26 +333,26 @@ export default function EditDoctorProfileScreen() {
             onPress={() => setForm((p) => ({ ...p, sex: s }))}
           >
             <AppText style={[styles.toggleText, form.sex === s && styles.toggleTextActive]}>
-              {s === "M" ? "Male" : "Female"}
+              {s === "M" ? t('male') : t('female')}
             </AppText>
           </TouchableOpacity>
         ))}
       </View>
 
-      <Field label="Language Preference" value={form.language_pref}
+      <Field label={t('language_pref')} value={form.language_pref}
         onChange={(v) => setForm((p) => ({ ...p, language_pref: v }))} />
 
-      <Field label="Aadhar" value={form.aadhar}
+      <Field label={t('aadhar_number')} value={form.aadhar}
         onChange={(v) => setForm((p) => ({ ...p, aadhar: v }))} />
 
       {/* -------- address + LOCATION -------- */}
-      <AppText style={styles.label}>address</AppText>
+      <AppText style={styles.label}>{t('address_label')}</AppText>
 
       <View style={styles.addressRow}>
         <TextInput
           style={[styles.input, { flex: 1 }]}
           value={form.address}
-          placeholder="address"
+          placeholder={t('address_label')}
           placeholderTextColor="#94A3B8"
           onChangeText={(v) => setForm((p) => ({ ...p, address: v }))}
         />
@@ -362,18 +364,18 @@ export default function EditDoctorProfileScreen() {
       {locationLoading && (
         <View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
           <ActivityIndicator />
-          <AppText>Fetching current address</AppText>
+          <AppText>{t('fetching_address')}</AppText>
         </View>
       )}
 
-      <Field label="Facebook ID" value={form.facebook_id}
+      <Field label={t('facebook_id_label')} value={form.facebook_id}
         onChange={(v) => setForm((p) => ({ ...p, facebook_id: v }))} />
 
-      <Field label="Instagram ID" value={form.instagram_id}
+      <Field label={t('instagram_id_label')} value={form.instagram_id}
         onChange={(v) => setForm((p) => ({ ...p, instagram_id: v }))} />
 
       <TouchableOpacity style={styles.saveBtn} onPress={saveChanges} disabled={saving}>
-        {saving ? <ActivityIndicator color="#FFF" /> : <AppText style={styles.saveText}>Save Changes</AppText>}
+        {saving ? <ActivityIndicator color="#FFF" /> : <AppText style={styles.saveText}>{t('save_changes')}</AppText>}
       </TouchableOpacity>
     </ScrollView>
   );

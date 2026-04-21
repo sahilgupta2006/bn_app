@@ -12,9 +12,10 @@ import {
 import { cattleApi } from "../../../api/cattles";
 
 import AppText from "../../../components/AppText";
-
+import { useTranslation } from "react-i18next";
 
 export default function CattleDetailScreen({ route, navigation }) {
+  const { t } = useTranslation();
   const { tag_id } = route.params;
 
   const [loading, setLoading] = useState(true);
@@ -30,7 +31,7 @@ export default function CattleDetailScreen({ route, navigation }) {
       const data = await cattleApi.getByTag(tag_id);
       setCattle(data);
     } catch (err) {
-      Alert.alert("Error", err.error || "Failed to load cattle");
+      Alert.alert("Error", err.error || t('failed_load_cattle'));
     } finally {
       setLoading(false);
     }
@@ -52,7 +53,7 @@ export default function CattleDetailScreen({ route, navigation }) {
   if (!cattle) {
     return (
       <View style={styles.center}>
-        <AppText>Unable to load cattle</AppText>
+        <AppText>{t('unable_load_cattle')}</AppText>
       </View>
     );
   }
@@ -74,7 +75,7 @@ export default function CattleDetailScreen({ route, navigation }) {
 
       {/* HEADER */}
       <View style={styles.header}>
-        <AppText style={styles.tag}>{cattle.name} [TAG: {cattle.tag_id}]</AppText>
+        <AppText style={styles.tag}>{cattle.name} [{t('tag_format')}: {cattle.tag_id}]</AppText>
         <AppText style={styles.sub}>
           {cattle.type} · {cattle.breed}
         </AppText>
@@ -83,9 +84,9 @@ export default function CattleDetailScreen({ route, navigation }) {
       {/* DETAILS */}
       <View style={styles.card}>
         {/* <Detail label="Sex" value={cattle.sex} /> */}
-        <Detail label="In Milk" value={cattle.in_milk ? "Yes" : "No"} />
-        <Detail label="Date of Birth" value={formatDate(cattle.dob)} />
-        <Detail label="Created At" value={formatDate(cattle.created_at)} />
+        <Detail label={t('in_milk')} value={cattle.in_milk ? t('yes') : t('no')} />
+        <Detail label={t('dob_label')} value={formatDate(cattle.dob)} />
+        <Detail label={t('created_at')} value={formatDate(cattle.created_at)} />
       </View>
 
       {/* ACTIONS */}
@@ -98,26 +99,26 @@ export default function CattleDetailScreen({ route, navigation }) {
           })
         }
       >
-        <AppText style={styles.editText}>Edit Cattle</AppText>
+        <AppText style={styles.editText}>{t('edit_cattle')}</AppText>
       </TouchableOpacity>
 
       <TouchableOpacity
         style={styles.disownBtn}
         onPress={() =>
           Alert.alert(
-            "Disown Cattle",
-            "Are you sure you want to disown this cattle?",
+            t('disown_cattle'),
+            t('sure_disown'),
             [
-              { text: "Cancel", style: "cancel" },
+              { text: t('cancel'), style: "cancel" },
               {
-                text: "Disown",
+                text: t('disown'),
                 style: "destructive",
                 onPress: async () => {
                   try {
                     await cattleApi.disownCattle(cattle.tag_id);
                     navigation.goBack();
                   } catch (err) {
-                    Alert.alert("Error", err.error || "Failed to disown");
+                    Alert.alert("Error", err.error || t('failed_disown'));
                   }
                 },
               },
@@ -125,7 +126,7 @@ export default function CattleDetailScreen({ route, navigation }) {
           )
         }
       >
-        <AppText style={styles.disownText}>Disown Cattle</AppText>
+        <AppText style={styles.disownText}>{t('disown_cattle')}</AppText>
       </TouchableOpacity>
     </ScrollView>
   );

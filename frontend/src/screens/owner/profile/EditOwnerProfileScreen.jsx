@@ -17,6 +17,7 @@ import { ownerApi } from "../../../api/owners";
 import AppText from "../../../components/AppText";
 
 import { PermissionsAndroid } from "react-native";
+import { useTranslation } from 'react-i18next';
 
 import Geolocation from "react-native-geolocation-service";
 import Geocoder from "react-native-geocoding";
@@ -27,6 +28,7 @@ import Icon from "react-native-vector-icons/MaterialIcons";
 
 export default function EditDoctorProfileScreen() {
   Geocoder.init("AIzaSyBbmOijZ8hCRJvZN8AHHlp-UNCOoGKJS8s");
+  const { t } = useTranslation();
   
   const navigation = useNavigation();
 
@@ -95,9 +97,9 @@ export default function EditDoctorProfileScreen() {
   
                 if (!coords.lat || !coords.lng){
                 setLocationLoading(false);
-                return  Alert.alert("Error fetching your current location", "", 
+                return  Alert.alert(t('location_error'), "", 
                   [{
-                    text: "Retry",
+                    text: t('retry'),
                     onPress: async () => {fillAddress()},
                     style: "default"
                   }]
@@ -125,9 +127,9 @@ export default function EditDoctorProfileScreen() {
                   ]);
                 } catch (error) {
                   setLocationLoading(false);
-                  Alert.alert("Error auto-filling your address.", error.message || "Could not reach the server", [
+                  Alert.alert(t('location_error'), error.message || t('err_server'), [
                     {
-                      text: "OK",
+                      text: t('ok'),
                       style: "cancel"
                     }
                   ]);
@@ -212,21 +214,21 @@ export default function EditDoctorProfileScreen() {
   return (
     <ScrollView style={styles.container}>
 
-      <AppText style={styles.title}>Edit Owner Profile</AppText>
+      <AppText style={styles.title}>{t('edit_owner_profile')}</AppText>
 
       <Field
-        label="Full Name"
+        label={t('full_name')}
         value={form.full_name}
         onChange={(v) => setForm((prev) => ({ ...prev, full_name: v }))}
       />
 
       <Field
-        label="Email"
+        label={t('email')}
         value={form.email}
         onChange={(v) => setForm((prev) => ({ ...prev, email: v }))}
       />
 
-      <AppText style={styles.label}>Date of Birth</AppText>
+      <AppText style={styles.label}>{t('dob_label')}</AppText>
 
       <TouchableOpacity
         style={styles.dateInput}
@@ -254,7 +256,7 @@ export default function EditDoctorProfileScreen() {
 
 
 
-      <AppText style={styles.label}>Sex</AppText>
+      <AppText style={styles.label}>{t('sex')}</AppText>
 
       <View style={styles.toggleRow}>
         <TouchableOpacity
@@ -270,7 +272,7 @@ export default function EditDoctorProfileScreen() {
               form.sex === "M" && styles.toggleTextActive,
             ]}
           >
-            Male
+            {t('male')}
           </AppText>
         </TouchableOpacity>
 
@@ -287,31 +289,31 @@ export default function EditDoctorProfileScreen() {
               form.sex === "F" && styles.toggleTextActive,
             ]}
           >
-            Female
+            {t('female')}
           </AppText>
         </TouchableOpacity>
       </View>
 
 
       <Field
-        label="Language Preference"
+        label={t('language_pref')}
         value={form.language_pref}
         onChange={(v) => setForm((prev) => ({ ...prev, language_pref: v }))}
       />
 
       <Field
-        label="Aadhar"
+        label={t('aadhar_number')}
         value={form.aadhar}
         onChange={(v) => setForm((prev) => ({ ...prev, aadhar: v }))}
       />
 
-      <AppText style={styles.label}>Address</AppText>
+      <AppText style={styles.label}>{t('address_label')}</AppText>
 
     <View style={styles.addressRow}>
       <TextInput
         style={[styles.input, { flex: 1 }]}
         value={form.address}
-        placeholder="Address"
+        placeholder={t('address_placeholder')}
         placeholderTextColor="#94A3B8"
         onChangeText={(v) =>
           setForm((prev) => ({ ...prev, address: v }))
@@ -330,19 +332,18 @@ export default function EditDoctorProfileScreen() {
     <View style={{flexDirection: "row", gap: 10}}>
       <ActivityIndicator color={"black"}>
       </ActivityIndicator>
-      <AppText>Fetching current address</AppText>
+      <AppText>{t('fetching_address')}</AppText>
     </View>)}
-
       
 
       <Field
-        label="Facebook ID"
+        label={t('facebook_id_label')}
         value={form.facebook_id}
         onChange={(v) => setForm((prev) => ({ ...prev, facebook_id: v }))}
       />
 
       <Field
-        label="Instagram ID"
+        label={t('instagram_id_label')}
         value={form.instagram_id}
         onChange={(v) => setForm((prev) => ({ ...prev, instagram_id: v }))}
       />
@@ -355,7 +356,7 @@ export default function EditDoctorProfileScreen() {
         {saving ? (
           <ActivityIndicator color="#FFF" />
         ) : (
-          <AppText style={styles.saveText}>Save Changes</AppText>
+          <AppText style={styles.saveText}>{t('save_changes')}</AppText>
         )}
       </TouchableOpacity>
     </ScrollView>

@@ -10,6 +10,7 @@ import {
 } from "react-native";
 
 import AppText from "../../../components/AppText";
+import { useTranslation } from "react-i18next";
 
 // 1. Updated Imports
 import { pick, isCancel, types } from "@react-native-documents/picker";
@@ -19,6 +20,7 @@ import { uploadApi } from "../../../api/uploadApi";
 const LICENSE_TYPES = ["VD", "AIT", "VP"];
 
 export default function AddDoctorLicenseScreen({ navigation }) {
+  const { t } = useTranslation();
   const [saving, setSaving] = useState(false);
   const [fileMeta, setFileMeta] = useState(null);
 
@@ -39,7 +41,7 @@ export default function AddDoctorLicenseScreen({ navigation }) {
     } catch (err) {
       // 3. Updated cancellation check
       if (!isCancel(err)) {
-        Alert.alert("Error", "Failed to pick document");
+        Alert.alert("Error", t('err_pick_doc'));
       }
     }
   };
@@ -47,7 +49,7 @@ export default function AddDoctorLicenseScreen({ navigation }) {
   /* ---------------- UPLOAD ---------------- */
   const uploadLicenseDoc = async () => {
     if (!fileMeta) {
-      Alert.alert("Missing Document", "Please select license PDF");
+      Alert.alert(t('missing_document'), t('please_select_license'));
       return null;
     }
 
@@ -55,7 +57,7 @@ export default function AddDoctorLicenseScreen({ navigation }) {
       const result = await uploadApi.uploadLicenseDoc(fileMeta);
       return result.doc_url;
     } catch (error) {
-      Alert.alert("Upload Error", "Failed to upload the document to the server");
+      Alert.alert(t('upload_error'), t('upload_failed'));
       return null;
     }
   };
@@ -63,7 +65,7 @@ export default function AddDoctorLicenseScreen({ navigation }) {
   /* ---------------- SUBMIT ---------------- */
   const submit = async () => {
     if (!form.license_id || !form.type) {
-      return Alert.alert("Missing Fields", "License ID and Type are required");
+      return Alert.alert(t('missing_fields'), t('license_required'));
     }
 
     setSaving(true);
@@ -81,7 +83,7 @@ export default function AddDoctorLicenseScreen({ navigation }) {
 
       navigation.goBack();
     } catch (err) {
-      Alert.alert("Error", err?.error || "Failed to add license");
+      Alert.alert("Error", err?.error || t('failed_add_license'));
     } finally {
       setSaving(false);
     }
@@ -90,10 +92,10 @@ export default function AddDoctorLicenseScreen({ navigation }) {
   /* ---------------- UI ---------------- */
   return (
     <View style={styles.container}>
-      <AppText style={styles.title}>Add License</AppText>
+      <AppText style={styles.title}>{t('add_license')}</AppText>
 
       <TextInput
-        placeholder="License ID"
+        placeholder={t('license_id')}
         placeholderTextColor="#94A3B8"
         style={styles.input}
         value={form.license_id}
@@ -101,7 +103,7 @@ export default function AddDoctorLicenseScreen({ navigation }) {
       />
 
       {/* LICENSE TYPE */}
-      <AppText style={styles.label}>License Type</AppText>
+      <AppText style={styles.label}>{t('license_type')}</AppText>
       <View style={styles.row}>
         {LICENSE_TYPES.map((t) => (
           <TouchableOpacity
@@ -125,7 +127,7 @@ export default function AddDoctorLicenseScreen({ navigation }) {
       </View>
 
       {/* PDF PICKER */}
-      <AppText style={styles.label}>License Document (PDF)</AppText>
+      <AppText style={styles.label}>{t('license_document')}</AppText>
       <TouchableOpacity 
         style={[
           styles.fileBox, 
@@ -134,7 +136,7 @@ export default function AddDoctorLicenseScreen({ navigation }) {
         onPress={pickDocument}
       >
         <AppText style={styles.fileText}>
-          {fileMeta ? `✅ ${fileMeta.name}` : "Select PDF document"}
+          {fileMeta ? `✅ ${fileMeta.name}` : t('select_pdf')}
         </AppText>
       </TouchableOpacity>
 
@@ -147,7 +149,7 @@ export default function AddDoctorLicenseScreen({ navigation }) {
         {saving ? (
           <ActivityIndicator color="#FFF" />
         ) : (
-          <AppText style={styles.btnText}>Save License</AppText>
+          <AppText style={styles.btnText}>{t('save_license')}</AppText>
         )}
       </TouchableOpacity>
     </View>

@@ -13,11 +13,12 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { ownerApi } from '../../../api/owners';
 
 import AppText from "../../../components/AppText";
-
+import { useTranslation } from 'react-i18next';
 
 import FeedingMilkChart from '../../../components/FeedingMilkChart';
 
 export default function CattleMgmtHomeScreen() {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [owner, setOwner] = useState(null);
@@ -30,7 +31,7 @@ export default function CattleMgmtHomeScreen() {
       const data = await ownerApi.getMe();
       setOwner(data);
     } catch (err) {
-      Alert.alert('Error', err?.error || 'Failed to load owner data');
+      Alert.alert('Error', err?.error || t('failed_load_owner'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -60,7 +61,7 @@ export default function CattleMgmtHomeScreen() {
   if (!owner) {
     return (
       <View style={styles.center}>
-        <AppText>Unable to load data</AppText>
+        <AppText>{t('unable_load_data')}</AppText>
       </View>
     );
   }
@@ -80,23 +81,23 @@ export default function CattleMgmtHomeScreen() {
       
       <View style={styles.content}>
         <AppText style={styles.greeting}>
-          Hello, {owner.full_name}! 👋
+          {t('hello')}{owner.full_name}! 👋
         </AppText>
 
         <AppText style={styles.subtext}>
-          Here is your herd&apos;s status today.
+          {t('herd_status_today')}
         </AppText>
 
         {/* Stats Section */}
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
             <AppText style={styles.statNumber}>{totalCattles}</AppText>
-            <AppText style={styles.statLabel}>Total Cattle</AppText>
+            <AppText style={styles.statLabel}>{t('total_cattle')}</AppText>
           </View>
 
           <View style={[styles.statCard, { borderLeftColor: '#FF5252' }]}>
             <AppText style={styles.statNumber}>{inMilk}</AppText>
-            <AppText style={styles.statLabel}>In Milk</AppText>
+            <AppText style={styles.statLabel}>{t('in_milk_stat')}</AppText>
           </View>
         </View>
 
@@ -107,9 +108,9 @@ export default function CattleMgmtHomeScreen() {
           onPress={() => navigation.navigate("HerdStatus")}
         >
           <View>
-            <AppText style={styles.actionTitle}>View Herd Status</AppText>
+            <AppText style={styles.actionTitle}>{t('view_herd_status')}</AppText>
             <AppText style={styles.actionSub}>
-              Manage cattle, add or remove animals
+              {t('manage_cattle_sub')}
             </AppText>
           </View>
           <AppText style={styles.actionEmoji}>🐄</AppText>
