@@ -25,6 +25,7 @@ import FarmBanner from "../../components/icons/FarmBanner";
 import { FlatList } from "react-native-gesture-handler";
 
 import { useTranslation } from 'react-i18next';
+import { useAppContext } from "../../context/AppContext";
 
 const QUICK_ACTIONS = [
   {
@@ -74,7 +75,7 @@ const QUICK_ACTIONS = [
     title: "notifications",
     descr: "view_notifications",
     type: "notifications",
-    route: null,
+    route: "OwnerNotifications",
   },
   {
     id: "analytics",
@@ -86,7 +87,7 @@ const QUICK_ACTIONS = [
 ];
 
 
-const Card = ({ title, descr, type, onPress, t }) => {
+const Card = ({ title, descr, type, onPress, t, notifications }) => {
   return (
     <TouchableOpacity style={styles.tile} onPress={onPress} activeOpacity={0.85}>
       {(type === "cow") && <CowIcon />}
@@ -95,7 +96,20 @@ const Card = ({ title, descr, type, onPress, t }) => {
       {(type === "family-health") && <HealthIcon />}
       {(type === "trade-cattle") && <MoneyIcon />}
       {(type === "knowledge") && <KnowledgeIcon />}
-      {(type === "notifications") && <NotificationIcon />}
+      {(type === "notifications") && (
+        <View style={{position: "relative", alignSelf: "flex-start"}}>
+          <NotificationIcon />
+          {(notifications && notifications > 0) && (
+            <View style={styles.notificationBadgeStyle}>
+              <AppText style={{
+                color: "white",
+                fontSize: 10,
+                fontWeight: "bold"
+              }}>{notifications > 99 ? "99+" : notifications}</AppText>
+            </View>
+          )}
+        </View>
+      )}
       {(type === "analytics") && <AnalyticsIcon />}
        
 
@@ -113,6 +127,9 @@ export default function OwnerHomeScreen({navigation}) {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  const { notifications } = useAppContext();
+  const unread = Object.values(notifications).filter(n => !n.read).length;
 
   // 🔹 Mock owner data (replace later)
   const [owner, setOwner] = useState({
@@ -209,9 +226,14 @@ export default function OwnerHomeScreen({navigation}) {
             descr={item.descr}
             type={item.type}
             t={t}
+            notifications={item.type === 'notifications' ? unread : undefined}
             onPress={
               item.route
-                ? () => navigation.navigate(item.route)
+                ? () => navigation.navigate(item.route, 
+                    item.route === 'OwnerNotifications' 
+                      ? { user_type: 'OWNER' } 
+                      : undefined
+                  )
                 : undefined
             }
           />
@@ -399,4 +421,17 @@ gridDesc: {
   actionEmoji: {
     fontSize: 30,
   },
+  notificationBadgeStyle: {
+    backgroundColor: "red",
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 6,
+    justifyContent: "center",
+    alignItems: "center",
+    marginLeft: 4,
+    position: "absolute",
+    top: -6,
+    right: -1,
+  }
 });
