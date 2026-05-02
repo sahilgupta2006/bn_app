@@ -2,7 +2,7 @@ import AppText from "../../../components/AppText";
 import CattlePlaceholder from "../../../components/placeholders/CattlePlaceholder";
 import { useTranslation } from "react-i18next";
 
-import { StyleSheet } from "react-native";
+import { StyleSheet, ScrollView, View, Image } from "react-native";
 
 export default function CattleAnalyticsScreen({ route }) {
     const { cattle } = route.params;

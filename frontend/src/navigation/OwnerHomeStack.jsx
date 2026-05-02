@@ -6,6 +6,9 @@ import FeedMilkHomeScreen from "../screens/owner/feed_milk/FeedMilkHomeScreen";
 import FindDoctorsScreen from "../screens/owner/doctor_discovery/FindDoctorsScreen";
 import DoctorDiscoveryStack from "./DoctorDiscoveryStack";
 import AnalyticsHomeScreen from "../screens/owner/analytics/AnalyticsHomeScreen";
+import ViewNotificationList from "../screens/doctor/notifications/ViewNotificationList";
+import ViewAppointmentRequest from "../screens/doctor/appointment_handling/ViewAppointmentRequest";
+import CattleAnalyticsScreen from "../screens/doctor/appointment_handling/CattleAnalyticsScreen";
 import useLanguageModal from "../hooks/useLanguageModal";
 
 const Stack = createNativeStackNavigator();
@@ -45,6 +48,24 @@ export default function OwnerHomeStack() {
                     component={AnalyticsHomeScreen}
                     options={{ title: "Analytics", headerTintColor: "white"}}
                     />
+                
+                <Stack.Screen
+                    name="OwnerNotifications"
+                    component={ViewNotificationList}
+                    options={{ title: "Notifications", headerTintColor: "white" }}
+                />
+
+                <Stack.Screen
+                    name="ViewAppointmentRequest"
+                    component={ViewAppointmentRequest}
+                    options={{ title: "Appointment Request", headerTintColor: "white" }}
+                />
+
+                <Stack.Screen
+                    name="CattleAnalyticsScreen"
+                    component={CattleAnalyticsScreen}
+                    options={{ title: "Cattle Details", headerTintColor: "white" }}
+                />
             </Stack.Navigator>
             <LanguageModal />
         </>

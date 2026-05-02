@@ -1,23 +1,36 @@
 import { useEffect, useState } from "react";
-import { View, StyleSheet, ActivityIndicator, TouchableOpacity, ScrollView, Alert } from "react-native";
+import { View, StyleSheet, ActivityIndicator, TouchableOpacity, ScrollView, Alert, TextInput } from "react-native";
+import DateTimePicker from '@react-native-community/datetimepicker';
 import AppText from "../../../components/AppText";
 import { appointmentApi } from "../../../api/appointmentApi";
 
 import CattlePlaceholder from "../../../components/placeholders/CattlePlaceholder";
 
 import { Image } from "react-native";
+import FontAwesome from "react-native-vector-icons/FontAwesome";
+import { ratingApi } from "../../../api/ratingApi";
 import { useTranslation } from "react-i18next";
 
 export default function ViewAppointmentRequest({ route, navigation }) {
-    const { appointment_id } = route.params;
+    const { appointment_id, role = "doctor" } = route.params;
     const { t } = useTranslation();
 
     const [loading, setLoading] = useState(true);
     const [data, setData] = useState(null);
 
+    const [proposalDate, setProposalDate] = useState(new Date());
+    const [proposalLocation, setProposalLocation] = useState("");
+    const [showDatePicker, setShowDatePicker] = useState(false);
+    const [showTimePicker, setShowTimePicker] = useState(false);
+    const [isProposing, setIsProposing] = useState(false);
+
+    const [rating, setRating] = useState(0);
+    const [comment, setComment] = useState("");
+    const [hasRated, setHasRated] = useState(false);
+
     const fetchData = async () => {
         try {
-            const res = await appointmentApi.getAppointmentById(appointment_id, "doctor");
+            const res = await appointmentApi.getAppointmentById(appointment_id, role);
             const row = res.rows?.[0];
             // Alert.alert("test", JSON.stringify(row));
             setData(row);
@@ -30,10 +43,11 @@ export default function ViewAppointmentRequest({ route, navigation }) {
 
     const updateStatus = async (status) => {
         try {
-            await appointmentApi.updateAppointmentStatus(appointment_id, {
-                status,
-                role: "doctor"
-            });
+            if (status === "ACCEPTED") {
+                await appointmentApi.acceptAppointment(appointment_id);
+            } else if (status === "REJECTED") {
+                await appointmentApi.rejectAppointment(appointment_id);
+            }
 
             setData((prev) => ({
                 ...prev,
@@ -41,6 +55,54 @@ export default function ViewAppointmentRequest({ route, navigation }) {
             }));
         } catch (err) {
             console.log("Update error:", err);
+            Alert.alert("Error", err.error || err.message || "Failed to update appointment status");
+        }
+    };
+
+    const handlePropose = async () => {
+        if (!proposalLocation.trim()) {
+            Alert.alert("Error", "Please enter a location");
+            return;
+        }
+        try {
+            await appointmentApi.proposeAppointment(appointment_id, proposalDate.toISOString(), proposalLocation, role);
+            Alert.alert("Success", "Proposal submitted!");
+            setIsProposing(false);
+            fetchData();
+        } catch (err) {
+            Alert.alert("Error", err.error || err.message || "Failed to submit proposal");
+        }
+    };
+
+    const handleConfirm = async () => {
+        try {
+            await appointmentApi.confirmAppointment(appointment_id, role);
+            Alert.alert("Success", "Confirmed proposal!");
+            fetchData();
+        } catch (err) {
+            Alert.alert("Error", err.error || err.message || "Failed to confirm");
+        }
+    };
+
+    const handleComplete = async () => {
+        try {
+            await appointmentApi.completeAppointment(appointment_id);
+            Alert.alert("Success", "Appointment marked as completed!");
+            fetchData();
+        } catch (err) {
+            Alert.alert("Error", err.error || err.message || "Failed to complete appointment");
+        }
+    };
+
+    const handleRate = async () => {
+        try {
+            const aptType = (data.appointment_types && data.appointment_types.length > 0) ? data.appointment_types[0] : 'MED_CONSULT';
+            await ratingApi.submitDoctorRating(data.doctor_id, rating, comment, aptType);
+            setHasRated(true);
+            Alert.alert("Success", "Rating submitted successfully!");
+        } catch (error) {
+            console.error("Rating error:", error);
+            Alert.alert("Error", "Could not submit rating. Please try again.");
         }
     };
 
@@ -93,32 +155,41 @@ export default function ViewAppointmentRequest({ route, navigation }) {
                 <AppText>{new Date(data.updated_at).toLocaleString()}</AppText>
             </View>
 
-            {/* OWNER INFO */}
+            {/* PARTY INFO */}
             <View style={styles.card}>
-                <AppText style={styles.sectionTitle}>{t('owner_label')}</AppText>
+                <AppText style={styles.sectionTitle}>
+                    {role === 'doctor' ? t('owner_label') : t('doctor_label') || "Doctor"}
+                </AppText>
 
                 <View style={styles.ownerRow}>
                     <View style={styles.ownerPhotoWrapper}>
-                        
-                        <AppText style={styles.initials}>{(data.owner?.full_name.split(" ")[0][0] || "")+(data.owner?.full_name.split(" ")[1][0] || "")}</AppText>
+                        {(() => {
+                            const p = role === 'doctor' ? data.owner : data.doctor;
+                            if (p && p.full_name) {
+                                const parts = p.full_name.split(" ");
+                                const initials = (parts[0]?.[0] || "") + (parts[1]?.[0] || "");
+                                return <AppText style={styles.initials}>{initials}</AppText>;
+                            }
+                            return null;
+                        })()}
                         <Image
-                            source={{ uri: data.owner?.profile_photo }}
+                            source={{ uri: role === 'doctor' ? data.owner?.profile_photo : data.doctor?.profile_photo }}
                             style={styles.ownerImage}
                         />
                     </View>
 
                     <View style={{ flex: 1 }}>
                         <AppText style={styles.ownerName}>
-                            {data.owner?.full_name}
+                            {role === 'doctor' ? data.owner?.full_name : data.doctor?.full_name}
                         </AppText>
 
                         <AppText style={styles.ownerSub}>
-                            {data.owner?.address}
+                            {role === 'doctor' ? data.owner?.address : data.doctor?.address}
                         </AppText>
 
-                        {data.email && (
+                        {(data.email || (data.doctor && data.doctor.phone)) && (
                             <AppText style={styles.ownerSub}>
-                                {data.owner?.email}
+                                {role === 'doctor' ? data.owner?.email : (data.doctor?.phone?.join(", ") || t('contact_hidden', 'Contact hidden until accepted'))}
                             </AppText>
                         )}
                     </View>
@@ -186,8 +257,8 @@ export default function ViewAppointmentRequest({ route, navigation }) {
             </View>
 
             {/* ACTIONS */}
-            {data.status === "PENDING" && (
-                <View style={styles.actions}>
+            {data.status === "PENDING" && role === "doctor" && (
+                <View style={[styles.card, styles.actions]}>
                     <TouchableOpacity
                         style={[styles.btn, styles.accept]}
                         onPress={() => updateStatus("ACCEPTED")}
@@ -204,6 +275,159 @@ export default function ViewAppointmentRequest({ route, navigation }) {
                 </View>
             )}
 
+            {(data.status === "ACCEPTED" || data.status === "NEGOTIATING") && (
+                <View style={styles.card}>
+                    <AppText style={styles.sectionTitle}>{t('proposal_details', 'Proposal Details')}</AppText>
+                    
+                    {data.proposed_time && (
+                        <View style={{marginBottom: 10, backgroundColor: "#f9fafb", padding: 10, borderRadius: 8}}>
+                            <AppText><AppText style={{fontWeight:'bold'}}>Time:</AppText> {new Date(data.proposed_time).toLocaleString()}</AppText>
+                            <AppText><AppText style={{fontWeight:'bold'}}>Location:</AppText> {data.proposed_location}</AppText>
+                            <AppText><AppText style={{fontWeight:'bold'}}>Proposed By:</AppText> {data.proposed_by}</AppText>
+                        </View>
+                    )}
+
+                    {data.status === "NEGOTIATING" && (
+                        <View style={{marginBottom: 15, flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 10}}>
+                            <AppText><AppText style={{fontWeight:'bold'}}>Owner{'\n'}Confirmed:</AppText> {'\n'}{data.confirmed_by_owner ? 'Yes ✅' : 'No ❌'}</AppText>
+                            <AppText><AppText style={{fontWeight:'bold'}}>Doctor{'\n'}Confirmed:</AppText> {'\n'}{data.confirmed_by_doctor ? 'Yes ✅' : 'No ❌'}</AppText>
+                        </View>
+                    )}
+
+                    {(!data.proposed_time || data.status === "ACCEPTED" || (data.status === "NEGOTIATING" && ((role === "doctor" && !data.confirmed_by_doctor) || (role === "owner" && !data.confirmed_by_owner) || isProposing))) && (
+                        <View>
+                            {!isProposing && data.status === "NEGOTIATING" && (
+                                <View style={styles.actions}>
+                                    <TouchableOpacity style={[styles.btn, styles.accept]} onPress={handleConfirm}>
+                                        <AppText style={styles.btnText}>{t('agree_to_proposal', 'Agree & Confirm')}</AppText>
+                                    </TouchableOpacity>
+                                    <TouchableOpacity style={[styles.btn, {backgroundColor:'gray'}]} onPress={() => setIsProposing(true)}>
+                                        <AppText style={styles.btnText}>{t('propose_new', 'New Proposal')}</AppText>
+                                    </TouchableOpacity>
+                                </View>
+                            )}
+
+                            {(isProposing || data.status === "ACCEPTED") && (
+                                <View>
+                                    <AppText style={{fontWeight: 'bold', marginBottom: 5}}>{t('select_time_location', 'Select Time and Location')}</AppText>
+                                    
+                                    <TouchableOpacity style={styles.inputBox} onPress={() => setShowDatePicker(true)}>
+                                        <AppText>{proposalDate.toLocaleString()}</AppText>
+                                    </TouchableOpacity>
+                                    
+                                    <TextInput 
+                                        style={styles.inputBox} 
+                                        placeholder={t('enter_location', 'Enter location/address')}
+                                        value={proposalLocation}
+                                        onChangeText={setProposalLocation}
+                                    />
+                                    
+                                    <View style={[styles.actions, {marginTop: 15, marginBottom: 0}]}>
+                                        <TouchableOpacity style={[styles.btn, styles.accept]} onPress={handlePropose}>
+                                            <AppText style={styles.btnText}>{t('submit_proposal', 'Submit Proposal')}</AppText>
+                                        </TouchableOpacity>
+                                        {isProposing && data.status === "NEGOTIATING" && (
+                                            <TouchableOpacity style={[styles.btn, styles.reject]} onPress={() => setIsProposing(false)}>
+                                                <AppText style={styles.btnText}>{t('cancel', 'Cancel')}</AppText>
+                                            </TouchableOpacity>
+                                        )}
+                                    </View>
+                                </View>
+                            )}
+                        </View>
+                    )}
+                </View>
+            )}
+
+            {data.status === "CONFIRMED" && (
+                <View style={styles.card}>
+                    <AppText style={{fontWeight: 'bold', fontSize: 18, marginBottom: 10}}>{t('final_appointment', 'Final Appointment Details')}</AppText>
+                    <View style={{backgroundColor: "#edf2ff", padding: 12, borderRadius: 8}}>
+                        <AppText><AppText style={{fontWeight:'bold'}}>Time:</AppText> {new Date(data.final_time).toLocaleString()}</AppText>
+                        <AppText><AppText style={{fontWeight:'bold'}}>Location:</AppText> {data.final_location}</AppText>
+                    </View>
+                    
+                    {role === "doctor" && (
+                        <TouchableOpacity style={[styles.btn, {backgroundColor:"#059669", marginTop: 20}]} onPress={handleComplete}>
+                            <AppText style={styles.btnText}>{t('mark_completed', 'Mark Completed')}</AppText>
+                        </TouchableOpacity>
+                    )}
+                </View>
+            )}
+
+            {data.status === "COMPLETED" && (
+                <View>
+                    <View style={[styles.card, {backgroundColor: '#d1fae5', padding: 20, alignItems: 'center'}]}>
+                        <AppText style={{color: '#065f46', fontWeight: 'bold', fontSize: 16}}>{t('appointment_completed', '✓ Appointment Completed')}</AppText>
+                    </View> 
+
+                    {role === "owner" && !hasRated && (
+                        <View style={styles.card}>
+                            <AppText style={{fontWeight: 'bold', fontSize: 18, marginBottom: 15}}>{t('rate_doctor', 'Rate Doctor')}</AppText>
+                            <View style={{flexDirection: 'row', justifyContent: 'center', marginBottom: 20}}>
+                                {[1, 2, 3, 4, 5].map((star) => (
+                                    <TouchableOpacity key={star} onPress={() => setRating(star)}>
+                                        <FontAwesome 
+                                            name={rating >= star ? "star" : "star-o"} 
+                                            size={40} 
+                                            color={rating >= star ? "#fbbf24" : "#d1d5db"} 
+                                            style={{marginHorizontal: 8}}
+                                        />
+                                    </TouchableOpacity>
+                                ))}
+                            </View>
+                            {rating > 0 && (
+                                <View>
+                                    <TextInput 
+                                        style={[styles.inputBox, {minHeight: 80, textAlignVertical: 'top'}]}
+                                        placeholder={t('leave_review_optional', 'Leave a review (optional)')}
+                                        value={comment}
+                                        onChangeText={setComment}
+                                        multiline
+                                    />
+                                    <TouchableOpacity style={[styles.btn, styles.accept]} onPress={handleRate}>
+                                        <AppText style={styles.btnText}>{t('submit_rating', 'Submit Rating')}</AppText>
+                                    </TouchableOpacity>
+                                </View>
+                            )}
+                        </View>
+                    )}
+                    {role === "owner" && hasRated && (
+                        <View style={[styles.card, {backgroundColor: '#fef3c7', padding: 20, alignItems: 'center'}]}>
+                            <FontAwesome name="star" size={32} color="#fbbf24" style={{marginBottom: 10}}/>
+                            <AppText style={{color: '#92400e', fontWeight: 'bold', textAlign: 'center'}}>{t('thank_you_rating', 'Thank you for your feedback!')}</AppText>
+                        </View> 
+                    )}
+                </View>
+            )}
+
+            {showDatePicker && (
+                <DateTimePicker
+                    value={proposalDate}
+                    mode="date"
+                    display="default"
+                    onChange={(event, selectedDate) => {
+                        setShowDatePicker(false);
+                        if (selectedDate) {
+                            setProposalDate(selectedDate);
+                            setShowTimePicker(true);
+                        }
+                    }}
+                />
+            )}
+            {showTimePicker && (
+                <DateTimePicker
+                    value={proposalDate}
+                    mode="time"
+                    display="default"
+                    onChange={(event, selectedDate) => {
+                        setShowTimePicker(false);
+                        if (selectedDate) {
+                            setProposalDate(selectedDate);
+                        }
+                    }}
+                />
+            )}
         </ScrollView>
     );
 }
