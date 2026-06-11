@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import auth from "@react-native-firebase/auth";
+import apiClient from "../api/client";
+import i18n from "../i18n";
 
 const AuthContext = createContext();
 
@@ -16,6 +18,24 @@ export const AuthProvider = ({ children }) => {
       if (firebaseUser) {
         const storedRole = await AsyncStorage.getItem("role");
         setRole(storedRole);
+
+        // Fetch user profile to sync language preference from backend
+        try {
+          const endpoint = (storedRole || "").toLowerCase() === "doctor" ? "/doctors/me" : "/owners/me";
+          const res = await apiClient.get(endpoint);
+          const data = res.data;
+          
+          if (data && data.language_pref) {
+            const currentLang = await AsyncStorage.getItem('@app_language');
+            if (currentLang !== data.language_pref) {
+              await i18n.changeLanguage(data.language_pref);
+              await AsyncStorage.setItem('@app_language', data.language_pref);
+            }
+          }
+        } catch (e) {
+          console.warn("Failed to sync language preference from backend:", e);
+        }
+
       } else {
         setRole(null);
       }

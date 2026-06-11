@@ -16,19 +16,44 @@ export const AppContextProvider = ({children}) => {
 
     useEffect(() => {
         const func = async () => {
-            let r;
-            if (role === "owner" || role === "OWNER") r = "OWNER";
-            else r = "DOCTOR";
-
-            const data = await notificationsApi.getNotifications(r);
-
-            for (const d of data) {
-                addNotification(d);
+            if (!role) {
+                setNotifications({});
+                setUnread(0);
+                return;
             }
-        }
+
+            let r = (role === "owner" || role === "OWNER") ? "OWNER" : "DOCTOR";
+
+            // Clear old notifications before fetching new ones
+            setNotifications({});
+            setUnread(0);
+
+            try {
+                const data = await notificationsApi.getNotifications(r);
+                
+                const newDict = {};
+                let newUnread = 0;
+                for (const d of data) {
+                    if (d.id && d.body) {
+                        newDict[d.id] = {
+                            body: d.body, 
+                            data: d.data, 
+                            createdAt: d.createdAt || Date.now(), 
+                            read: d.read
+                        };
+                        if (d.read === false) newUnread++;
+                    }
+                }
+                
+                setNotifications(newDict);
+                setUnread(newUnread);
+            } catch (error) {
+                console.log("Error fetching notifications:", error);
+            }
+        };
         
         func();
-    }, []);
+    }, [role]);
 
     const addNotification = (notification) => {
         if (!notification.id || !notification.body) return;

@@ -1,5 +1,4 @@
 import apiClient from "../api/client";
-import messaging from "@react-native-firebase/messaging";
 
 export const appointmentApi = {
   requestAppointment: async (doctorId, cattleIds, appointmentType, descriptionText) => {
@@ -18,8 +17,39 @@ export const appointmentApi = {
     return res.data;
   },
 
-  updateAppointmentStatus: async (appointmentId, body) => {
-    const res = await apiClient.patch(`/appointments/${appointmentId}/status`, body);
+  // --- Lifecycle Endpoints ---
+
+  acceptAppointment: async (appointmentId) => {
+    const res = await apiClient.patch(`/appointments/${appointmentId}/accept`);
     return res.data;
-  }
+  },
+
+  rejectAppointment: async (appointmentId) => {
+    const res = await apiClient.patch(`/appointments/${appointmentId}/reject`);
+    return res.data;
+  },
+
+  proposeAppointment: async (appointmentId, time, fees, role) => {
+    const res = await apiClient.post(`/appointments/${appointmentId}/propose`, {
+      time,
+      fees,
+      role
+    });
+    return res.data;
+  },
+
+  confirmAppointment: async (appointmentId, role) => {
+    const res = await apiClient.post(`/appointments/${appointmentId}/confirm`, { role });
+    return res.data;
+  },
+
+  cancelAppointment: async (appointmentId) => {
+    const res = await apiClient.patch(`/appointments/${appointmentId}/cancel`);
+    return res.data;
+  },
+
+  completeAppointment: async (appointmentId) => {
+    const res = await apiClient.patch(`/appointments/${appointmentId}/complete`);
+    return res.data;
+  },
 };

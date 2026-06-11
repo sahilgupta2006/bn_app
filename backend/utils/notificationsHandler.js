@@ -2,6 +2,17 @@ const ALLOWED_UPDATE_FIELDS = ["read"];
 
 const admin = require("../firebase");
 
+// Contextual titles for FCM push notifications per notification type
+const NOTIFICATION_TITLES = {
+    APPOINTMENT_REQUEST:   "New Appointment Request",
+    APPOINTMENT_ACCEPTED:  "Appointment Accepted",
+    APPOINTMENT_REJECTED:  "Appointment Rejected",
+    APPOINTMENT_PROPOSED:  "New Proposal Received",
+    APPOINTMENT_CONFIRMED: "Appointment Confirmed!",
+    APPOINTMENT_CANCELLED: "Appointment Cancelled",
+    APPOINTMENT_COMPLETED: "Appointment Completed",
+};
+
 const addNotification = async (db, user_id, user_type, body, type, data) => {
     try {
         const insertquery = await db.query(
@@ -93,13 +104,14 @@ const createNotificationAndSendFCM = async (db, user_type, user_id, body, data, 
             response = await admin.messaging().sendEachForMulticast({
                 tokens,
                 notification: {
-                    title: "New Appointment Request",
+                    title: NOTIFICATION_TITLES[type] || "Appointment Update",
                     body: body
                 },
                 data: {
-                    notification_id: notification.id,
+                    notification_id: notification.id.toString(), // force string for reliability
                     type: type,
-                    appointment_id: data["appointment_id"].toString()
+                    target_role: user_type, // Enforce role verification on clients
+                    ...(data["appointment_id"] ? { appointment_id: data["appointment_id"].toString() } : {})
                 }
             });
 

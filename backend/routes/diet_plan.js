@@ -70,6 +70,11 @@ module.exports = function (app) {
                     throw new Error("DIET_PLAN_VALUES_NOT_PROVIDED");
                 }
 
+                const validKeys = Object.keys(plan.values).filter(k => plan.values[k] > 0);
+                if (validKeys.length === 0) {
+                    throw new Error("EMPTY_DIET_PLAN_NOT_ALLOWED");
+                }
+
                 const insertPlan = await client.query(
                     `INSERT INTO diet_plans (owner_id, name)
                      VALUES ($1, $2)
@@ -206,6 +211,11 @@ module.exports = function (app) {
             }
 
             if (values && typeof values === "object") {
+                const validKeys = Object.keys(values).filter(k => values[k] > 0);
+                if (validKeys.length === 0) {
+                    throw new Error("EMPTY_DIET_PLAN_NOT_ALLOWED");
+                }
+
                 for (const cat_id of Object.keys(values)) {
                     const qty = values[cat_id];
 
