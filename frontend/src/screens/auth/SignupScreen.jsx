@@ -32,6 +32,8 @@ import { Linking } from "react-native";
 import BottomSheet, { BottomSheetView, BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { FlatList } from "react-native-gesture-handler";
 
+import auth from "react-native-firebase/auth";
+
 const DOCTORS_SPECIFICATIONS = [
   "General Veterinary Practice",
   "Field & On-Site Veterinary Treatment",

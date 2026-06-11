@@ -12,7 +12,28 @@
           "package_name": "com.bignano.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1056217142242-2v17k13va0tqurb1rn4spes9mrkfn04a.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.bignano.app",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        },
+        {
+          "client_id": "1056217142242-qsvr0itdsn0hgldpf2hs891vtmlpujcf.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.bignano.app",
+            "certificate_hash": "2ddc12698b00e6f645df053217f6ba5fe4403c6e"
+          }
+        },
+        {
+          "client_id": "1056217142242-fsgnrvmma08bc9i2iv2hrtflrqobokf9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBY1CWWTBZ02_FuPXdUj7cGCVrasUjRfrE"
@@ -20,7 +41,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1056217142242-fsgnrvmma08bc9i2iv2hrtflrqobokf9.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

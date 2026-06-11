@@ -135,6 +135,20 @@ CREATE TABLE IF NOT EXISTS "doctors_mobile_numbers" (
     "doctor_id" UUID NOT NULL REFERENCES "doctors"("id") ON DELETE CASCADE
 ); 
 
+CREATE TABLE IF NOT EXISTS "doctors_email_numbers" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(), 
+    "email_id" VARCHAR(255) UNIQUE NOT NULL,
+    "firebase_uuid" TEXT NOT NULL UNIQUE,
+    "doctor_id" UUID NOT NULL REFERENCES "doctors"("id") ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS "owners_email_numbers" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(), 
+    "email_id" VARCHAR(255) UNIQUE NOT NULL,
+    "firebase_uuid" TEXT NOT NULL UNIQUE,
+    "owner_id" UUID NOT NULL REFERENCES "owners"("id") ON DELETE CASCADE
+);
+
 COMMENT ON COLUMN "doctors"."is_vp" IS 'Boolean flag: TRUE if the doctor is a Veterinary Professional.';
 COMMENT ON COLUMN "doctors"."is_ait" IS 'Boolean flag: TRUE if the doctor is an Artificial Inseminator Technician.';
 COMMENT ON COLUMN "doctors"."is_vd" IS 'Boolean flag: TRUE if the doctor is an Veterinary Doctor.';

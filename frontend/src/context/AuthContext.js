@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import auth from "@react-native-firebase/auth";
 import apiClient from "../api/client";
 import i18n from "../i18n";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
 
 const AuthContext = createContext();
 
@@ -10,6 +11,13 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    GoogleSignin.configure({
+      webClientId: "1056217142242-fsgnrvmma08bc9i2iv2hrtflrqobokf9.apps.googleusercontent.com",
+      offlineAccess: true
+    });
+  }, []);
  
   useEffect(() => {
     const unsubscribe = auth().onAuthStateChanged(async (firebaseUser) => {
