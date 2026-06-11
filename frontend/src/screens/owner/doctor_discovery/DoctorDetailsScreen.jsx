@@ -106,13 +106,29 @@ export default function DoctorDetailsScreen({ route, navigation }) {
         <InfoRow icon="map-marker" label="Address" value={doctor.address} />
       </View>
 
+      {/* Fees Schedule / Rate Card */}
+      {doctor.fees_schedule && Object.keys(doctor.fees_schedule).length > 0 && (
+        <View style={styles.infoCard}>
+          <View style={styles.infoRow}>
+            <Icon name="currency-inr" size={20} color="#2563EB" />
+            <View style={{ marginLeft: 10, flex: 1 }}>
+              <AppText style={styles.infoLabel}>{t('service_rates', 'Service Rates')}</AppText>
+            </View>
+          </View>
+          {Object.entries(doctor.fees_schedule).map(([service, fee], idx) => (
+            <View key={idx} style={{flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, paddingHorizontal: 10, borderBottomWidth: idx < Object.keys(doctor.fees_schedule).length - 1 ? 1 : 0, borderColor: '#f3f4f6'}}>
+              <AppText style={{color: '#374151', fontSize: 14}}>{service}</AppText>
+              <AppText style={{fontWeight: 'bold', color: '#059669', fontSize: 14}}>₹{fee}</AppText>
+            </View>
+          ))}
+        </View>
+      )}
+
       {/* CTA */}
       <TouchableOpacity
         activeOpacity={0.8}
         style={styles.button}
         onPress={() => {
-          // console.log("Schedule appointment with", doctor.full_name);
-          // navigation.navigate("ScheduleAppointment", { doctor });
           navigation.navigate("BookAppointment", { doctor });
         }}
       >

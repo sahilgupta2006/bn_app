@@ -2,6 +2,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import CattleMgmtStack from "./CattleMgmtStack";
 import OwnerHomeScreen from "../screens/owner/OwnerHomeScreen";
 import FeedMilkHomeScreen from "../screens/owner/feed_milk/FeedMilkHomeScreen";
+import DietPlansScreen from "../screens/owner/feed_milk/DietPlansScreen";
 
 import FindDoctorsScreen from "../screens/owner/doctor_discovery/FindDoctorsScreen";
 import DoctorDiscoveryStack from "./DoctorDiscoveryStack";
@@ -35,6 +36,11 @@ export default function OwnerHomeStack() {
                     name="FeedMilk"
                     component={FeedMilkHomeScreen}
                     options={{ title: "Feed & Milk", headerTintColor:"white"}}
+                    />
+                <Stack.Screen
+                    name="DietPlans"
+                    component={DietPlansScreen}
+                    options={{ title: "My Diet Plans", headerTintColor:"white"}}
                     />
 
                 <Stack.Screen

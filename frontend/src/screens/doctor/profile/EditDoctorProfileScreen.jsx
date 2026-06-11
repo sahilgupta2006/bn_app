@@ -60,6 +60,7 @@ export default function EditDoctorProfileScreen() {
 
   const [form, setForm] = useState(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [feeEntries, setFeeEntries] = useState([{ service: '', fee: '' }]);
 
   /* -------- FETCH CURRENT DOCTOR -------- */
   const fetchDoctor = async () => {
@@ -82,8 +83,17 @@ export default function EditDoctorProfileScreen() {
         is_vp: doctor.is_vp || false,
         is_vd: doctor.is_vd || false,
         is_ait: doctor.is_ait || false,
-        specifications: doctor.specifications
+        specifications: doctor.specifications,
+        fees_schedule: doctor.fees_schedule || {},
       });
+
+      // Initialize fee entries from the schedule
+      const schedule = doctor.fees_schedule || {};
+      const entries = Object.entries(schedule).map(([service, fee]) => ({
+        service,
+        fee: String(fee)
+      }));
+      setFeeEntries(entries.length > 0 ? entries : [{ service: '', fee: '' }]);
     } catch (err) {
       Alert.alert("Error", err?.error || t('failed_load_profile'));
     } finally {
@@ -224,6 +234,18 @@ export default function EditDoctorProfileScreen() {
       }
 
       form.specificationsObj = specObj;
+
+      // Build fees_schedule from feeEntries
+      const feesSchedule = {};
+      for (const entry of feeEntries) {
+        const key = entry.service.trim();
+        const val = parseInt(entry.fee, 10);
+        if (key && !isNaN(val) && val >= 0) {
+          feesSchedule[key] = val;
+        }
+      }
+      form.fees_schedule = feesSchedule;
+
       await doctorApi.updateMe(form);
       Alert.alert("Success", t('profile_updated'));
       navigation.goBack();
@@ -373,6 +395,57 @@ export default function EditDoctorProfileScreen() {
 
       <Field label={t('instagram_id_label')} value={form.instagram_id}
         onChange={(v) => setForm((p) => ({ ...p, instagram_id: v }))} />
+
+      {/* -------- FEES SCHEDULE -------- */}
+      <AppText style={[styles.label, {fontSize: 14, marginTop: 24}]}>{t('manage_service_rates', 'Manage Service Rates')}</AppText>
+      <AppText style={{fontSize: 12, color: '#94A3B8', marginBottom: 10}}>{t('fees_schedule_desc', 'Set your fees so cattle owners can see your rates.')}</AppText>
+      
+      {feeEntries.map((entry, index) => (
+        <View key={index} style={{flexDirection: 'row', alignItems: 'center', marginBottom: 8, gap: 8}}>
+          <TextInput
+            style={[styles.input, {flex: 2}]}
+            placeholder={t('service_name', 'Service name')}
+            placeholderTextColor="#94A3B8"
+            value={entry.service}
+            onChangeText={(v) => {
+              setFeeEntries(prev => {
+                const updated = [...prev];
+                updated[index] = { ...updated[index], service: v };
+                return updated;
+              });
+            }}
+          />
+          <View style={{flexDirection: 'row', alignItems: 'center', flex: 1}}>
+            <AppText style={{fontWeight: 'bold', marginRight: 2}}>₹</AppText>
+            <TextInput
+              style={[styles.input, {flex: 1}]}
+              placeholder={t('fee_amount', 'Fee')}
+              placeholderTextColor="#94A3B8"
+              keyboardType="numeric"
+              value={entry.fee}
+              onChangeText={(v) => {
+                setFeeEntries(prev => {
+                  const updated = [...prev];
+                  updated[index] = { ...updated[index], fee: v };
+                  return updated;
+                });
+              }}
+            />
+          </View>
+          <TouchableOpacity onPress={() => {
+            setFeeEntries(prev => prev.filter((_, i) => i !== index));
+          }}>
+            <Icon name="close" size={22} color="#ef4444" />
+          </TouchableOpacity>
+        </View>
+      ))}
+      <TouchableOpacity 
+        style={{flexDirection: 'row', alignItems: 'center', marginTop: 5, marginBottom: 10}}
+        onPress={() => setFeeEntries(prev => [...prev, { service: '', fee: '' }])}
+      >
+        <Icon name="add-circle-outline" size={22} color="#1A1C1E" />
+        <AppText style={{marginLeft: 6, fontWeight: '600'}}>{t('add_rate', 'Add Rate')}</AppText>
+      </TouchableOpacity>
 
       <TouchableOpacity style={styles.saveBtn} onPress={saveChanges} disabled={saving}>
         {saving ? <ActivityIndicator color="#FFF" /> : <AppText style={styles.saveText}>{t('save_changes')}</AppText>}
