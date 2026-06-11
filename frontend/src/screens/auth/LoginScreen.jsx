@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { 
   View, Text, TextInput, TouchableOpacity, StyleSheet, 
-  KeyboardAvoidingView, Platform, ActivityIndicator, Alert 
+  Platform, ActivityIndicator, Alert, FlatList, KeyboardAvoidingView 
 } from 'react-native';
 import auth from '@react-native-firebase/auth';
 import { authService } from '../../api/authService';
@@ -22,6 +22,7 @@ export default function LoginScreen({ route, navigation }) {
   const [code, setCode] = useState('');
   const [confirm, setConfirm] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [loginMethod, setLoginMethod] = useState('phone');
 
   async function handleSendOTP() {
     if (!phoneNumber.startsWith('+')) {
@@ -93,57 +94,101 @@ export default function LoginScreen({ route, navigation }) {
 
   return (
     <KeyboardAvoidingView 
+      style={{ flex: 1 }} 
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={styles.container}
     >
-      <View style={styles.inner}>
-        <View style={styles.header}>
-          {confirm ? (
-            <PhoneIcon />
-          ) : (
-            <LockIcon />
-          )}
-          <AppText style={styles.title}>{!confirm ? t('verification') : t('enter_code')}</AppText>
-          <AppText style={styles.subtitle}>
-            {!confirm 
-              ? (role === 'owner' ? t('entering_owner') : t('entering_doctor'))
-              : `${t('code_sent_to')} ${phoneNumber}`}
-          </AppText>
-        </View>
-
-        <View style={styles.inputCard}>
-          <AppText style={styles.label}>{!confirm ? t('phone_number') : t('otp_code')}</AppText>
-          <TextInput 
-            placeholder={!confirm ? "+91 98765 43210" : "123456"} 
-            value={!confirm? phoneNumber : code}
-            placeholderTextColor="#A0A5AB"
-            keyboardType="phone-pad"
-            onChangeText={!confirm ? setPhoneNumber : setCode} 
-            style={styles.input}
-            autoFocus={true}
-          />
-        </View>
-
-        <TouchableOpacity 
-          onPress={!confirm ? handleSendOTP : handleVerifyOTP} 
-          style={[styles.button, loading && styles.buttonDisabled]}
-          disabled={loading}
-        >
-          {loading ? (
-            <ActivityIndicator color="#FFF" />
-          ) : (
-            <AppText style={styles.buttonText}>
-              {!confirm ? t('send_otp') : t('verify_login')}
+      <FlatList
+        style={styles.container}
+      data={[]}
+      contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
+      ListHeaderComponent={
+        <View style={styles.inner}>
+          <View style={styles.header}>
+            {confirm ? (
+              <PhoneIcon />
+            ) : (
+              <LockIcon />
+            )}
+            <AppText style={styles.title}>
+              {loginMethod === 'email' 
+                ? 'Welcome' 
+                : (!confirm ? t('verification') : t('enter_code'))}
             </AppText>
-          )}
-        </TouchableOpacity>
+            <AppText style={styles.subtitle}>
+              {loginMethod === 'email'
+                ? 'Sign in to your account using Google'
+                : (!confirm 
+                    ? (role === 'owner' ? t('entering_owner') : t('entering_doctor'))
+                    : `${t('code_sent_to')} ${phoneNumber}`)}
+            </AppText>
+          </View>
 
-        {confirm && (
-          <TouchableOpacity onPress={() => setConfirm(null)} style={styles.secondaryBtn}>
-            <AppText style={styles.secondaryBtnText}>{t('change_number')}</AppText>
-          </TouchableOpacity>
-        )}
-      </View>
+          {!confirm && (
+            <View style={styles.toggleContainer}>
+              <TouchableOpacity 
+                style={[styles.toggleBtn, loginMethod === 'phone' && styles.toggleBtnActive]}
+                onPress={() => setLoginMethod('phone')}
+              >
+                <AppText style={[styles.toggleText, loginMethod === 'phone' && styles.toggleTextActive]}>
+                  Phone Number
+                </AppText>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={[styles.toggleBtn, loginMethod === 'email' && styles.toggleBtnActive]}
+                onPress={() => setLoginMethod('email')}
+              >
+                <AppText style={[styles.toggleText, loginMethod === 'email' && styles.toggleTextActive]}>
+                  Email
+                </AppText>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {loginMethod === 'phone' ? (
+            <>
+              <View style={styles.inputCard}>
+                <AppText style={styles.label}>{!confirm ? t('phone_number') : t('otp_code')}</AppText>
+                <TextInput 
+                  placeholder={!confirm ? "+91 98765 43210" : "123456"} 
+                  value={!confirm? phoneNumber : code}
+                  placeholderTextColor="#A0A5AB"
+                  keyboardType="phone-pad"
+                  onChangeText={!confirm ? setPhoneNumber : setCode} 
+                  style={styles.input}
+                  autoFocus={true}
+                />
+              </View>
+
+              <TouchableOpacity 
+                onPress={!confirm ? handleSendOTP : handleVerifyOTP} 
+                style={[styles.button, loading && styles.buttonDisabled]}
+                disabled={loading}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#FFF" />
+                ) : (
+                  <AppText style={styles.buttonText}>
+                    {!confirm ? t('send_otp') : t('verify_login')}
+                  </AppText>
+                )}
+              </TouchableOpacity>
+
+              {confirm && (
+                <TouchableOpacity onPress={() => setConfirm(null)} style={styles.secondaryBtn}>
+                  <AppText style={styles.secondaryBtnText}>{t('change_number')}</AppText>
+                </TouchableOpacity>
+              )}
+            </>
+          ) : (
+            <View style={styles.emailContainer}>
+              <TouchableOpacity style={styles.googleBtn} onPress={() => {}}>
+                <AppText style={styles.googleBtnText}>Sign in with Google</AppText>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+      }
+    />
     </KeyboardAvoidingView>
   );
 }
@@ -168,6 +213,14 @@ const styles = StyleSheet.create({
   },
   buttonDisabled: { backgroundColor: "#A0A5AB" },
   buttonText: { color: "#FFF", fontSize: 18, fontWeight: "700" },
-  secondaryBtn: { marginTop: 20, alignItems: "center" },
-  secondaryBtnText: { color: "#6C727A", fontWeight: "600" }
+  secondaryBtn: { marginTop: 20, alignItems: "center", marginBottom: 400 },
+  secondaryBtnText: { color: "#6C727A", fontWeight: "600" },
+  toggleContainer: { flexDirection: 'row', backgroundColor: '#E2E8F0', borderRadius: 12, padding: 4, marginBottom: 25 },
+  toggleBtn: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 8 },
+  toggleBtnActive: { backgroundColor: '#FFF', elevation: 2, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 5 },
+  toggleText: { fontSize: 14, fontWeight: '600', color: '#6C727A' },
+  toggleTextActive: { color: '#1A1C1E' },
+  emailContainer: { alignItems: 'center', marginTop: 10, marginBottom: 400 },
+  googleBtn: { backgroundColor: '#FFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 18, borderRadius: 16, elevation: 4, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10, width: '100%', borderWidth: 1, borderColor: '#E2E8F0' },
+  googleBtnText: { fontSize: 18, fontWeight: '700', color: '#1A1C1E' }
 });

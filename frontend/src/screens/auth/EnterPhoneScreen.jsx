@@ -14,6 +14,7 @@ export default function EnterPhoneScreen({navigation}) {
   const [otpCode, setOtpCode] = useState("");
   const [confirm, setConfirmation] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [signupMethod, setSignupMethod] = useState('phone');
   const { t } = useTranslation();
 
   const handleNumberEntered = async () => {
@@ -75,6 +76,29 @@ export default function EnterPhoneScreen({navigation}) {
         keyboardShouldPersistTaps="handled"
     >
         <View style={styles.form}>
+        {!confirm && (
+          <View style={styles.toggleContainer}>
+            <TouchableOpacity 
+              style={[styles.segmentBtn, signupMethod === 'phone' && styles.segmentBtnActive]}
+              onPress={() => setSignupMethod('phone')}
+            >
+              <AppText style={[styles.segmentText, signupMethod === 'phone' && styles.segmentTextActive]}>
+                Phone Number
+              </AppText>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={[styles.segmentBtn, signupMethod === 'email' && styles.segmentBtnActive]}
+              onPress={() => setSignupMethod('email')}
+            >
+              <AppText style={[styles.segmentText, signupMethod === 'email' && styles.segmentTextActive]}>
+                Email
+              </AppText>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {signupMethod === 'phone' ? (
+          <>
         {
             !numberEntered ? 
             <TextInput placeholderTextColor={"gray"} value={phoneNumber} onChangeText={setPhoneNumber} keyboardType="phone-pad" placeholder="+911234567890" style={styles.phoneNumberInput}>
@@ -95,7 +119,14 @@ export default function EnterPhoneScreen({navigation}) {
                 </AppText>
             )}
             </TouchableOpacity>
-
+          </>
+        ) : (
+          <View style={styles.emailContainer}>
+            <TouchableOpacity style={styles.googleBtn} onPress={() => {}}>
+              <AppText style={styles.googleBtnText}>Sign up with Google</AppText>
+            </TouchableOpacity>
+          </View>
+        )}
         </View>
     </ScrollView>
     </KeyboardAvoidingView>
@@ -147,5 +178,13 @@ const styles = StyleSheet.create({
   buttonTextStyle: {
     color: "white",
     textAlign: 'center'
-  }
+  },
+  toggleContainer: { flexDirection: 'row', backgroundColor: '#E2E8F0', borderRadius: 12, padding: 4, marginBottom: 25 },
+  segmentBtn: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 8 },
+  segmentBtnActive: { backgroundColor: '#FFF', elevation: 2, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 5 },
+  segmentText: { fontSize: 14, fontWeight: '600', color: '#6C727A' },
+  segmentTextActive: { color: '#1A1C1E' },
+  emailContainer: { alignItems: 'center', marginTop: 10 },
+  googleBtn: { backgroundColor: '#FFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 18, borderRadius: 16, elevation: 4, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10, width: '100%', borderWidth: 1, borderColor: '#E2E8F0' },
+  googleBtnText: { fontSize: 18, fontWeight: '700', color: '#1A1C1E' },
 });
