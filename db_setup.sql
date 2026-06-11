@@ -5,6 +5,7 @@ CREATE DATABASE bn_app;
 -- 1. EXTENSION AND ENUM
 CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 -- Define the ENUM type for feeding slot
 CREATE TYPE slot AS ENUM ('MORNING', 'EVENING');
@@ -20,12 +21,25 @@ CREATE TYPE doctor_license_status AS ENUM ('VERIFIED', 'PENDING', 'REJECTED');
 
 CREATE TYPE cattle_type AS ENUM ('COW', 'BUFFALO', 'BULL');
 
-CREATE TYPE appointment_status AS ENUM ('PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED');
+CREATE TYPE appointment_status AS ENUM ('PENDING', 'ACCEPTED', 'NEGOTIATING', 'CONFIRMED', 'COMPLETED', 'REJECTED', 'CANCELLED');
 
 CREATE TYPE appointment_type AS ENUM ('GEN_MED', 'VACCINATION', 'PREGNANCY', 'TBD');
 
 
---- 2. CORE ENTITY TABLES (Owners, Doctors, Licenses)
+--- 2. CORE ENTITY TABLES (Admins, Owners, Doctors, Licenses)
+
+CREATE TABLE IF NOT EXISTS "admins" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "email" VARCHAR(255) UNIQUE NOT NULL,
+    "password_hash" VARCHAR(255) NOT NULL,
+    "full_name" VARCHAR(255),
+    "dob" DATE,
+    "sex" VARCHAR(15),
+    "address" TEXT,
+    "last_login" TIMESTAMPTZ,
+    "last_logout" TIMESTAMPTZ,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 
 CREATE TABLE IF NOT EXISTS "owners" (
     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -48,6 +62,8 @@ CREATE TABLE IF NOT EXISTS "owners" (
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE INDEX IF NOT EXISTS idx_owners_full_name_trgm ON owners USING gin (full_name gin_trgm_ops);
+
 CREATE TABLE IF NOT EXISTS "doctors" (
     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     "profile_photo" TEXT NOT NULL,
@@ -66,6 +82,7 @@ CREATE TABLE IF NOT EXISTS "doctors" (
     "rating" DECIMAL(2,1) NOT NULL DEFAULT 0.0,
     "rating_sum" INTEGER NOT NULL DEFAULT 0,
     "rating_count" INTEGER NOT NULL DEFAULT 0,
+    "fees_schedule" JSONB NOT NULL DEFAULT '{}'::jsonb,
     "language_pref" VARCHAR(2) NOT NULL DEFAULT 'en',
     "location" GEOGRAPHY(Point, 4326),
     "address" VARCHAR(255) NOT NULL,
@@ -98,6 +115,8 @@ EXECUTE FUNCTION "doctors_search_vector_name_update()";
 CREATE INDEX idx_doctors_search_vector_name
 ON doctors
 USING GIN (search_vector_name);
+
+CREATE INDEX IF NOT EXISTS idx_doctors_full_name_trgm ON doctors USING gin (full_name gin_trgm_ops);
 
 
 CREATE INDEX doctors_location_gix ON doctors USING GIST (location);
@@ -279,8 +298,22 @@ CREATE TABLE IF NOT EXISTS "doctors_appointments" (
     -- "appointment_type" appointment_type DEFAULT 'TBD',
     "description_text" TEXT,
     "status" appointment_status DEFAULT 'PENDING',
-    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    "contact_shared" BOOLEAN NOT NULL DEFAULT false,
 
+    -- proposal system
+    "proposed_time" TIMESTAMPTZ,
+    "proposed_fees" INTEGER,
+    "proposed_by" VARCHAR(10) CHECK ("proposed_by" IN ('OWNER', 'DOCTOR')),
+
+    -- confirmation flags
+    "confirmed_by_owner" BOOLEAN NOT NULL DEFAULT false,
+    "confirmed_by_doctor" BOOLEAN NOT NULL DEFAULT false,
+
+    -- final confirmed values
+    "final_time" TIMESTAMPTZ,
+    "final_fees" INTEGER,
+
+    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -310,6 +343,12 @@ ON doctors_appointments (doctor_id, status);
 
 CREATE INDEX idx_appointments_owner
 ON doctors_appointments (owner_id);
+
+CREATE INDEX idx_appointments_status
+ON doctors_appointments (status);
+
+CREATE INDEX idx_appointments_owner_status
+ON doctors_appointments (owner_id, status);
 
 CREATE TABLE IF NOT EXISTS "med_logs" (
     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),

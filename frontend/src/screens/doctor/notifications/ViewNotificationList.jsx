@@ -145,7 +145,8 @@ export default function ViewNotificationList({ route, navigation }) {
                             onReadPress={handleMarkRead}
                             onPress={() => {
                                 navigation.navigate("ViewAppointmentRequest", {
-                                    appointment_id: item.data.appointment_id
+                                    appointment_id: item.data.appointment_id,
+                                    role: user_type.toLowerCase()
                                 })
                             }}
                             onDelete={handleDelete}

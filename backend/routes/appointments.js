@@ -1,11 +1,88 @@
 
 const firebaseAuth = require("../middlewares/firebaseAuth");
-const admin = require("firebase-admin");
 const db = require("../db");
 
-const {addNotification, createNotificationAndSendFCM, deleteNotification, updateNotification} = require('../utils/notificationsHandler');
+const {createNotificationAndSendFCM} = require('../utils/notificationsHandler');
+
+// ─── Helpers ────────────────────────────────────────────────────────────────
+
+/**
+ * Resolve ALL identities for a Firebase UID.
+ * A user can be both an owner AND a doctor.
+ * Returns { owner_id: UUID|null, doctor_id: UUID|null } or null if neither.
+ */
+async function resolveUser(firebaseUid, client) {
+    const queryFn = client || db;
+    const result = { owner_id: null, doctor_id: null };
+
+    const ownerQ = await queryFn.query(
+        `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1`,
+        [firebaseUid]
+    );
+    if (ownerQ.rows.length > 0) {
+        result.owner_id = ownerQ.rows[0].owner_id;
+    }
+
+    const doctorQ = await queryFn.query(
+        `SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid = $1`,
+        [firebaseUid]
+    );
+    if (doctorQ.rows.length > 0) {
+        result.doctor_id = doctorQ.rows[0].doctor_id;
+    }
+
+    if (!result.owner_id && !result.doctor_id) return null;
+    return result;
+}
+
+/**
+ * Fetch an appointment row and determine the user's relationship to it.
+ * Checks if user.owner_id matches appointment.owner_id OR user.doctor_id matches appointment.doctor_id.
+ * If expectedRole is provided, it prioritizes matching that role (useful for testing on same device).
+ * Returns { appointment, partyRole: 'OWNER'|'DOCTOR' } or null.
+ */
+async function fetchAndAuthorize(appointmentId, user, expectedRole = null, queryFn) {
+    const fn = queryFn || db;
+    const result = await fn.query(
+        `SELECT * FROM doctors_appointments WHERE id = $1`,
+        [appointmentId]
+    );
+
+    if (result.rows.length === 0) return null;
+
+    const appointment = result.rows[0];
+
+    // Priority check for the explicitly expected role
+    if (expectedRole === 'DOCTOR' && user.doctor_id && appointment.doctor_id === user.doctor_id) {
+        return { appointment, partyRole: 'DOCTOR' };
+    }
+    if (expectedRole === 'OWNER' && user.owner_id && appointment.owner_id === user.owner_id) {
+        return { appointment, partyRole: 'OWNER' };
+    }
+
+    // Fallback logic
+    if (user.owner_id && appointment.owner_id === user.owner_id) {
+        return { appointment, partyRole: 'OWNER' };
+    }
+    if (user.doctor_id && appointment.doctor_id === user.doctor_id) {
+        return { appointment, partyRole: 'DOCTOR' };
+    }
+
+    return null;
+}
+
+// ─── Valid state transitions ────────────────────────────────────────────────
+
+const CANCELLABLE_STATES = ['PENDING', 'ACCEPTED', 'NEGOTIATING', 'CONFIRMED'];
+
+// ─── Routes ─────────────────────────────────────────────────────────────────
 
 module.exports = function (app) {
+
+    // ========================================================================
+    // 1. CREATE APPOINTMENT (Owner only)
+    // POST /api/appointments
+    // ========================================================================
     app.post("/api/appointments", firebaseAuth, async (req, res) => {
         const firebaseUid = req.firebaseUid;
         const { doctor_id, cattle_ids, description_text, appointment_types } = req.body;
@@ -119,405 +196,473 @@ module.exports = function (app) {
         } 
     });
 
-    app.patch("/api/appointments/:id/status", firebaseAuth, async (req, res) => {
+    // ========================================================================
+    // 2. ACCEPT APPOINTMENT (Doctor only)
+    // PATCH /api/appointments/:id/accept
+    // ========================================================================
+    app.patch("/api/appointments/:id/accept", firebaseAuth, async (req, res) => {
         const firebaseUid = req.firebaseUid;
-        const appointment_id = req.params.id;
-        const status = req.body.status;
+        const appointmentId = req.params.id;
 
-        const { role } = req.body;
-
-        if (!role || !status || !['ACCEPTED', 'REJECTED', 'CANCELLED'].includes(status)) {
-            return res.status(400).json({
-                error: "INVALID_DATA"
-            });
-        }
-
-        let f = false;
         try {
-
-            if (role === "owner") {
-                if (status !== "CANCELLED") {
-                    return res.status(403).json({
-                        error: "PERMISSION_DENIED"
-                    });
-                }
-
-                const ownerQuery = await db.query(`
-                    SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1;`,
-                [firebaseUid]);
-
-                if (ownerQuery.rows.length === 0) {
-                    return res.status(403).json({
-                        error: "NOT_AN_OWNER"
-                    });
-                }
-
-                const owner_id = ownerQuery.rows[0].owner_id;
-
-                const accessCheck = await db.query(
-                    `UPDATE doctors_appointments SET status = $1 WHERE id = $2 AND owner_id = $3 RETURNING *;`,
-                    [status, appointment_id, owner_id]
-                );
-
-                if (accessCheck.rowCount === 0) {
-                    return res.status(404).json({
-                        error: "PROVIDED_APPOINTMENT_WAS_NOT_FOUND"
-                    });
-                }
-
-                const doctor_id = accessCheck.rows[0].doctor_id;
-
-                const success = await createNotificationAndSendFCM(db, "DOCTOR", doctor_id, 
-                    "Cattle Owner has cancelled the requested appointment", 
-                    {
-                        appointment_id: appointment_id
-                    },
-                    "APPOINTMENT_CANCELLED"
-                );
-
-                if (success) return res.status(200).json({
-                    message: "APPOINTMENT_UPDATION_SUCCESSFUL"
-                });
-
-                throw new Error("INTERNAL_SERVER_ERROR");
-            } else if (role === "doctor") {
-                if (status === "CANCELLED") return res.status(403).json({
-                    error: "PERMISSION_DENIED"
-                });
-
-                const doctorQuery = await db.query(`
-                    SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid = $1;`,
-                [firebaseUid]);
-
-                if (doctorQuery.rows.length === 0) {
-                    return res.status(403).json({
-                        error: "NOT_A_DOCTOR"
-                    });
-                }
-
-                const doctor_id = doctorQuery.rows[0].doctor_id;
-
-                const accessCheck = await db.query(
-                    `UPDATE doctors_appointments SET status = $1 WHERE id = $2 AND doctor_id = $3 RETURNING *;`,
-                    [status, appointment_id, doctor_id]
-                );
-
-                if (accessCheck.rowCount === 0) {
-                    return res.status(404).json({
-                        error: "PROVIDED_APPOINTMENT_WAS_NOT_FOUND"
-                    });
-                }
-
-                let verb = (status === "ACCEPTED") ? "accepted" : "rejected";
-                const owner_id = accessCheck.rows[0].owner_id;
-
-                const success = await createNotificationAndSendFCM(db, "OWNER", owner_id, `The doctor has ${verb} your request!`,
-                    {
-                        appointment_id: appointment_id, 
-                    }, `APPOINTMENT_${status}`
-                );
-
-                if (success) return res.status(200).json({
-                    message: "APPOINTMENT_UPDATION_SUCCESSFUL"
-                });
-
-                throw new Error("INTERNAL_SERVER_ERROR");
+            const user = await resolveUser(firebaseUid);
+            if (!user || !user.doctor_id) {
+                return res.status(403).json({ error: "PERMISSION_DENIED" });
             }
-            
+
+            const auth = await fetchAndAuthorize(appointmentId, user, 'DOCTOR');
+            if (!auth) {
+                return res.status(404).json({ error: "APPOINTMENT_NOT_FOUND" });
+            }
+            if (auth.partyRole !== 'DOCTOR') {
+                return res.status(403).json({ error: "PERMISSION_DENIED" });
+            }
+
+            const { appointment } = auth;
+
+            if (appointment.status !== 'PENDING') {
+                return res.status(409).json({ 
+                    error: "INVALID_STATE_TRANSITION",
+                    current_status: appointment.status,
+                    message: `Cannot accept appointment in ${appointment.status} state`
+                });
+            }
+
+            await db.query(
+                `UPDATE doctors_appointments 
+                 SET status = 'ACCEPTED', contact_shared = true, updated_at = NOW()
+                 WHERE id = $1`,
+                [appointmentId]
+            );
+
+            // Notify the owner
+            await createNotificationAndSendFCM(db, "OWNER", appointment.owner_id,
+                "The doctor has accepted your appointment request!",
+                { appointment_id: appointmentId },
+                "APPOINTMENT_ACCEPTED"
+            );
+
+            return res.status(200).json({ 
+                message: "APPOINTMENT_ACCEPTED", 
+                appointment_id: appointmentId 
+            });
 
         } catch (error) {
-            return res.status(500).json({
-                error: "INTERNAL_SERVER_ERROR"
-            });
+            console.error("Error in PATCH /appointments/:id/accept =>", error);
+            return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
         }
     });
-    //     const firebaseUid = req.firebaseUid;
-    //     const role = req.params.role;
 
-    //     const appointment_id = req.params.id;
+    // ========================================================================
+    // 3. REJECT APPOINTMENT (Doctor only)
+    // PATCH /api/appointments/:id/reject
+    // ========================================================================
+    app.patch("/api/appointments/:id/reject", firebaseAuth, async (req, res) => {
+        const firebaseUid = req.firebaseUid;
+        const appointmentId = req.params.id;
 
-    //     if (!appointment_id || !role || !["doctor", "owner"].includes(role)) {
-    //         return res.status(400).json({
-    //             error: "INVALID_DATA"
-    //         });
-    //     }
+        try {
+            const user = await resolveUser(firebaseUid);
+            if (!user || !user.doctor_id) {
+                return res.status(403).json({ error: "PERMISSION_DENIED" });
+            }
 
-    //     try {
-    //         let query = "";
-    //         let input = [];
+            const auth = await fetchAndAuthorize(appointmentId, user, 'DOCTOR');
+            if (!auth) {
+                return res.status(404).json({ error: "APPOINTMENT_NOT_FOUND" });
+            }
+            if (auth.partyRole !== 'DOCTOR') {
+                return res.status(403).json({ error: "PERMISSION_DENIED" });
+            }
 
-    //         if (role === "owner") {
-    //             const ownerQuery = await db.query(
-    //                 `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid= $1;`,
-    //                 [firebaseUid]
-    //             );
+            const { appointment } = auth;
 
-    //             if (ownerQuery.rows.length === 0) {
-    //                 return res.status(403).json({
-    //                     error: "NOT_AN_OWNER"
-    //                 });
-    //             }
+            if (appointment.status !== 'PENDING') {
+                return res.status(409).json({ 
+                    error: "INVALID_STATE_TRANSITION",
+                    current_status: appointment.status,
+                    message: `Cannot reject appointment in ${appointment.status} state`
+                });
+            }
 
-    //             const owner_id = ownerQuery.rows[0].owner_id;
+            await db.query(
+                `UPDATE doctors_appointments 
+                 SET status = 'REJECTED', updated_at = NOW()
+                 WHERE id = $1`,
+                [appointmentId]
+            );
 
-    //             query = `
-    //                 SELECT da.*,
-    //                     JSON_AGG(
-    //                         JSON_BUILD_OBJECT(
-    //                             'id', cia.cattle_id,
-    //                             'photo', c.photo,
-    //                             'name', c.name,
-    //                             'breed', c.breed,
-    //                             'type', c.type,
-    //                             'dob', c.dob,
-    //                             'feed_data_seven_days', fl.feed_data,
-    //                             'milk_data_seven_days', mel.milk_data
-    //                         )
-    //                     ) FILTER (WHERE cia.cattle_id IS NOT NULL) AS cattles,
-    //                     COALESCE(
-    //                         JSON_AGG(DISTINCT atm.appointment_type),
-    //                         '[]'
-    //                         ) AS appointment_types
-    //                 FROM doctors_appointments da
-    //                 LEFT JOIN (
-    //                     SELECT DISTINCT ON (cia.cattle_id)
-    //                         cia.appointment_id,
-    //                         cia.cattle_id,
-    //                         c.photo,
-    //                         c.name,
-    //                         c.breed,
-    //                         c.type,
-    //                         c.dob,
-    //                         fl.feed_data,
-    //                         mel.milk_data
-    //                     FROM cattles_in_appointments cia
-    //                     JOIN cattles c ON cia.cattle_id = c.id
-    //                     LEFT JOIN (
-    //                         SELECT cattle_id, log_date,
-    //                             array_agg(quantity_g) AS feed_data
-    //                         FROM feeding_logs
-    //                         WHERE log_date >= NOW()::date - INTERVAL '30 days'
-    //                         GROUP BY cattle_id, log_date
-    //                     ) fl ON fl.cattle_id = cia.cattle_id
-    //                     LEFT JOIN (
-    //                         SELECT cattle_id, log_date,
-    //                             array_agg(quantity_ml) AS milk_data
-    //                         FROM milk_extraction_logs
-    //                         WHERE log_date >= NOW()::date - INTERVAL '30 days'
-    //                         GROUP BY cattle_id, log_date
-    //                     ) mel ON mel.cattle_id = cia.cattle_id
-    //                 ) cattle_data ON cattle_data.appointment_id = da.id
-    //                 LEFT JOIN cattles c
-    //                     ON cia.cattle_id = c.id
-    //                 LEFT JOIN appointment_types_mapping atm
-    //                     ON atm.appointment_id = da.id
-    //                 LEFT JOIN (
-    //                         SELECT cattle_id,
-    //                             log_date
-    //                             array_agg(quantity_g) AS feed_data,
-    //                             array_agg(time_of_day) AS slots
-    //                         FROM feeding_logs
-    //                         WHERE log_date >= NOW()::date - INTERVAL '30 days'
-    //                         GROUP BY cattle_id, log_date
-    //                         ORDER BY log_date ASC
-    //                     ) fl ON fl.cattle_id = cia.cattle_id
-    //                 LEFT JOIN (
-    //                         SELECT cattle_id,
-    //                             log_date,
-    //                             array_agg(quantity_ml) AS milk_data,
-    //                             array_agg(time_of_day) AS slots
-    //                         FROM milk_extraction_logs
-    //                         WHERE log_date >= NOW()::date - INTERVAL '30 days'
-    //                         GROUP BY cattle_id, log_date
-    //                         ORDER BY log_date ASC
-    //                     ) mel ON mel.cattle_id = cia.cattle_id
-    //                 WHERE da.id = $1 AND da.owner_id = $2
-    //                 GROUP BY da.id;
-    //             `;
-                
-    //             input = [appointment_id, owner_id];
-    //         } else {
-    //             const doctorQuery = await db.query(
-    //                 `SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid= $1;`,
-    //                 [firebaseUid]
-    //             );
+            // Notify the owner
+            await createNotificationAndSendFCM(db, "OWNER", appointment.owner_id,
+                "The doctor has rejected your appointment request.",
+                { appointment_id: appointmentId },
+                "APPOINTMENT_REJECTED"
+            );
 
-    //             if (doctorQuery.rows.length === 0) {
-    //                 return res.status(403).json({
-    //                     error: "NOT_A_DOCTOR"
-    //                 });
-    //             }
+            return res.status(200).json({ 
+                message: "APPOINTMENT_REJECTED", 
+                appointment_id: appointmentId 
+            });
 
-    //             const doctor_id = doctorQuery.rows[0].doctor_id;
+        } catch (error) {
+            console.error("Error in PATCH /appointments/:id/reject =>", error);
+            return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
+        }
+    });
 
-    //             query = `
-    //                 SELECT da.*,
-    //                     JSON_AGG(
-    //                         JSON_BUILD_OBJECT(
-    //                             'id', cia.cattle_id,
-    //                             'name', c.name,
-    //                             'photo', c.photo,
-    //                             'breed', c.breed,
-    //                             'type', c.type,
-    //                             'dob', c.dob,
-    //                             'feed_data_seven_days', fl.feed_data,
-    //                             'milk_data_seven_days', mel.milk_data
-    //                         )
-    //                     ) FILTER (WHERE cia.cattle_id IS NOT NULL) AS cattles,
-    //                     COALESCE(
-    //                         JSON_AGG(DISTINCT atm.appointment_type),
-    //                         '[]'
-    //                         ) AS appointment_types,
-    //                     JSON_BUILD_OBJECT(
-    //                         'id', o.id,
-    //                         'full_name', o.full_name,
-    //                         'profile_photo', o.profile_photo,
-    //                         'address', o.address,
-    //                         'email', o.email
-    //                     ) AS owner
-    //                 FROM doctors_appointments da
-    //                 LEFT JOIN owners o
-    //                     ON da.owner_id = o.id
-    //                 LEFT JOIN (
-    //                 SELECT DISTINCT ON (cia.cattle_id)
-    //                     cia.appointment_id,
-    //                     cia.cattle_id,
-    //                     c.photo,
-    //                     c.name,
-    //                     c.breed,
-    //                     c.type,
-    //                     c.dob,
-    //                     fl.feed_data,
-    //                     mel.milk_data
-    //                 FROM cattles_in_appointments cia
-    //                 JOIN cattles c ON cia.cattle_id = c.id
-    //                 LEFT JOIN (
-    //                     SELECT cattle_id, log_date,
-    //                         array_agg(quantity_g) AS feed_data
-    //                     FROM feeding_logs
-    //                     WHERE log_date >= NOW()::date - INTERVAL '30 days'
-    //                     GROUP BY cattle_id, log_date
-    //                 ) fl ON fl.cattle_id = cia.cattle_id
-    //                 LEFT JOIN (
-    //                     SELECT cattle_id, log_date,
-    //                         array_agg(quantity_ml) AS milk_data
-    //                     FROM milk_extraction_logs
-    //                     WHERE log_date >= NOW()::date - INTERVAL '30 days'
-    //                     GROUP BY cattle_id, log_date
-    //                 ) mel ON mel.cattle_id = cia.cattle_id
-    //             ) cattle_data ON cattle_data.appointment_id = da.id
-    //                 LEFT JOIN cattles c
-    //                     ON cia.cattle_id = c.id
-    //                 LEFT JOIN appointment_types_mapping atm
-    //                     ON atm.appointment_id = da.id
-    //                 LEFT JOIN (
-    //                         SELECT cattle_id,
-    //                             log_date,
-    //                             array_agg(quantity_g) AS feed_data,
-    //                             array_agg(time_of_day) AS slots
-    //                         FROM feeding_logs
-    //                         WHERE log_date >= NOW()::date - INTERVAL '30 days'
-    //                         GROUP BY cattle_id, log_date
-    //                         ORDER BY log_date ASC
-    //                     ) fl ON fl.cattle_id = cia.cattle_id
-    //                 LEFT JOIN (
-    //                         SELECT cattle_id,
-    //                             log_date,
-    //                             array_agg(quantity_ml) AS milk_data,
-    //                             array_agg(time_of_day) AS slots
-    //                         FROM milk_extraction_logs
-    //                         WHERE log_date >= NOW()::date - INTERVAL '30 days'
-    //                         GROUP BY cattle_id, log_date
-    //                         ORDER BY log_date ASC
-    //                     ) mel ON mel.cattle_id = cia.cattle_id
-    //                 WHERE da.id = $1 AND da.doctor_id = $2
-    //                 GROUP BY da.id, o.id;
-    //             `;
-                
-    //             input = [appointment_id, doctor_id];
-    //         }
+    // ========================================================================
+    // 4. PROPOSE APPOINTMENT DETAILS (Owner or Doctor)
+    // POST /api/appointments/:id/propose
+    // ========================================================================
+    app.post("/api/appointments/:id/propose", firebaseAuth, async (req, res) => {
+        const firebaseUid = req.firebaseUid;
+        const appointmentId = req.params.id;
+        const { time, fees, role } = req.body;
 
-    //         const result = await db.query(query, input);
+        // Validate inputs
+        if (!time || fees === undefined || fees === null) {
+            return res.status(400).json({ error: "MISSING_REQUIRED_FIELDS", fields: ["time", "fees"] });
+        }
 
-    //         return res.status(200).json(result);
-    //     } catch (error) {
-    //         console.error("Error in GET /appointments/:id/:type => ", error);
-    //         return res.status(500).json({
-    //             error: "INTERNAL_SERVER_ERROR"
-    //         });
-    //     }
-    // });
+        const parsedFees = parseInt(fees, 10);
+        if (isNaN(parsedFees) || parsedFees < 0) {
+            return res.status(400).json({ error: "INVALID_FEES", message: "Fees must be a non-negative integer" });
+        }
 
-    // app.delete("/api/appointments", firebaseAuth, async (req, res) => {
-    //     const firebaseUid = req.firebaseUid;
+        const proposedTime = new Date(time);
+        if (isNaN(proposedTime.getTime())) {
+            return res.status(400).json({ error: "INVALID_TIME_FORMAT" });
+        }
 
-    //     const { fcm_token, user_role } = req.body;
+        if (proposedTime <= new Date()) {
+            return res.status(400).json({ error: "TIME_MUST_BE_IN_FUTURE" });
+        }
 
-    //     if (!fcm_token || !user_role || !["OWNER", "DOCTOR"].includes(user_role)) return res.status(400).json({
-    //         error: "MISSING_REQUIRED_FIELDS"
-    //     });
+        try {
+            const user = await resolveUser(firebaseUid);
+            if (!user) {
+                return res.status(403).json({ error: "USER_NOT_FOUND" });
+            }
 
-    //     try {
-    //         let user_id = undefined;
+            const expectedRole = role ? role.toUpperCase() : null;
+            const auth = await fetchAndAuthorize(appointmentId, user, expectedRole);
+            if (!auth) {
+                return res.status(404).json({ error: "APPOINTMENT_NOT_FOUND" });
+            }
 
-    //         if (user_role === "OWNER") {
-    //             const ownerQuery = await db.query(
-    //                 `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1;`,
-    //                 [firebaseUid]
-    //             );
+            const { appointment, partyRole } = auth;
 
-    //             if (ownerQuery.rows.length === 0) {
-    //                 return res.status(404).json({
-    //                     error: "OWNER_NOT_FOUND"
-    //                 });
-    //             }
+            // Can only propose from ACCEPTED or NEGOTIATING state
+            if (!['ACCEPTED', 'NEGOTIATING'].includes(appointment.status)) {
+                return res.status(409).json({ 
+                    error: "INVALID_STATE_TRANSITION",
+                    current_status: appointment.status,
+                    message: `Cannot propose details in ${appointment.status} state`
+                });
+            }
 
-    //             user_id = ownerQuery.rows[0].owner_id;
-    //         } else {
-    //             const doctorQuery = await db.query(
-    //                 `SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid = $1;`,
-    //                 [firebaseUid]
-    //             );
+            // Update the appointment with the new proposal (resets both confirmations)
+            await db.query(
+                `UPDATE doctors_appointments SET
+                    status = 'NEGOTIATING',
+                    proposed_time = $1,
+                    proposed_fees = $2,
+                    proposed_by = $3,
+                    confirmed_by_owner = false,
+                    confirmed_by_doctor = false,
+                    updated_at = NOW()
+                 WHERE id = $4`,
+                [proposedTime, parsedFees, partyRole, appointmentId]
+            );
 
-    //             if (doctorQuery.rows.length === 0) {
-    //                 return res.status(404).json({
-    //                     error: "DOCTOR_NOT_FOUND"
-    //                 });
-    //             }
+            // Notify the other party
+            const targetRole = partyRole === 'OWNER' ? 'DOCTOR' : 'OWNER';
+            const targetId = partyRole === 'OWNER' ? appointment.doctor_id : appointment.owner_id;
+            const proposerLabel = partyRole === 'OWNER' ? 'The cattle owner' : 'The doctor';
 
-    //             user_id = doctorQuery.rows[0].doctor_id;
-    //         }
+            await createNotificationAndSendFCM(db, targetRole, targetId,
+                `${proposerLabel} has proposed a time and fees for the appointment.`,
+                { appointment_id: appointmentId },
+                "APPOINTMENT_PROPOSED"
+            );
 
-    //         if (!user_id) return res.status(404).json({
-    //             error: "USER_NOT_FOUND"
-    //         });
+            return res.status(200).json({
+                message: "PROPOSAL_SUBMITTED",
+                proposed_by: partyRole,
+                proposed_time: proposedTime,
+                proposed_fees: parsedFees
+            });
 
-    //         const ownershipQuery = await db.query(
-    //             `SELECT user_id FROM device_tokens WHERE user_id = $1 AND fcm_token = $2 AND user_type = $3;`,
-    //             [user_id, fcm_token, user_role]
-    //         );
+        } catch (error) {
+            console.error("Error in POST /appointments/:id/propose =>", error);
+            return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
+        }
+    });
 
-    //         if (ownershipQuery.rows.length === 0) {
-    //             return res.status(403).json({
-    //                 error: "PERMISSION_DENIED"
-    //             });
-    //         }
+    // ========================================================================
+    // 5. CONFIRM APPOINTMENT (Owner or Doctor)
+    // POST /api/appointments/:id/confirm
+    // ========================================================================
+    app.post("/api/appointments/:id/confirm", firebaseAuth, async (req, res) => {
+        const firebaseUid = req.firebaseUid;
+        const appointmentId = req.params.id;
+        const { role } = req.body;
 
-    //         await db.query(`DELETE FROM device_tokens WHERE user_id = $1 AND fcm_token = $2 AND user_type = $3;`,
-    //             [user_id, fcm_token, user_role]
-    //         );
+        const client = await db.connect();
 
-    //         return res.status(200).json({
-    //             message: "DELETION_SUCCESSFUL"
-    //         });
-    //     } catch (error) {
-    //         console.error("Error: ", error);
-    //         return res.status(500).json({
-    //             error: "INTERNAL_SERVER_ERROR"
-    //         });
-    //     }
-    // });
+        try {
+            const user = await resolveUser(firebaseUid, client);
+            if (!user) {
+                client.release();
+                return res.status(403).json({ error: "USER_NOT_FOUND" });
+            }
 
+            await client.query("BEGIN");
+
+            // Verify the user is a party to this appointment
+            const expectedRole = role ? role.toUpperCase() : null;
+            const auth = await fetchAndAuthorize(appointmentId, user, expectedRole, client);
+            if (!auth) {
+                await client.query("ROLLBACK");
+                client.release();
+                return res.status(403).json({ error: "PERMISSION_DENIED" });
+            }
+            const partyRole = auth.partyRole;
+
+            // Lock the row for update to prevent race conditions
+            const lockResult = await client.query(
+                `SELECT * FROM doctors_appointments WHERE id = $1 FOR UPDATE`,
+                [appointmentId]
+            );
+
+            if (lockResult.rows.length === 0) {
+                await client.query("ROLLBACK");
+                client.release();
+                return res.status(404).json({ error: "APPOINTMENT_NOT_FOUND" });
+            }
+
+            const appointment = lockResult.rows[0];
+
+            // Must be in NEGOTIATING state
+            if (appointment.status !== 'NEGOTIATING') {
+                await client.query("ROLLBACK");
+                client.release();
+                return res.status(409).json({
+                    error: "INVALID_STATE_TRANSITION",
+                    current_status: appointment.status,
+                    message: `Cannot confirm appointment in ${appointment.status} state`
+                });
+            }
+
+            // Must have an active proposal
+            if (!appointment.proposed_time || appointment.proposed_fees === null || appointment.proposed_fees === undefined) {
+                await client.query("ROLLBACK");
+                client.release();
+                return res.status(409).json({
+                    error: "NO_ACTIVE_PROPOSAL",
+                    message: "Cannot confirm without an active proposal"
+                });
+            }
+
+            // Set the appropriate confirmation flag
+            const confirmField = partyRole === 'OWNER' 
+                ? 'confirmed_by_owner' 
+                : 'confirmed_by_doctor';
+
+            await client.query(
+                `UPDATE doctors_appointments SET ${confirmField} = true, updated_at = NOW() WHERE id = $1`,
+                [appointmentId]
+            );
+
+            // Re-fetch to check if both have confirmed
+            const updated = await client.query(
+                `SELECT * FROM doctors_appointments WHERE id = $1`,
+                [appointmentId]
+            );
+            const updatedAppt = updated.rows[0];
+
+            if (updatedAppt.confirmed_by_owner && updatedAppt.confirmed_by_doctor) {
+                // BOTH confirmed → Transition to CONFIRMED
+                await client.query(
+                    `UPDATE doctors_appointments SET
+                        status = 'CONFIRMED',
+                        final_time = proposed_time,
+                        final_fees = proposed_fees,
+                        updated_at = NOW()
+                     WHERE id = $1`,
+                    [appointmentId]
+                );
+
+                await client.query("COMMIT");
+                client.release();
+
+                // Notify BOTH parties
+                await createNotificationAndSendFCM(db, "OWNER", appointment.owner_id,
+                    "Your appointment has been confirmed! Check the app for final details.",
+                    { appointment_id: appointmentId },
+                    "APPOINTMENT_CONFIRMED"
+                );
+                await createNotificationAndSendFCM(db, "DOCTOR", appointment.doctor_id,
+                    "The appointment has been confirmed! Check the app for final details.",
+                    { appointment_id: appointmentId },
+                    "APPOINTMENT_CONFIRMED"
+                );
+
+                return res.status(200).json({
+                    message: "CONFIRMATION_RECORDED",
+                    status: "CONFIRMED",
+                    confirmed_by_owner: true,
+                    confirmed_by_doctor: true,
+                    final_time: appointment.proposed_time,
+                    final_fees: appointment.proposed_fees
+                });
+            } else {
+                // Only one side confirmed
+                await client.query("COMMIT");
+                client.release();
+
+                // Notify the OTHER party that one side confirmed
+                const targetRole = partyRole === 'OWNER' ? 'DOCTOR' : 'OWNER';
+                const targetId = partyRole === 'OWNER' ? appointment.doctor_id : appointment.owner_id;
+                const confirmerLabel = partyRole === 'OWNER' ? 'The cattle owner' : 'The doctor';
+
+                await createNotificationAndSendFCM(db, targetRole, targetId,
+                    `${confirmerLabel} has confirmed the proposed time & fees. Please confirm to finalize.`,
+                    { appointment_id: appointmentId },
+                    "APPOINTMENT_PROPOSED"
+                );
+
+                return res.status(200).json({
+                    message: "CONFIRMATION_RECORDED",
+                    status: "NEGOTIATING",
+                    confirmed_by_owner: updatedAppt.confirmed_by_owner,
+                    confirmed_by_doctor: updatedAppt.confirmed_by_doctor
+                });
+            }
+
+        } catch (error) {
+            await client.query("ROLLBACK");
+            client.release();
+            console.error("Error in POST /appointments/:id/confirm =>", error);
+            return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
+        }
+    });
+
+    // ========================================================================
+    // 6. CANCEL APPOINTMENT (Owner or Doctor)
+    // PATCH /api/appointments/:id/cancel
+    // ========================================================================
+    app.patch("/api/appointments/:id/cancel", firebaseAuth, async (req, res) => {
+        const firebaseUid = req.firebaseUid;
+        const appointmentId = req.params.id;
+
+        try {
+            const user = await resolveUser(firebaseUid);
+            if (!user) {
+                return res.status(403).json({ error: "USER_NOT_FOUND" });
+            }
+
+            const auth = await fetchAndAuthorize(appointmentId, user);
+            if (!auth) {
+                return res.status(404).json({ error: "APPOINTMENT_NOT_FOUND" });
+            }
+
+            const { appointment, partyRole } = auth;
+
+            if (!CANCELLABLE_STATES.includes(appointment.status)) {
+                return res.status(409).json({
+                    error: "INVALID_STATE_TRANSITION",
+                    current_status: appointment.status,
+                    message: `Cannot cancel appointment in ${appointment.status} state`
+                });
+            }
+
+            await db.query(
+                `UPDATE doctors_appointments SET status = 'CANCELLED', updated_at = NOW() WHERE id = $1`,
+                [appointmentId]
+            );
+
+            // Notify the other party
+            const targetRole = partyRole === 'OWNER' ? 'DOCTOR' : 'OWNER';
+            const targetId = partyRole === 'OWNER' ? appointment.doctor_id : appointment.owner_id;
+            const cancellerLabel = partyRole === 'OWNER' ? 'The cattle owner' : 'The doctor';
+
+            await createNotificationAndSendFCM(db, targetRole, targetId,
+                `${cancellerLabel} has cancelled the appointment.`,
+                { appointment_id: appointmentId },
+                "APPOINTMENT_CANCELLED"
+            );
+
+            return res.status(200).json({ 
+                message: "APPOINTMENT_CANCELLED",
+                appointment_id: appointmentId 
+            });
+
+        } catch (error) {
+            console.error("Error in PATCH /appointments/:id/cancel =>", error);
+            return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
+        }
+    });
+
+    // ========================================================================
+    // 7. COMPLETE APPOINTMENT (Doctor only)
+    // PATCH /api/appointments/:id/complete
+    // ========================================================================
+    app.patch("/api/appointments/:id/complete", firebaseAuth, async (req, res) => {
+        const firebaseUid = req.firebaseUid;
+        const appointmentId = req.params.id;
+
+        try {
+            const user = await resolveUser(firebaseUid);
+            if (!user || !user.doctor_id) {
+                return res.status(403).json({ error: "PERMISSION_DENIED" });
+            }
+
+            const auth = await fetchAndAuthorize(appointmentId, user, 'DOCTOR');
+            if (!auth) {
+                return res.status(404).json({ error: "APPOINTMENT_NOT_FOUND" });
+            }
+            if (auth.partyRole !== 'DOCTOR') {
+                return res.status(403).json({ error: "PERMISSION_DENIED" });
+            }
+
+            const { appointment } = auth;
+
+            if (appointment.status !== 'CONFIRMED') {
+                return res.status(409).json({
+                    error: "INVALID_STATE_TRANSITION",
+                    current_status: appointment.status,
+                    message: `Cannot complete appointment in ${appointment.status} state`
+                });
+            }
+
+            await db.query(
+                `UPDATE doctors_appointments SET status = 'COMPLETED', updated_at = NOW() WHERE id = $1`,
+                [appointmentId]
+            );
+
+            // Notify the owner
+            await createNotificationAndSendFCM(db, "OWNER", appointment.owner_id,
+                "Your appointment has been marked as completed by the doctor.",
+                { appointment_id: appointmentId },
+                "APPOINTMENT_COMPLETED"
+            );
+
+            return res.status(200).json({ 
+                message: "APPOINTMENT_COMPLETED",
+                appointment_id: appointmentId 
+            });
+
+        } catch (error) {
+            console.error("Error in PATCH /appointments/:id/complete =>", error);
+            return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
+        }
+    });
+
+    // ========================================================================
+    // 8. GET APPOINTMENT DETAILS
+    // GET /api/appointments/:id/:role
+    // ========================================================================
     app.get("/api/appointments/:id/:role", firebaseAuth, async (req, res) => {
         const firebaseUid = req.firebaseUid;
         const role = req.params.role;
@@ -552,7 +697,21 @@ module.exports = function (app) {
 
             const query = `
                 SELECT 
-                    da.*,
+                    da.id,
+                    da.doctor_id,
+                    da.owner_id,
+                    da.description_text,
+                    da.status,
+                    da.contact_shared,
+                    da.proposed_time,
+                    da.proposed_fees,
+                    da.proposed_by,
+                    da.confirmed_by_owner,
+                    da.confirmed_by_doctor,
+                    da.final_time,
+                    da.final_fees,
+                    da.updated_at,
+                    da.created_at,
 
                     cattles_data.cattles,
 
@@ -566,11 +725,44 @@ module.exports = function (app) {
                         'address', o.address,
                         'email', o.email
                     ) AS owner
-                    ` : `NULL AS owner`}
+                    ` : `NULL AS owner`},
+
+                    ${role === "owner" ? `
+                    CASE WHEN da.contact_shared = true THEN
+                        JSON_BUILD_OBJECT(
+                            'id', doc.id,
+                            'full_name', doc.full_name,
+                            'profile_photo', doc.profile_photo,
+                            'address', doc.address,
+                            'email', doc.email,
+                            'phone', doc_phone.mobile_numbers,
+                            'fees_schedule', doc.fees_schedule
+                        )
+                    ELSE
+                        JSON_BUILD_OBJECT(
+                            'id', doc.id,
+                            'full_name', doc.full_name,
+                            'profile_photo', doc.profile_photo,
+                            'address', doc.address,
+                            'email', doc.email,
+                            'phone', null,
+                            'fees_schedule', doc.fees_schedule
+                        )
+                    END AS doctor
+                    ` : `NULL AS doctor`}
 
                 FROM doctors_appointments da
 
                 ${role === "doctor" ? `LEFT JOIN owners o ON da.owner_id = o.id` : ``}
+
+                ${role === "owner" ? `
+                LEFT JOIN doctors doc ON da.doctor_id = doc.id
+                LEFT JOIN LATERAL (
+                    SELECT ARRAY_AGG(dmn.mobile_number) AS mobile_numbers
+                    FROM doctors_mobile_numbers dmn
+                    WHERE dmn.doctor_id = da.doctor_id
+                ) doc_phone ON TRUE
+                ` : ``}
 
                 LEFT JOIN LATERAL (
                     SELECT JSON_AGG(

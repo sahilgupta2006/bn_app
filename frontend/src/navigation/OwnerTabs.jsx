@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AppText from '../components/AppText';
 import CattleMgmtStack from './CattleMgmtStack';
-import OwnerMapScreen from '../screens/owner/OwnerMapScreen';
 import OwnerProfileStack from "../navigation/OwnerProfileStack";
 import OwnerHomeScreen from '../screens/owner/OwnerHomeScreen';
 import OwnerHomeStack from './OwnerHomeStack';
@@ -13,7 +12,6 @@ import FindDoctorsScreen from "../screens/owner/doctor_discovery/FindDoctorsScre
 
 import HomeIcon from "../components/icons/HomeIcon";
 import ProfileIcon from "../components/icons/ProfileIcon";
-import MapIcon from "../components/icons/MapIcon";
 import useLanguageModal from "../hooks/useLanguageModal";
 
 const Tab = createBottomTabNavigator();
@@ -67,17 +65,6 @@ export default function OwnerTabs() {
             tabBarIcon: ({ color }) => (
               <HomeIcon size={26} />
             ),
-          }}
-        />
-
-        <Tab.Screen
-          name="Map"
-          component={OwnerMapScreen}
-          options={{
-            tabBarIcon: ({ color }) => (
-              <MapIcon size={26} />
-            ),
-            headerTintColor: "white"
           }}
         />
 

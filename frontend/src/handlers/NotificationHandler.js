@@ -1,6 +1,7 @@
 import { PermissionsAndroid } from "react-native";
 import messaging from "@react-native-firebase/messaging";
 import { useAppContext } from "../context/AppContext";
+import { useAuth } from "../context/AuthContext";
 import { Platform } from "react-native";
 import { useEffect } from "react";
 
@@ -12,6 +13,7 @@ import Toast from "react-native-toast-message";
 
 export default function NotificationHandler() {
     const {notifications, unread, addNotification, updateNotification, removeNotification} = useAppContext();
+    const { role } = useAuth();
 
     let toastQueue = [];
     let isShowing = false;
@@ -92,6 +94,12 @@ export default function NotificationHandler() {
 
       const data = remoteMessage.data;
 
+      // Cross-role leak prevention
+      if (data.target_role && role && data.target_role.toLowerCase() !== role.toLowerCase()) {
+        console.log("Ignoring foreground FCM meant for another role.");
+        return;
+      }
+
       const title = remoteMessage.notification?.title || "";
       const body = remoteMessage.notification?.body || "";
 
@@ -108,13 +116,20 @@ export default function NotificationHandler() {
     });
 
     return unsubscribe;
-  }, []);
+  }, [role, addNotification]);
 
   useEffect(() => {
     const unsubscribe = messaging().onNotificationOpenedApp(async remoteMessage => {
         console.log("Background notification opened");
 
         const data = remoteMessage.data;
+        
+        // Cross-role leak prevention
+        if (data.target_role && role && data.target_role.toLowerCase() !== role.toLowerCase()) {
+            console.log("Ignoring background FCM meant for another role.");
+            return;
+        }
+
         const title = remoteMessage.notification?.title || "";
         const body = remoteMessage.notification?.body || "";
 
@@ -123,7 +138,7 @@ export default function NotificationHandler() {
     });
 
     return unsubscribe;
-  }, []);
+  }, [role, addNotification]);
 
   useEffect(() => {
     const checkInitialNotification = async () => {
@@ -131,6 +146,13 @@ export default function NotificationHandler() {
 
         if (remoteMessage) {
             const data = remoteMessage.data;
+            
+            // Cross-role leak prevention
+            if (data.target_role && role && data.target_role.toLowerCase() !== role.toLowerCase()) {
+                console.log("Ignoring initial background FCM meant for another role.");
+                return;
+            }
+
             const title = remoteMessage.notification?.title || "";
             const body = remoteMessage.notification?.body || "";
             console.log("App opened from kill state via notification");
@@ -140,7 +162,7 @@ export default function NotificationHandler() {
     };
 
     checkInitialNotification();
-  }, []);
+  }, [role, addNotification]);
 
   return null;
 }

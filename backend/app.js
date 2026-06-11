@@ -4,6 +4,7 @@ const express = require('express');
 const multer = require("multer");
 const cors = require('cors');
 const firebaseAuth = require("./middlewares/firebaseAuth");
+
 const app = express();
 const port = process.env.PORT || 3000;
 
@@ -22,11 +23,12 @@ require("./routes/cattle_milk")(app);
 require("./routes/diet_plan")(app);
 require("./routes/appointments")(app);
 require("./routes/notifications")(app);
-
+require("./routes/ratings")(app);
+require("./routes/admin")(app);
 app.get("/", (req, res) => {
     res.status(200).json({ status: "OK", service: "bn_app backend" });
 });
 
-app.listen(port, '0.0.0.0', () => {
+app.listen(port, () => {
     console.log(`Server listening at http://localhost:${port}`);
 });
