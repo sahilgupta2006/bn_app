@@ -19,7 +19,7 @@ export default function ViewAppointmentRequest({ route, navigation }) {
     const [data, setData] = useState(null);
 
     const [proposalDate, setProposalDate] = useState(new Date());
-    const [proposalLocation, setProposalLocation] = useState("");
+    const [proposalFees, setProposalFees] = useState("");
     const [showDatePicker, setShowDatePicker] = useState(false);
     const [showTimePicker, setShowTimePicker] = useState(false);
     const [isProposing, setIsProposing] = useState(false);
@@ -60,12 +60,13 @@ export default function ViewAppointmentRequest({ route, navigation }) {
     };
 
     const handlePropose = async () => {
-        if (!proposalLocation.trim()) {
-            Alert.alert("Error", "Please enter a location");
+        const fees = parseInt(proposalFees, 10);
+        if (isNaN(fees) || fees < 0) {
+            Alert.alert("Error", "Please enter a valid fee amount");
             return;
         }
         try {
-            await appointmentApi.proposeAppointment(appointment_id, proposalDate.toISOString(), proposalLocation, role);
+            await appointmentApi.proposeAppointment(appointment_id, proposalDate.toISOString(), fees, role);
             Alert.alert("Success", "Proposal submitted!");
             setIsProposing(false);
             fetchData();
@@ -279,10 +280,23 @@ export default function ViewAppointmentRequest({ route, navigation }) {
                 <View style={styles.card}>
                     <AppText style={styles.sectionTitle}>{t('proposal_details', 'Proposal Details')}</AppText>
                     
+                    {/* Doctor's Rate Card */}
+                    {role === "owner" && data.doctor && data.doctor.fees_schedule && Object.keys(data.doctor.fees_schedule).length > 0 && (
+                        <View style={{marginBottom: 15, backgroundColor: "#fefce8", padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#fbbf24'}}>
+                            <AppText style={{fontWeight:'bold', fontSize: 14, marginBottom: 8, color: '#92400e'}}>{t('doctor_rate_card', "Doctor's Rate Card")}</AppText>
+                            {Object.entries(data.doctor.fees_schedule).map(([service, fee], idx) => (
+                                <View key={idx} style={{flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, borderBottomWidth: idx < Object.keys(data.doctor.fees_schedule).length - 1 ? 1 : 0, borderColor: '#fde68a'}}>
+                                    <AppText style={{color: '#78350f'}}>{service}</AppText>
+                                    <AppText style={{fontWeight: 'bold', color: '#78350f'}}>₹{fee}</AppText>
+                                </View>
+                            ))}
+                        </View>
+                    )}
+
                     {data.proposed_time && (
                         <View style={{marginBottom: 10, backgroundColor: "#f9fafb", padding: 10, borderRadius: 8}}>
                             <AppText><AppText style={{fontWeight:'bold'}}>Time:</AppText> {new Date(data.proposed_time).toLocaleString()}</AppText>
-                            <AppText><AppText style={{fontWeight:'bold'}}>Location:</AppText> {data.proposed_location}</AppText>
+                            <AppText><AppText style={{fontWeight:'bold'}}>Fees:</AppText> ₹{data.proposed_fees}</AppText>
                             <AppText><AppText style={{fontWeight:'bold'}}>Proposed By:</AppText> {data.proposed_by}</AppText>
                         </View>
                     )}
@@ -309,18 +323,22 @@ export default function ViewAppointmentRequest({ route, navigation }) {
 
                             {(isProposing || data.status === "ACCEPTED") && (
                                 <View>
-                                    <AppText style={{fontWeight: 'bold', marginBottom: 5}}>{t('select_time_location', 'Select Time and Location')}</AppText>
+                                    <AppText style={{fontWeight: 'bold', marginBottom: 5}}>{t('select_time_fees', 'Select Time and Fees')}</AppText>
                                     
                                     <TouchableOpacity style={styles.inputBox} onPress={() => setShowDatePicker(true)}>
                                         <AppText>{proposalDate.toLocaleString()}</AppText>
                                     </TouchableOpacity>
                                     
-                                    <TextInput 
-                                        style={styles.inputBox} 
-                                        placeholder={t('enter_location', 'Enter location/address')}
-                                        value={proposalLocation}
-                                        onChangeText={setProposalLocation}
-                                    />
+                                    <View style={{flexDirection: 'row', alignItems: 'center'}}>
+                                        <AppText style={{fontSize: 18, fontWeight: 'bold', marginRight: 5}}>₹</AppText>
+                                        <TextInput 
+                                            style={[styles.inputBox, {flex: 1}]} 
+                                            placeholder={t('enter_fees', 'Enter fees amount')}
+                                            value={proposalFees}
+                                            onChangeText={setProposalFees}
+                                            keyboardType="numeric"
+                                        />
+                                    </View>
                                     
                                     <View style={[styles.actions, {marginTop: 15, marginBottom: 0}]}>
                                         <TouchableOpacity style={[styles.btn, styles.accept]} onPress={handlePropose}>
@@ -344,7 +362,7 @@ export default function ViewAppointmentRequest({ route, navigation }) {
                     <AppText style={{fontWeight: 'bold', fontSize: 18, marginBottom: 10}}>{t('final_appointment', 'Final Appointment Details')}</AppText>
                     <View style={{backgroundColor: "#edf2ff", padding: 12, borderRadius: 8}}>
                         <AppText><AppText style={{fontWeight:'bold'}}>Time:</AppText> {new Date(data.final_time).toLocaleString()}</AppText>
-                        <AppText><AppText style={{fontWeight:'bold'}}>Location:</AppText> {data.final_location}</AppText>
+                        <AppText><AppText style={{fontWeight:'bold'}}>Fees:</AppText> ₹{data.final_fees}</AppText>
                     </View>
                     
                     {role === "doctor" && (

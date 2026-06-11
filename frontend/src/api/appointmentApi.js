@@ -29,10 +29,10 @@ export const appointmentApi = {
     return res.data;
   },
 
-  proposeAppointment: async (appointmentId, time, location, role) => {
+  proposeAppointment: async (appointmentId, time, fees, role) => {
     const res = await apiClient.post(`/appointments/${appointmentId}/propose`, {
       time,
-      location,
+      fees,
       role
     });
     return res.data;

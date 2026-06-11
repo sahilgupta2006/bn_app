@@ -23,7 +23,8 @@ const DOCTOR_ALLOWED_FIELDS = new Set([
   "instagram_id",
   "is_vd",
   "is_vp",
-  "is_ait"
+  "is_ait",
+  "fees_schedule"
 ]);
 
 const DOCTOR_SPECS = Object.values(DOCTOR_SPECIALIZATIONS);
@@ -624,11 +625,13 @@ module.exports = function doctorsRouter(app) {
         `SELECT d.id,
           d.full_name,
           d.profile_photo,
+          d.email,
           d.is_vp,
           d.is_ait,
           d.is_vd,
           d.rating,
           d.address,
+          d.fees_schedule,
           ST_Y(d.location::geometry) AS lat,
           ST_X(d.location::geometry) AS lng,
           ARRAY_AGG(DISTINCT dmn.mobile_number)
