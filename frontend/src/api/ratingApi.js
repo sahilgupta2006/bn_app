@@ -24,8 +24,10 @@ export const ratingApi = {
         }
     },
 
-    getDoctorReviews: async (doctorId) => {
-        const res = await apiClient.get(`/doctors/${doctorId}/reviews`);
+    getDoctorReviews: async (doctorId, limit = 20, offset = 0) => {
+        const res = await apiClient.get(`/doctors/${doctorId}/reviews`, {
+            params: { limit, offset }
+        });
         return res.data;
     }
 };

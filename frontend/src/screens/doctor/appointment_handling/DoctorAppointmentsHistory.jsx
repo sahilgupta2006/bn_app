@@ -18,28 +18,50 @@ export default function DoctorAppointmentsHistory({ navigation }) {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const LIMIT = 20;
 
-  const fetchAppointments = async () => {
+  const fetchAppointments = async (isLoadMore = false) => {
     try {
-      const data = await appointmentApi.getAllAppointments("doctor");
-      setAppointments(data);
+      const currentOffset = isLoadMore ? offset : 0;
+      const res = await appointmentApi.getAllAppointments("doctor", LIMIT, currentOffset);
+      
+      if (isLoadMore) {
+        setAppointments(prev => [...prev, ...res.data]);
+      } else {
+        setAppointments(res.data);
+      }
+      
+      setHasMore(res.hasMore);
+      setOffset(currentOffset + LIMIT);
     } catch (error) {
       console.error("Error fetching appointments:", error);
     } finally {
       setLoading(false);
       setRefreshing(false);
+      setLoadingMore(false);
     }
   };
 
   useFocusEffect(
     useCallback(() => {
-      fetchAppointments();
+      setLoading(true);
+      fetchAppointments(false);
     }, [])
   );
 
   const onRefresh = () => {
     setRefreshing(true);
-    fetchAppointments();
+    fetchAppointments(false);
+  };
+
+  const handleLoadMore = () => {
+    if (!loadingMore && hasMore && !loading && !refreshing) {
+      setLoadingMore(true);
+      fetchAppointments(true);
+    }
   };
 
   const getStatusColor = (status) => {
@@ -120,6 +142,13 @@ export default function DoctorAppointmentsHistory({ navigation }) {
         contentContainerStyle={styles.listContainer}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+        onEndReached={handleLoadMore}
+        onEndReachedThreshold={0.5}
+        ListFooterComponent={
+          loadingMore ? (
+            <ActivityIndicator size="small" color="#10B981" style={{ marginVertical: 16 }} />
+          ) : null
         }
         ListEmptyComponent={
           <View style={styles.emptyContainer}>

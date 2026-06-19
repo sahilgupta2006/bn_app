@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { Alert } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import auth from "@react-native-firebase/auth";
 import apiClient from "../api/client";
@@ -60,15 +61,52 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = async () => {
-    await auth().signOut();
-    await AsyncStorage.clear();
-    setUser(null);
-    setRole(null);
+    try {
+      // Firebase's signOut() operates locally and doesn't throw network errors.
+      // We manually check for an active internet connection first.
+      try {
+        await fetch("https://www.google.com", { method: "HEAD" });
+      } catch (networkError) {
+        throw new Error("NETWORK_UNREACHABLE");
+      }
+
+      await auth().signOut();
+      
+      try {
+        // The native Google SDK won't let us sign out if the client isn't connected (e.g. after an app restart).
+        // By signing in silently first, we force the client to connect to the cached account,
+        // which then allows our revokeAccess and signOut commands to successfully destroy it!
+        await GoogleSignin.signInSilently();
+        await GoogleSignin.revokeAccess();
+        await GoogleSignin.signOut();
+      } catch (e) {
+        // If signInSilently fails, it means there's no cached account anyway, so the picker will show naturally.
+      }
+
+      await AsyncStorage.clear();
+      setUser(null);
+      setRole(null);
+    } catch (error) {
+      console.error("Logout error", error);
+      Alert.alert(
+        i18n.t("logout_failed", "Logout Failed"), 
+        i18n.t("logout_failed_desc", "Could not reach the servers to securely log you out. Please try again later.")
+      );
+    }
   };
 
   const signInWithGoogle = async () => {
     try {
       await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+      
+      try {
+        await GoogleSignin.signInSilently();
+        await GoogleSignin.revokeAccess();
+        await GoogleSignin.signOut();
+      } catch (e) {
+        // If signInSilently fails, it means there's no cached account anyway, so the picker will show naturally.
+      }
+
       const response = await GoogleSignin.signIn();
       
       if (response.type === 'success') {

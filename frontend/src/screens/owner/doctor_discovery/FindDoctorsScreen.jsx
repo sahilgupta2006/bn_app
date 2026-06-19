@@ -8,6 +8,7 @@ import {
   Alert,
   PermissionsAndroid,
   ImageBackground,
+  ActivityIndicator,
 } from "react-native";
 import { useMemo, useEffect, useRef, useState } from "react";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
@@ -84,13 +85,15 @@ const DoctorListCard = ({ doctor, navigation }) => {
           }}
         >
           <View style={{flexDirection: "row", alignItems: "center", flex: 1}}>
-            <AppText numberOfLines={1} style={[styles.cardName, { flexShrink: 1 }]}>
-              {doctor.full_name}
-            </AppText>
-            {doctor.reviewed && (
-              <Icon name="shield-check" size={14} color="#10B981" style={{marginLeft: 4}} />
-            )}
-            <View style={{flexDirection: "row", alignItems: "center", marginLeft: 8, backgroundColor: "#E5E7EB", paddingHorizontal: 4, borderRadius: 4}}>
+              <AppText numberOfLines={1} style={[styles.cardName, { flexShrink: 1 }]}>
+                {doctor.full_name}
+              </AppText>
+              {doctor.reviewed ? (
+                <Icon name="shield-check" size={14} color="#10B981" style={{marginLeft: 4}} />
+              ) : (
+                <Icon name="shield-alert-outline" size={14} color="#F87171" style={{marginLeft: 4}} />
+              )}
+              <View style={{flexDirection: "row", alignItems: "center", marginLeft: 8, backgroundColor: "#E5E7EB", paddingHorizontal: 4, borderRadius: 4}}>
               <Icon name="check-circle" size={12} color="#10B981" />
               <AppText style={{fontSize: 10, marginLeft: 2, color: "#374151"}}>{doctor.completed_appointments_count || 0}</AppText>
             </View>
@@ -130,6 +133,18 @@ export default function FindDoctorsScreen({ navigation }) {
 
   const [doctorSpecs, setDoctorSpecs] = useState([]);
 
+  const [hasMoreNearby, setHasMoreNearby] = useState(true);
+  const [loadingMoreNearby, setLoadingMoreNearby] = useState(false);
+  const [nearbyOffset, setNearbyOffset] = useState(0);
+
+  const [hasMoreSearch, setHasMoreSearch] = useState(true);
+  const [loadingMoreSearch, setLoadingMoreSearch] = useState(false);
+  const [searchOffset, setSearchOffset] = useState(0);
+
+  const [favoriteDoctors, setFavoriteDoctors] = useState([]);
+
+  const LIMIT = 20;
+
   const snapPoints = useMemo(() => ["90%"], []);
   const bottomSheetRef = useRef(null);
   const [range, setRange] = useState(5);
@@ -158,23 +173,31 @@ export default function FindDoctorsScreen({ navigation }) {
     setSearchActive(!b);
   }
 
-  const handleSearchString = async () => {
-    // setSearchString(s);
-
-    // if (searchString === "") {
-    //   setSearchResults((prev) => {return []});
-    //   return;
-    // }
-
+  const handleSearchString = async (isLoadMore = false) => {
     try {
-      setRefreshing(true);
-      const doctors = await doctorApi.searchDoctor({doctorName: searchString, categories: doctorSpecs});
+      const currentOffset = isLoadMore === true ? searchOffset : 0;
+      if (isLoadMore === true) setLoadingMoreSearch(true);
+      else setRefreshing(true);
+      
+      const res = await doctorApi.searchDoctor({
+          doctorName: searchString, 
+          categories: doctorSpecs,
+          limit: LIMIT,
+          offset: currentOffset
+      });
 
-      setRefreshing(false);
-      setSearchResults(doctors);
+      if (isLoadMore === true) {
+          setSearchResults(prev => [...prev, ...res.data]);
+      } else {
+          setSearchResults(res.data);
+      }
+      setHasMoreSearch(res.hasMore);
+      setSearchOffset(currentOffset + LIMIT);
     } catch (error) {
-      setRefreshing(false);
       Alert.alert(t('err_fetch_doctors'), error.error || error.message || t('err_server'));
+    } finally {
+        setRefreshing(false);
+        setLoadingMoreSearch(false);
     }
   };
 
@@ -186,24 +209,68 @@ export default function FindDoctorsScreen({ navigation }) {
     // Alert.alert("BottomSheet ref:", String(bottomSheetRef.current));
   }, []);
 
-  useEffect(() => {
-    if (!coords.lat || !coords.lng || !range) return;
-
-    const load = async () => {
+  const loadNearby = async (isLoadMore = false) => {
+      if (!coords.lat || !coords.lng) return;
+      if (isLoadMore && loadingMoreNearby) return;
+      
       try {
+        const currentOffset = isLoadMore === true ? nearbyOffset : 0;
+        if (isLoadMore === true) setLoadingMoreNearby(true);
+        else setRefreshing(true);
+
         const res = await doctorApi.getNearby({
           lat: coords.lat,
           lng: coords.lng,
           distKm: range,
+          limit: LIMIT,
+          offset: currentOffset
         });
-        setNearbyDoctors(res);
+        
+        if (isLoadMore === true) {
+            setNearbyDoctors(prev => [...prev, ...res.data]);
+        } else {
+            setNearbyDoctors(res.data);
+        }
+        setHasMoreNearby(res.hasMore);
+        setNearbyOffset(currentOffset + LIMIT);
       } catch (e) {
-        Alert.alert("Error", t('failed_fetch_nearby_docs'));
+        Alert.alert("Error", t('failed_fetch_nearby_docs', 'Failed to fetch nearby doctors'));
+      } finally {
+        if (isLoadMore === true) setLoadingMoreNearby(false);
+        else setRefreshing(false);
       }
-    };
+  };
 
-    load();
+  const loadFavorites = async () => {
+      try {
+          const res = await doctorApi.getFavoriteDoctors(20, 0);
+          setFavoriteDoctors(res.data);
+      } catch (e) {
+          console.error("Failed to load favorites", e);
+      }
+  };
+
+  useEffect(() => {
+    loadFavorites();
+  }, []);
+
+  useEffect(() => {
+    if (!coords.lat || !coords.lng || !range) return;
+    loadNearby(false);
   }, [coords, range]);
+
+  const handleLoadMore = () => {
+      if (searchResults.length > 0) {
+          if (!loadingMoreSearch && hasMoreSearch) {
+              handleSearchString(true);
+          }
+      } else {
+          if (!coords.lat || !coords.lng) return;
+          if (!loadingMoreNearby && hasMoreNearby) {
+              loadNearby(true);
+          }
+      }
+  };
 
   const handleRangeClick = () => {
     if (!bottomSheetRef.current) return;
@@ -264,7 +331,7 @@ export default function FindDoctorsScreen({ navigation }) {
               </View>
               <View style={{flexDirection: "column", alignItems: "space-between"}}>
                   <TouchableOpacity>
-                    <Icon onPress={handleSearchString} style={{backgroundColor: "#ffffff", padding: 8, borderRadius: 5, elevation: 2}} name="magnify" size={22} color="#111827" />
+                    <Icon onPress={() => handleSearchString(false)} style={{backgroundColor: "#ffffff", padding: 8, borderRadius: 5, elevation: 2}} name="magnify" size={22} color="#111827" />
                   </TouchableOpacity>
                   {(searchResults.length > 0) && (<TouchableOpacity>
                     <Icon onPress={() => {
@@ -290,14 +357,14 @@ export default function FindDoctorsScreen({ navigation }) {
         );
 
       case "FAVORITES":
-        if (searchResults.length === 0) {
+        if (searchResults.length === 0 && favoriteDoctors.length > 0) {
           return (
           <>
             <AppText style={styles.sectionTitle}>{t('favorite_doctors')}</AppText>
             <FlatList
               horizontal
               showsHorizontalScrollIndicator={false}
-              data={nearbyDoctors}
+              data={favoriteDoctors}
               keyExtractor={(item, i) => `${item.phone_number}-${i}`}
               renderItem={({ item }) => (
                 <DoctorCard doctor={item} navigation={navigation} />
@@ -305,7 +372,7 @@ export default function FindDoctorsScreen({ navigation }) {
             />
           </>
         );
-        } else return;
+        } else return null;
         
 
       case "TITLE":
@@ -359,6 +426,13 @@ export default function FindDoctorsScreen({ navigation }) {
         />
       }
       contentContainerStyle={styles.container}
+      onEndReached={handleLoadMore}
+      onEndReachedThreshold={0.5}
+      ListFooterComponent={
+          (loadingMoreSearch || loadingMoreNearby) ? (
+              <ActivityIndicator size="small" color="#2563EB" style={{marginVertical: 16}} />
+          ) : null
+      }
     />
 
     <BottomSheet

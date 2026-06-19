@@ -76,17 +76,32 @@ export default function HerdStatusScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [cattles, setCattles] = useState([]);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const LIMIT = 20;
 
-  const fetchCattles = async (silent = false) => {
-    if (!silent) setLoading(true);
+  const fetchCattles = async (silent = false, isLoadMore = false) => {
+    if (!silent && !isLoadMore) setLoading(true);
     try {
-      const data = await cattleApi.getMyCattles();
-      setCattles(data.cattles || []);
+      const currentOffset = isLoadMore ? offset : 0;
+      const res = await cattleApi.getMyCattles(LIMIT, currentOffset);
+      const newCattles = res.data || [];
+      
+      if (isLoadMore) {
+        setCattles(prev => [...prev, ...newCattles]);
+      } else {
+        setCattles(newCattles);
+      }
+      
+      setHasMore(res.hasMore);
+      setOffset(currentOffset + LIMIT);
     } catch (err) {
       Alert.alert("Error", err.error || t('failed_load_herd'));
     } finally {
       setLoading(false);
       setRefreshing(false);
+      setLoadingMore(false);
     }
   };
 
@@ -98,7 +113,14 @@ export default function HerdStatusScreen({ navigation }) {
 
   const onRefresh = () => {
     setRefreshing(true);
-    fetchCattles(true);
+    fetchCattles(true, false);
+  };
+
+  const handleLoadMore = () => {
+    if (!loadingMore && hasMore && !loading && !refreshing) {
+      setLoadingMore(true);
+      fetchCattles(true, true);
+    }
   };
 
   const disownCattle = (tag_id) => {
@@ -113,7 +135,7 @@ export default function HerdStatusScreen({ navigation }) {
             onPress: async () => {
             try {
                 await cattleApi.disownCattle(tag_id);
-                fetchCattles(true);
+                fetchCattles(true, false);
             } catch (err) {
                 Alert.alert("Error", err.error || t('failed_remove_cattle'));
             }
@@ -158,6 +180,13 @@ export default function HerdStatusScreen({ navigation }) {
       )}
       ListEmptyComponent={
         <AppText style={styles.empty}>{t('no_cattle_registered')}</AppText>
+      }
+      onEndReached={handleLoadMore}
+      onEndReachedThreshold={0.5}
+      ListFooterComponent={
+        loadingMore ? (
+          <ActivityIndicator size="small" color="#1A1C1E" style={{ marginVertical: 16 }} />
+        ) : null
       }
     />
   );

@@ -287,6 +287,9 @@ module.exports = function doctorsRouter(app) {
 
       const owner_id = ownerQuery.rows[0].owner_id;
 
+      const limit = parseInt(req.query.limit, 10) || 20;
+      const offset = parseInt(req.query.offset, 10) || 0;
+
       const favDocsQuery = await db.query(
         `SELECT d.id,
           d.full_name,
@@ -312,13 +315,18 @@ module.exports = function doctorsRouter(app) {
           LEFT JOIN doctors_specifications ds
             ON ds.id = dsm.specification_id
           WHERE fd.owner_id = $1
-          GROUP BY d.id; 
+          GROUP BY d.id
+          ORDER BY d.id ASC
+          LIMIT $2 OFFSET $3;
           `,
-          [owner_id]
+          [owner_id, limit, offset]
       );
 
       const rows = favDocsQuery.rows;
-      return res.status(200).json(rows);
+      return res.status(200).json({
+          data: rows,
+          hasMore: rows.length === limit
+      });
 
     } catch (error) {
       console.error(error);
@@ -597,6 +605,8 @@ module.exports = function doctorsRouter(app) {
     const lng = Number(req.query.lng);
 
     const distKm = Number(req.params.distKm);
+    const limit = parseInt(req.query.limit, 10) || 20;
+    const offset = parseInt(req.query.offset, 10) || 0;
 
     if (
       Number.isNaN(distKm) || distKm <= 0 ||
@@ -667,11 +677,15 @@ module.exports = function doctorsRouter(app) {
             $1
           )
         GROUP BY d.id
-        ORDER BY distance ASC;`,
-        [dist, lng, lat]
+        ORDER BY distance ASC, d.id ASC
+        LIMIT $4 OFFSET $5;`,
+        [dist, lng, lat, limit, offset]
       );
 
-      return res.status(200).json(doctors.rows);
+      return res.status(200).json({
+          data: doctors.rows,
+          hasMore: doctors.rows.length === limit
+      });
 
     } catch (error) {
       console.error(error);
@@ -684,6 +698,8 @@ module.exports = function doctorsRouter(app) {
   app.get("/api/doctors/search", firebaseAuth, async (req, res) => {
     const cats = req.query.categories;
     const name = req.query.name;
+    const limit = parseInt(req.query.limit, 10) || 20;
+    const offset = parseInt(req.query.offset, 10) || 0;
 
     let categories = [];
 
@@ -717,9 +733,11 @@ module.exports = function doctorsRouter(app) {
             ON dsm.specification_id = ds.id
           WHERE ds.specification = ANY($1::text[])
           GROUP BY d.id
-          HAVING COUNT(DISTINCT ds.specification) >= 1;`
+          HAVING COUNT(DISTINCT ds.specification) >= 1
+          ORDER BY d.id ASC
+          LIMIT $2 OFFSET $3;`
 
-          values = [categories];
+          values = [categories, limit, offset];
         } else {
           return res.status(400).json({
             error: "INSUFFICIENT_DATA"
@@ -743,9 +761,10 @@ module.exports = function doctorsRouter(app) {
           WHERE ds.specification = ANY($2::text[])
           AND d.search_vector_name @@ websearch_to_tsquery('english', $1)
           GROUP BY d.id
-          ORDER BY rank DESC;`
+          ORDER BY rank DESC, d.id ASC
+          LIMIT $3 OFFSET $4;`
 
-          values = [name, categories];
+          values = [name, categories, limit, offset];
         } else {
           query = `SELECT d.*, 
           ARRAY_AGG(DISTINCT ds.specification) 
@@ -762,9 +781,10 @@ module.exports = function doctorsRouter(app) {
             ON ds.id = dsm.specification_id
           WHERE d.search_vector_name @@ websearch_to_tsquery('english', $1)
           GROUP BY d.id
-          ORDER BY rank DESC;`
+          ORDER BY rank DESC, d.id ASC
+          LIMIT $2 OFFSET $3;`
 
-          values = [name];
+          values = [name, limit, offset];
         }
       }
 
@@ -774,7 +794,10 @@ module.exports = function doctorsRouter(app) {
 
       const rows = docSearch.rows;
 
-      return res.status(200).send(rows);
+      return res.status(200).send({
+          data: rows,
+          hasMore: rows.length === limit
+      });
     } catch (error) {
       console.error("Error: ", error);
       return res.status(500).json({

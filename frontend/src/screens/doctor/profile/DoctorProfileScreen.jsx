@@ -71,6 +71,10 @@ export default function DoctorProfileScreen() {
 
   const [refreshing, setRefreshing] = useState(false);
   const [reviews, setReviews] = useState([]);
+  const [hasMoreReviews, setHasMoreReviews] = useState(true);
+  const [loadingMoreReviews, setLoadingMoreReviews] = useState(false);
+  const [reviewsOffset, setReviewsOffset] = useState(0);
+  const LIMIT = 10;
 
   const DOCTOR_ROLE_LABELS = {
     is_vd: "Veterinary Doctor (VD)",
@@ -138,8 +142,10 @@ export default function DoctorProfileScreen() {
       setImageError(false);
       // Fetch reviews for this doctor
       try {
-        const reviewsData = await ratingApi.getDoctorReviews(data.id);
-        setReviews(reviewsData);
+        const reviewsData = await ratingApi.getDoctorReviews(data.id, LIMIT, 0);
+        setReviews(reviewsData.data || []);
+        setHasMoreReviews(reviewsData.hasMore);
+        setReviewsOffset(LIMIT);
       } catch (e) {
         console.error("Error fetching reviews:", e);
       }
@@ -177,6 +183,22 @@ export default function DoctorProfileScreen() {
       case 'ARTIFICIAL_INSEMINATION': return t('artificial_insemination', 'AI');
       case 'MED_CONSULT': return t('med_consult', 'Consultation');
       default: return event;
+    }
+  };
+
+  const loadMoreReviews = async () => {
+    if (!loadingMoreReviews && hasMoreReviews && doctor) {
+      try {
+        setLoadingMoreReviews(true);
+        const reviewsData = await ratingApi.getDoctorReviews(doctor.id, LIMIT, reviewsOffset);
+        setReviews(prev => [...prev, ...reviewsData.data]);
+        setHasMoreReviews(reviewsData.hasMore);
+        setReviewsOffset(reviewsOffset + LIMIT);
+      } catch (e) {
+        console.error("Error fetching more reviews:", e);
+      } finally {
+        setLoadingMoreReviews(false);
+      }
     }
   };
 
@@ -289,15 +311,20 @@ export default function DoctorProfileScreen() {
           </View>
         </TouchableOpacity>
 
-        <View style={{flexDirection: "row", alignItems: "center"}}>
-          <AppText style={styles.userName}>{doctor.full_name}</AppText>
-          {doctor.reviewed && (
-            <View style={styles.verifiedBadge}>
-              <Icon name="shield-check" size={14} color="#FFFFFF" />
-              <AppText style={styles.verifiedBadgeText}>{t('verified', 'Verified')}</AppText>
-            </View>
-          )}
-        </View>
+          <View style={{flexDirection: "row", alignItems: "center"}}>
+            <AppText style={styles.userName}>{doctor.full_name}</AppText>
+            {doctor.reviewed ? (
+              <View style={styles.verifiedBadge}>
+                <Icon name="shield-check" size={14} color="#FFFFFF" />
+                <AppText style={styles.verifiedBadgeText}>{t('verified', 'Verified')}</AppText>
+              </View>
+            ) : (
+              <View style={[styles.verifiedBadge, { backgroundColor: "#F87171" }]}>
+                <Icon name="shield-alert-outline" size={14} color="#FFFFFF" />
+                <AppText style={styles.verifiedBadgeText}>{t('unverified', 'Unverified')}</AppText>
+              </View>
+            )}
+          </View>
         <AppText style={styles.userSub}>{doctor.mobile_numbers?.join(" | ") || t('no_phone')}</AppText>
         <AppText style={styles.userSub}>{doctor.email || t('no_email')}</AppText>
 
@@ -398,32 +425,47 @@ export default function DoctorProfileScreen() {
             <AppText style={styles.noReviewsText}>{t('no_reviews_yet', 'No reviews yet')}</AppText>
           </View>
         ) : (
-          reviews.map((review) => (
-            <View key={review.id} style={styles.reviewCard}>
-              <View style={styles.reviewTopRow}>
-                <View style={{flexDirection: "row", alignItems: "center", flex: 1}}>
-                  <View style={styles.reviewAvatar}>
-                    <AppText style={styles.reviewAvatarLetter}>
-                      {review.owner_name ? review.owner_name.charAt(0).toUpperCase() : "?"}
-                    </AppText>
+          <>
+            {reviews.map((review) => (
+              <View key={review.id} style={styles.reviewCard}>
+                <View style={styles.reviewTopRow}>
+                  <View style={{flexDirection: "row", alignItems: "center", flex: 1}}>
+                    <View style={styles.reviewAvatar}>
+                      <AppText style={styles.reviewAvatarLetter}>
+                        {review.owner_name ? review.owner_name.charAt(0).toUpperCase() : "?"}
+                      </AppText>
+                    </View>
+                    <View style={{marginLeft: 10, flex: 1}}>
+                      <AppText style={styles.reviewName}>{review.owner_name || t('anonymous', 'Anonymous')}</AppText>
+                      <AppText style={styles.reviewDate}>{formatReviewDate(review.created_at)}</AppText>
+                    </View>
                   </View>
-                  <View style={{marginLeft: 10, flex: 1}}>
-                    <AppText style={styles.reviewName}>{review.owner_name || t('anonymous', 'Anonymous')}</AppText>
-                    <AppText style={styles.reviewDate}>{formatReviewDate(review.created_at)}</AppText>
+                  <View style={styles.reviewServiceTag}>
+                    <AppText style={styles.reviewServiceTagText}>{getServiceLabel(review.service_event)}</AppText>
                   </View>
                 </View>
-                <View style={styles.reviewServiceTag}>
-                  <AppText style={styles.reviewServiceTagText}>{getServiceLabel(review.service_event)}</AppText>
+                <View style={{flexDirection: "row", marginTop: 6}}>
+                  {renderStars(review.rating)}
                 </View>
+                {review.comment ? (
+                  <AppText style={styles.reviewComment}>{review.comment}</AppText>
+                ) : null}
               </View>
-              <View style={{flexDirection: "row", marginTop: 6}}>
-                {renderStars(review.rating)}
-              </View>
-              {review.comment ? (
-                <AppText style={styles.reviewComment}>{review.comment}</AppText>
-              ) : null}
-            </View>
-          ))
+            ))}
+            {hasMoreReviews && (
+              <TouchableOpacity
+                style={styles.loadMoreBtn}
+                onPress={loadMoreReviews}
+                disabled={loadingMoreReviews}
+              >
+                {loadingMoreReviews ? (
+                  <ActivityIndicator size="small" color="#2196F3" />
+                ) : (
+                  <AppText style={styles.loadMoreText}>{t('load_more', 'Load More')}</AppText>
+                )}
+              </TouchableOpacity>
+            )}
+          </>
         )}
       </View>
 
@@ -661,5 +703,15 @@ const styles = StyleSheet.create({
     color: "#374151",
     marginTop: 8,
     lineHeight: 18,
+  },
+  loadMoreBtn: {
+    alignItems: "center",
+    paddingVertical: 12,
+    marginTop: 8,
+  },
+  loadMoreText: {
+    color: "#2196F3",
+    fontWeight: "600",
+    fontSize: 14,
   },
 });
