@@ -21,7 +21,7 @@ import Geocoder from "react-native-geocoding";
 
 import AppText from "../../../components/AppText";
 
-
+import { Picker } from "@react-native-picker/picker";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import { useTranslation } from "react-i18next";
@@ -360,8 +360,20 @@ export default function EditDoctorProfileScreen() {
         ))}
       </View>
 
-      <Field label={t('language_pref')} value={form.language_pref}
-        onChange={(v) => setForm((p) => ({ ...p, language_pref: v }))} />
+      <AppText style={styles.label}>{t('language_pref')}</AppText>
+      <View style={{ borderBottomWidth: 1, borderColor: "#E2E8F0" }}>
+        <Picker
+          selectedValue={form.language_pref}
+          onValueChange={(itemValue) => setForm((prev) => ({ ...prev, language_pref: itemValue }))}
+          style={{ width: '100%', color: '#1A1C1E', marginLeft: -15 }}
+        >
+          <Picker.Item label="English" value="en" />
+          <Picker.Item label="हिन्दी (Hindi)" value="hi" />
+          <Picker.Item label="मराठी (Marathi)" value="mr" />
+          <Picker.Item label="తెలుగు (Telugu)" value="te" />
+          <Picker.Item label="தமிழ் (Tamil)" value="ta" />
+        </Picker>
+      </View>
 
       <Field label={t('aadhar_number')} value={form.aadhar}
         onChange={(v) => setForm((p) => ({ ...p, aadhar: v }))} />

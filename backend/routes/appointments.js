@@ -719,6 +719,8 @@ module.exports = function (app) {
         if (!role || !["doctor", "owner"].includes(role)) {
             return res.status(400).json({ error: "INVALID_DATA" });
         }
+        const limit = parseInt(req.query.limit, 10) || 20;
+        const offset = parseInt(req.query.offset, 10) || 0;
 
         try {
             let user_id;
@@ -812,12 +814,16 @@ module.exports = function (app) {
                 ) types_data ON TRUE
 
                 WHERE da.${role === "doctor" ? "doctor_id" : "owner_id"} = $1
-                ORDER BY da.created_at DESC;
+                ORDER BY da.created_at DESC
+                LIMIT $2 OFFSET $3;
             `;
 
-            const result = await db.query(query, [user_id]);
+            const result = await db.query(query, [user_id, limit, offset]);
 
-            return res.status(200).json(result.rows);
+            return res.status(200).json({
+                data: result.rows,
+                hasMore: result.rows.length === limit
+            });
 
         } catch (error) {
             console.error("Error in GET /appointments/list/:role =>", error);

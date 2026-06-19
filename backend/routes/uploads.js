@@ -2,6 +2,7 @@ const multer = require("multer");
 const path = require("path");
 const { v4: uuidv4 } = require("uuid");
 const express = require("express");
+const firebaseAuth = require("../middlewares/firebaseAuth");
 
 /**
  * @param {import("express").Express} app
@@ -102,6 +103,7 @@ module.exports = (app) => {
    */
   app.post(
     "/api/uploads/profile-photo",
+    firebaseAuth,
     profilePhotoUpload.single("photo"),
     (req, res) => {
 
@@ -121,6 +123,7 @@ module.exports = (app) => {
   );
 
   app.post("/api/uploads/cattle-photo",
+    firebaseAuth,
     cattlePhotoUpload.single("photo"),
     (req, res) => {
       console.log("someone tryna upload cattle photo");
@@ -140,6 +143,7 @@ module.exports = (app) => {
   );
 
   app.post("/api/license-doc", 
+    firebaseAuth,
     licenseDocUpload.single("document"),
     (req, res) => {
       console.log("someone tryna upload license document");
@@ -159,6 +163,7 @@ module.exports = (app) => {
   );
 
   app.post("/api/qualification-doc", 
+    firebaseAuth,
     qualificationDocUpload.single("document"),
     (req, res) => {
       console.log("someone tryna upload qualification document");

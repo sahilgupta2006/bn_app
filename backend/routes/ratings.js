@@ -161,6 +161,8 @@ module.exports = function (app) {
     // Returns all reviews for a doctor (public-ish — no owner contact info)
     app.get("/api/doctors/:doctor_id/reviews", firebaseAuth, async (req, res) => {
         const doctor_id = req.params.doctor_id;
+        const limit = parseInt(req.query.limit, 10) || 20;
+        const offset = parseInt(req.query.offset, 10) || 0;
 
         try {
             const reviewsQuery = await db.query(
@@ -175,11 +177,14 @@ module.exports = function (app) {
                  LEFT JOIN owners o ON o.id = dr.owner_id
                  WHERE dr.doctor_id = $1
                  ORDER BY dr.created_at DESC
-                 LIMIT 50`,
-                [doctor_id]
+                 LIMIT $2 OFFSET $3`,
+                [doctor_id, limit, offset]
             );
 
-            return res.status(200).json(reviewsQuery.rows);
+            return res.status(200).json({
+                data: reviewsQuery.rows,
+                hasMore: reviewsQuery.rows.length === limit
+            });
         } catch (error) {
             console.error("Error fetching reviews:", error);
             return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });

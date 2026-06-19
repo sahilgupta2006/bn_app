@@ -7,6 +7,9 @@ module.exports = function (app) {
         const firebaseUid = req.firebaseUid;
         const user_type = req.query.user_type;
 
+        const limit = parseInt(req.query.limit, 10) || 20;
+        const offset = parseInt(req.query.offset, 10) || 0;
+
         if (!user_type || !["DOCTOR", "OWNER"].includes(user_type)) 
             return res.status(400).json({error: "INVALID_PARAMETERS"});
 
@@ -25,13 +28,16 @@ module.exports = function (app) {
 
                 const notifiQuery = await db.query(
                     `SELECT * FROM notifications WHERE user_id = $1 AND user_type = $2 ORDER BY 
-                    created_at DESC;`,
-                    [doctor_id, user_type]
+                    created_at DESC LIMIT $3 OFFSET $4;`,
+                    [doctor_id, user_type, limit, offset]
                 );
 
                 const rows = notifiQuery.rows;
 
-                return res.status(200).json(rows);
+                return res.status(200).json({
+                    data: rows,
+                    hasMore: rows.length === limit
+                });
             } else {
                 const ownerQuery = await db.query(
                     `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1 UNION SELECT owner_id FROM owners_email_numbers WHERE firebase_uuid = $1;`,
@@ -46,13 +52,16 @@ module.exports = function (app) {
 
                 const notifiQuery = await db.query(
                     `SELECT * FROM notifications WHERE user_id = $1 AND user_type = $2 ORDER BY 
-                    created_at DESC;`,
-                    [owner_id, user_type]
+                    created_at DESC LIMIT $3 OFFSET $4;`,
+                    [owner_id, user_type, limit, offset]
                 );
 
                 const rows = notifiQuery.rows;
 
-                return res.status(200).json(rows);
+                return res.status(200).json({
+                    data: rows,
+                    hasMore: rows.length === limit
+                });
             }
         } catch (error) {
             return res.status(500).json({
