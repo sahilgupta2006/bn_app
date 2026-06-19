@@ -66,8 +66,27 @@ export const AuthProvider = ({ children }) => {
     setRole(null);
   };
 
+  const signInWithGoogle = async () => {
+    try {
+      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+      const response = await GoogleSignin.signIn();
+      
+      if (response.type === 'success') {
+        const { idToken } = response.data;
+        const googleCredential = auth.GoogleAuthProvider.credential(idToken);
+        const userCredential = await auth().signInWithCredential(googleCredential);
+        return userCredential;
+      } else {
+        throw new Error('Sign in was cancelled or failed.');
+      }
+    } catch (error) {
+      console.error("Google Sign-In Error: ", error);
+      throw error;
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, role, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, role, loading, login, logout, signInWithGoogle }}>
       {children}
     </AuthContext.Provider>
   );

@@ -208,9 +208,14 @@ export default function DoctorsOnMapScreen({ navigation, route }) {
                                 <AppText numberOfLines={1} style={styles.labelText}>
                                 {doc.full_name}
                                 </AppText>
-                                <AppText style={styles.subLabelText}>
-                                {Math.round(doc.distance)} m
-                                </AppText>
+                                <View style={{flexDirection: "row", justifyContent: "center", alignItems: "center"}}>
+                                    <AppText style={styles.subLabelText}>
+                                    {Math.round(doc.distance)} m • 
+                                    </AppText>
+                                    <AppText style={[styles.subLabelText, {color: "#10B981", marginLeft: 2, fontWeight: "bold"}]}>
+                                    ✓ {doc.completed_appointments_count || 0}
+                                    </AppText>
+                                </View>
                             </View>
                             </View>
                         </Marker>

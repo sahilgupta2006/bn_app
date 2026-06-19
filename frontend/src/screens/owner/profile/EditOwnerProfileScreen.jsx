@@ -222,11 +222,7 @@ export default function EditDoctorProfileScreen() {
         onChange={(v) => setForm((prev) => ({ ...prev, full_name: v }))}
       />
 
-      <Field
-        label={t('email')}
-        value={form.email}
-        onChange={(v) => setForm((prev) => ({ ...prev, email: v }))}
-      />
+
 
       <AppText style={styles.label}>{t('dob_label')}</AppText>
 

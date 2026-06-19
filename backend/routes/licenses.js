@@ -36,6 +36,8 @@ module.exports = function licensesRouter(app) {
         `
         SELECT doctor_id
         FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT doctor_id
+        FROM doctors_email_numbers
         WHERE firebase_uuid = $1
         `,
         [firebaseUid]
@@ -106,6 +108,8 @@ module.exports = function licensesRouter(app) {
         `
         SELECT doctor_id
         FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT doctor_id
+        FROM doctors_email_numbers
         WHERE firebase_uuid = $1
         `,
         [firebaseUid]
@@ -149,6 +153,8 @@ module.exports = function licensesRouter(app) {
         `
         SELECT doctor_id
         FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT doctor_id
+        FROM doctors_email_numbers
         WHERE firebase_uuid = $1
         `,
         [firebaseUid]
@@ -201,6 +207,8 @@ module.exports = function licensesRouter(app) {
         `
         SELECT doctor_id
         FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT doctor_id
+        FROM doctors_email_numbers
         WHERE firebase_uuid = $1
         `,
         [firebaseUid]
