@@ -3,6 +3,7 @@ import CattleMgmtStack from "./CattleMgmtStack";
 import OwnerHomeScreen from "../screens/owner/OwnerHomeScreen";
 import FeedMilkHomeScreen from "../screens/owner/feed_milk/FeedMilkHomeScreen";
 import DietPlansScreen from "../screens/owner/feed_milk/DietPlansScreen";
+import OwnerAppointmentsHistory from "../screens/owner/appointments/OwnerAppointmentsHistory";
 
 import FindDoctorsScreen from "../screens/owner/doctor_discovery/FindDoctorsScreen";
 import DoctorDiscoveryStack from "./DoctorDiscoveryStack";
@@ -65,6 +66,12 @@ export default function OwnerHomeStack() {
                     name="ViewAppointmentRequest"
                     component={ViewAppointmentRequest}
                     options={{ title: "Appointment Request", headerTintColor: "white" }}
+                />
+
+                <Stack.Screen
+                    name="OwnerAppointmentsHistory"
+                    component={OwnerAppointmentsHistory}
+                    options={{ title: "Family Health", headerTintColor: "white" }}
                 />
 
                 <Stack.Screen

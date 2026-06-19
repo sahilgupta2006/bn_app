@@ -11,7 +11,7 @@ const DOCTOR_SPECIALIZATIONS = require("../mappings/doctorsSpecifications");
 
 const DOCTOR_ALLOWED_FIELDS = new Set([
   "profile_photo",
-  "email",
+
   "address",
   "full_name",
   "dob",
@@ -43,6 +43,8 @@ module.exports = function doctorsRouter(app) {
         `
         SELECT doctor_id
         FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT doctor_id
+        FROM doctors_email_numbers
         WHERE firebase_uuid = $1
         `,
         [firebaseUid]
@@ -148,6 +150,8 @@ module.exports = function doctorsRouter(app) {
         `
         SELECT doctor_id
         FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT doctor_id
+        FROM doctors_email_numbers
         WHERE firebase_uuid = $1
         `,
         [firebaseUid]
@@ -168,7 +172,7 @@ module.exports = function doctorsRouter(app) {
           ARRAY_AGG(DISTINCT dmn.mobile_number) 
             FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers
         FROM doctors d
-        INNER JOIN doctors_mobile_numbers dmn
+        LEFT JOIN doctors_mobile_numbers dmn
           ON dmn.doctor_id = d.id
         LEFT JOIN doctors_specifications_mapping dsm
           ON d.id = dsm.doctor_id
@@ -212,6 +216,8 @@ module.exports = function doctorsRouter(app) {
         `
         SELECT doctor_id
         FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT doctor_id
+        FROM doctors_email_numbers
         WHERE firebase_uuid = $1
         `,
         [firebaseUid]
@@ -270,8 +276,7 @@ module.exports = function doctorsRouter(app) {
 
     try { 
       const ownerQuery = await db.query(`
-        SELECT owner_id FROM owners_mobile_numbers WHERE 
-        firebase_uuid = $1`,
+        SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1 UNION SELECT owner_id FROM owners_email_numbers WHERE firebase_uuid = $1`,
       [firebaseUid]);
 
       if (ownerQuery.rows.length === 0) {
@@ -282,21 +287,21 @@ module.exports = function doctorsRouter(app) {
 
       const owner_id = ownerQuery.rows[0].owner_id;
 
+      const limit = parseInt(req.query.limit, 10) || 20;
+      const offset = parseInt(req.query.offset, 10) || 0;
+
       const favDocsQuery = await db.query(
         `SELECT d.id,
           d.full_name,
           d.profile_photo,
           d.dob,
           d.sex,
-          d.email,
-          d.is_vp,
-          d.is_vd,
           d.is_ait,
           d.rating,
           d.address,
           d.created_at,
-          ARRAY_AGG(DISTINCT dmn.mobile_number)
-            FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers,
+          NULL AS email,
+          NULL AS mobile_numbers,
           ARRAY_AGG(DISTINCT ds.specification)
             FILTER (WHERE ds.specification IS NOT NULL) AS specifications
           FROM
@@ -310,13 +315,18 @@ module.exports = function doctorsRouter(app) {
           LEFT JOIN doctors_specifications ds
             ON ds.id = dsm.specification_id
           WHERE fd.owner_id = $1
-          GROUP BY d.id; 
+          GROUP BY d.id
+          ORDER BY d.id ASC
+          LIMIT $2 OFFSET $3;
           `,
-          [owner_id]
+          [owner_id, limit, offset]
       );
 
       const rows = favDocsQuery.rows;
-      return res.status(200).json(rows);
+      return res.status(200).json({
+          data: rows,
+          hasMore: rows.length === limit
+      });
 
     } catch (error) {
       console.error(error);
@@ -338,6 +348,8 @@ module.exports = function doctorsRouter(app) {
       const ownerQuery = await db.query(
         `SELECT owner_id 
         FROM owners_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT owner_id 
+        FROM owners_email_numbers
         WHERE firebase_uuid = $1;`,
         [firebaseUid]
       );
@@ -390,6 +402,8 @@ module.exports = function doctorsRouter(app) {
       const ownerQuery = await db.query(
         `SELECT owner_id 
         FROM owners_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT owner_id 
+        FROM owners_email_numbers
         WHERE firebase_uuid = $1;`,
         [firebaseUid]
       );
@@ -431,6 +445,7 @@ module.exports = function doctorsRouter(app) {
     try {
       const doctorQuery = await db.query(
         `SELECT doctor_id FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT doctor_id FROM doctors_email_numbers
         WHERE firebase_uuid = $1;`,
         [firebaseUid]
       );
@@ -472,6 +487,7 @@ module.exports = function doctorsRouter(app) {
     try {
       const doctorQuery = await client.query(
         `SELECT doctor_id FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT doctor_id FROM doctors_email_numbers
         WHERE firebase_uuid = $1;`,
         [firebaseUid]
       );
@@ -537,6 +553,7 @@ module.exports = function doctorsRouter(app) {
     try {
       const doctorQuery = await db.query(
         `SELECT doctor_id FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT doctor_id FROM doctors_email_numbers
         WHERE firebase_uuid = $1;`,
         [firebaseUid]
       );
@@ -588,6 +605,8 @@ module.exports = function doctorsRouter(app) {
     const lng = Number(req.query.lng);
 
     const distKm = Number(req.params.distKm);
+    const limit = parseInt(req.query.limit, 10) || 20;
+    const offset = parseInt(req.query.offset, 10) || 0;
 
     if (
       Number.isNaN(distKm) || distKm <= 0 ||
@@ -604,6 +623,7 @@ module.exports = function doctorsRouter(app) {
     try {
       const ownerQuery = await db.query(
         `SELECT owner_id FROM owners_mobile_numbers 
+        WHERE firebase_uuid = $1 UNION SELECT owner_id FROM owners_email_numbers 
         WHERE firebase_uuid = $1;`,
         [firebaseUid]
       );
@@ -625,17 +645,19 @@ module.exports = function doctorsRouter(app) {
         `SELECT d.id,
           d.full_name,
           d.profile_photo,
-          d.email,
-          d.is_vp,
-          d.is_ait,
           d.is_vd,
+          d.is_ait,
+          d.is_vp,
+          d.reviewed,
           d.rating,
+          d.rating_count,
+          d.completed_appointments_count,
           d.address,
           d.fees_schedule,
           ST_Y(d.location::geometry) AS lat,
           ST_X(d.location::geometry) AS lng,
-          ARRAY_AGG(DISTINCT dmn.mobile_number)
-            FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers,
+          NULL AS email,
+          NULL AS mobile_numbers,
           ARRAY_AGG(DISTINCT ds.specification)
             FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
           ST_Distance(
@@ -655,11 +677,15 @@ module.exports = function doctorsRouter(app) {
             $1
           )
         GROUP BY d.id
-        ORDER BY distance ASC;`,
-        [dist, lng, lat]
+        ORDER BY distance ASC, d.id ASC
+        LIMIT $4 OFFSET $5;`,
+        [dist, lng, lat, limit, offset]
       );
 
-      return res.status(200).json(doctors.rows);
+      return res.status(200).json({
+          data: doctors.rows,
+          hasMore: doctors.rows.length === limit
+      });
 
     } catch (error) {
       console.error(error);
@@ -672,6 +698,8 @@ module.exports = function doctorsRouter(app) {
   app.get("/api/doctors/search", firebaseAuth, async (req, res) => {
     const cats = req.query.categories;
     const name = req.query.name;
+    const limit = parseInt(req.query.limit, 10) || 20;
+    const offset = parseInt(req.query.offset, 10) || 0;
 
     let categories = [];
 
@@ -694,8 +722,8 @@ module.exports = function doctorsRouter(app) {
           query = `SELECT d.*, 
           ARRAY_AGG(DISTINCT ds.specification) 
             FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
-          ARRAY_AGG(DISTINCT dmn.mobile_number) 
-            FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers
+          NULL AS email,
+          NULL AS mobile_numbers
           FROM doctors d
           LEFT JOIN doctors_mobile_numbers dmn
             ON d.id = dmn.doctor_id
@@ -705,9 +733,11 @@ module.exports = function doctorsRouter(app) {
             ON dsm.specification_id = ds.id
           WHERE ds.specification = ANY($1::text[])
           GROUP BY d.id
-          HAVING COUNT(DISTINCT ds.specification) >= 1;`
+          HAVING COUNT(DISTINCT ds.specification) >= 1
+          ORDER BY d.id ASC
+          LIMIT $2 OFFSET $3;`
 
-          values = [categories];
+          values = [categories, limit, offset];
         } else {
           return res.status(400).json({
             error: "INSUFFICIENT_DATA"
@@ -718,8 +748,8 @@ module.exports = function doctorsRouter(app) {
           query = `SELECT d.*, 
           ARRAY_AGG(DISTINCT ds.specification) 
             FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
-          ARRAY_AGG(DISTINCT dmn.mobile_number) 
-            FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers, 
+          NULL AS email,
+          NULL AS mobile_numbers, 
           ts_rank(d.search_vector_name, websearch_to_tsquery('english', $1)) AS rank
           FROM doctors d
           LEFT JOIN doctors_mobile_numbers dmn
@@ -731,15 +761,16 @@ module.exports = function doctorsRouter(app) {
           WHERE ds.specification = ANY($2::text[])
           AND d.search_vector_name @@ websearch_to_tsquery('english', $1)
           GROUP BY d.id
-          ORDER BY rank DESC;`
+          ORDER BY rank DESC, d.id ASC
+          LIMIT $3 OFFSET $4;`
 
-          values = [name, categories];
+          values = [name, categories, limit, offset];
         } else {
           query = `SELECT d.*, 
           ARRAY_AGG(DISTINCT ds.specification) 
             FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
-          ARRAY_AGG(DISTINCT dmn.mobile_number) 
-            FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers, 
+          NULL AS email,
+          NULL AS mobile_numbers, 
           ts_rank(d.search_vector_name, websearch_to_tsquery('english', $1)) AS rank
           FROM doctors d
           LEFT JOIN doctors_mobile_numbers dmn
@@ -750,9 +781,10 @@ module.exports = function doctorsRouter(app) {
             ON ds.id = dsm.specification_id
           WHERE d.search_vector_name @@ websearch_to_tsquery('english', $1)
           GROUP BY d.id
-          ORDER BY rank DESC;`
+          ORDER BY rank DESC, d.id ASC
+          LIMIT $2 OFFSET $3;`
 
-          values = [name];
+          values = [name, limit, offset];
         }
       }
 
@@ -762,7 +794,10 @@ module.exports = function doctorsRouter(app) {
 
       const rows = docSearch.rows;
 
-      return res.status(200).send(rows);
+      return res.status(200).send({
+          data: rows,
+          hasMore: rows.length === limit
+      });
     } catch (error) {
       console.error("Error: ", error);
       return res.status(500).json({

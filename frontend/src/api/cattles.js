@@ -5,8 +5,10 @@ export const cattleApi = {
    * GET all cattles owned by current owner
    * GET /api/owners/me/cattles
    */
-  getMyCattles: async () => {
-    const res = await apiClient.get("/owners/me/cattles");
+  getMyCattles: async (limit = 20, offset = 0) => {
+    const res = await apiClient.get("/owners/me/cattles", {
+      params: { limit, offset }
+    });
     return res.data;
   },
 

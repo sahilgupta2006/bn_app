@@ -17,12 +17,14 @@ export const doctorApi = {
     return res.data;
   },
 
-  getNearby: async ({distKm, lat, lng}) => {
+  getNearby: async ({distKm, lat, lng, limit = 20, offset = 0}) => {
     const res = await apiClient.get( `/doctors/nearby/${distKm}`, 
       {
         params: {
           lat: lat,
-          lng: lng
+          lng: lng,
+          limit,
+          offset
         }
       }
     );
@@ -30,16 +32,25 @@ export const doctorApi = {
     return res.data;
   },
 
-  searchDoctor: async ({doctorName, categories}) => {
+  searchDoctor: async ({doctorName, categories, limit = 20, offset = 0}) => {
     const res = await apiClient.get(`/doctors/search`,
       {
         params: {
           categories: categories.join(","),
-          name: doctorName
+          name: doctorName,
+          limit,
+          offset
         }
       }
     );
 
+    return res.data;
+  },
+
+  getFavoriteDoctors: async (limit = 20, offset = 0) => {
+    const res = await apiClient.get("/doctors/fav", {
+      params: { limit, offset }
+    });
     return res.data;
   }
 };

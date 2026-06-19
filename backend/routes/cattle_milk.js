@@ -10,6 +10,8 @@ async function verifyCattleOwner(tag_id, firebaseUid, db) {
     const ownerRes = await db.query(
         `SELECT owner_id 
          FROM owners_mobile_numbers 
+         WHERE firebase_uuid = $1 UNION SELECT owner_id 
+         FROM owners_email_numbers 
          WHERE firebase_uuid = $1`,
         [firebaseUid]
     );
@@ -114,7 +116,7 @@ module.exports = function (app) {
 
         try {
             const ownerQuery = await db.query(
-                `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1;`,
+                `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1 UNION SELECT owner_id FROM owners_email_numbers WHERE firebase_uuid = $1;`,
                 [firebaseUid]
             );
 

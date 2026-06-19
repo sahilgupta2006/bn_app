@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { View, StyleSheet, ActivityIndicator, TouchableOpacity, ScrollView, Alert, TextInput } from "react-native";
+import { View, StyleSheet, ActivityIndicator, TouchableOpacity, ScrollView, Alert, TextInput, KeyboardAvoidingView, Platform } from "react-native";
 import DateTimePicker from '@react-native-community/datetimepicker';
 import AppText from "../../../components/AppText";
 import { appointmentApi } from "../../../api/appointmentApi";
@@ -32,8 +32,20 @@ export default function ViewAppointmentRequest({ route, navigation }) {
         try {
             const res = await appointmentApi.getAppointmentById(appointment_id, role);
             const row = res.rows?.[0];
-            // Alert.alert("test", JSON.stringify(row));
             setData(row);
+
+            if (role === "owner" && row && row.status === "COMPLETED") {
+                try {
+                    const existingRating = await ratingApi.getDoctorRating(row.doctor_id, appointment_id);
+                    if (existingRating) {
+                        setHasRated(true);
+                        setRating(existingRating.rating);
+                        setComment(existingRating.comment || "");
+                    }
+                } catch (ratingErr) {
+                    console.log("Could not fetch existing rating:", ratingErr);
+                }
+            }
         } catch (err) {
             console.log("Fetch error:", err);
         } finally {
@@ -96,9 +108,9 @@ export default function ViewAppointmentRequest({ route, navigation }) {
     };
 
     const handleRate = async () => {
+        if (!data || rating === 0) return;
         try {
-            const aptType = (data.appointment_types && data.appointment_types.length > 0) ? data.appointment_types[0] : 'MED_CONSULT';
-            await ratingApi.submitDoctorRating(data.doctor_id, rating, comment, aptType);
+            await ratingApi.submitDoctorRating(data.doctor_id, rating, comment, appointment_id);
             setHasRated(true);
             Alert.alert("Success", "Rating submitted successfully!");
         } catch (error) {
@@ -136,7 +148,11 @@ export default function ViewAppointmentRequest({ route, navigation }) {
         : [];
 
     return (
-        <ScrollView style={styles.container}>
+        <KeyboardAvoidingView 
+            style={{ flex: 1 }} 
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
+            <ScrollView style={styles.container}>
 
             {/* HEADER */}
             <View style={styles.headerCard}>
@@ -188,9 +204,9 @@ export default function ViewAppointmentRequest({ route, navigation }) {
                             {role === 'doctor' ? data.owner?.address : data.doctor?.address}
                         </AppText>
 
-                        {(data.email || (data.doctor && data.doctor.phone)) && (
+                        {role === 'doctor' && data.owner?.email && (
                             <AppText style={styles.ownerSub}>
-                                {role === 'doctor' ? data.owner?.email : (data.doctor?.phone?.join(", ") || t('contact_hidden', 'Contact hidden until accepted'))}
+                                {data.owner.email}
                             </AppText>
                         )}
                     </View>
@@ -366,7 +382,8 @@ export default function ViewAppointmentRequest({ route, navigation }) {
                     </View>
                     
                     {role === "doctor" && (
-                        <TouchableOpacity style={[styles.btn, {backgroundColor:"#059669", marginTop: 20}]} onPress={handleComplete}>
+                        <TouchableOpacity style={[styles.btn, {backgroundColor:"#059669", marginTop: 20}]} 
+                            onPress={() => navigation.navigate("CompleteAppointmentScreen", { appointment: data })}>
                             <AppText style={styles.btnText}>{t('mark_completed', 'Mark Completed')}</AppText>
                         </TouchableOpacity>
                     )}
@@ -397,8 +414,9 @@ export default function ViewAppointmentRequest({ route, navigation }) {
                             {rating > 0 && (
                                 <View>
                                     <TextInput 
-                                        style={[styles.inputBox, {minHeight: 80, textAlignVertical: 'top'}]}
+                                        style={[styles.inputBox, {minHeight: 80, textAlignVertical: 'top', marginBottom: 15}]}
                                         placeholder={t('leave_review_optional', 'Leave a review (optional)')}
+                                        placeholderTextColor="#9ca3af"
                                         value={comment}
                                         onChangeText={setComment}
                                         multiline
@@ -447,6 +465,7 @@ export default function ViewAppointmentRequest({ route, navigation }) {
                 />
             )}
         </ScrollView>
+        </KeyboardAvoidingView>
     );
 }
 
@@ -491,6 +510,16 @@ const styles = StyleSheet.create({
         fontSize: 12,
         color: "#666",
         marginTop: 6
+    },
+    inputBox: {
+        borderWidth: 1,
+        borderColor: "#ccc",
+        borderRadius: 8,
+        padding: 12,
+        marginTop: 10,
+        backgroundColor: "white",
+        fontSize: 16,
+        color: "#333"
     },
     cattleCard: {
         backgroundColor: "#F9FAFB",

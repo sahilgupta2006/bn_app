@@ -82,6 +82,7 @@ CREATE TABLE IF NOT EXISTS "doctors" (
     "rating" DECIMAL(2,1) NOT NULL DEFAULT 0.0,
     "rating_sum" INTEGER NOT NULL DEFAULT 0,
     "rating_count" INTEGER NOT NULL DEFAULT 0,
+    "completed_appointments_count" INTEGER NOT NULL DEFAULT 0,
     "fees_schedule" JSONB NOT NULL DEFAULT '{}'::jsonb,
     "language_pref" VARCHAR(2) NOT NULL DEFAULT 'en',
     "location" GEOGRAPHY(Point, 4326),
@@ -412,8 +413,9 @@ CREATE TABLE IF NOT EXISTS "doctors_ratings" (
     "comment" VARCHAR(255),
     "rating" SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    "appointment_id" UUID REFERENCES "doctors_appointments"("id") ON DELETE CASCADE,
 
-    UNIQUE("doctor_id", "owner_id", "service_event")
+    UNIQUE("appointment_id")
 );
 
 CREATE TABLE IF NOT EXISTS "doctors_qualifications" (
