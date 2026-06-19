@@ -1,6 +1,6 @@
 const originalFetch = window.fetch;
 try {
-  originalFetch("http://127.0.0.1:3000");
+  originalFetch("https://bn-app-qrrp.onrender.com");
   console.log("Success");
 } catch (e) {
   console.log("Error:", e.message);
