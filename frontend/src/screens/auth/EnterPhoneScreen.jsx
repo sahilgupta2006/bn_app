@@ -2,6 +2,7 @@ import { StyleSheet, Text, View, Alert, KeyboardAvoidingView, TextInput , Scroll
 TouchableOpacity } from 'react-native';
 import { useEffect, useState } from 'react';
 import auth from '@react-native-firebase/auth';
+import { useAuth } from '../../context/AuthContext';
 
 import AppText from '../../components/AppText';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +17,18 @@ export default function EnterPhoneScreen({navigation}) {
   const [loading, setLoading] = useState(false);
   const [signupMethod, setSignupMethod] = useState('phone');
   const { t } = useTranslation();
+  const { signInWithGoogle } = useAuth();
+
+  const handleGoogleSignup = async () => {
+    try {
+      setLoading(true);
+      await signInWithGoogle();
+      setLoading(false);
+      navigation.navigate("Signup");
+    } catch (error) {
+      setLoading(false);
+    }
+  };
 
   const handleNumberEntered = async () => {
     if (numberEntered) handleOtpButton();
@@ -122,7 +135,7 @@ export default function EnterPhoneScreen({navigation}) {
           </>
         ) : (
           <View style={styles.emailContainer}>
-            <TouchableOpacity style={styles.googleBtn} onPress={() => {}}>
+            <TouchableOpacity style={styles.googleBtn} onPress={handleGoogleSignup}>
               <AppText style={styles.googleBtnText}>Sign up with Google</AppText>
             </TouchableOpacity>
           </View>

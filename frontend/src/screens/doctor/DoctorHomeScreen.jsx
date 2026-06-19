@@ -172,13 +172,12 @@ export default function DoctorHomeScreen({navigation}) {
         <Card
         title={t('prev_medical_visits')}
         descr={t('view_prev_medical')}
-        type={"record"}>
+        type={"record"}
+        onPress={() => navigation.navigate("DoctorAppointmentsHistory")}
+        >
         </Card>
 
-        <Card title={t('schedule_appt')} 
-        descr={t('schedule_new_visit')}
-        type={"doctor"}>
-        </Card>
+
         
         <Card title={t('notifications')} 
         descr={t('view_appt_requests')}

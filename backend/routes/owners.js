@@ -8,7 +8,7 @@ const admin = require("firebase-admin");
 const OWNER_ALLOWED_FIELDS = new Set([
   "profile_photo",
   "gstin",
-  "email",
+
   "full_name",
   "dob",
   "sex",
@@ -31,6 +31,8 @@ module.exports = function ownersRouter(app) {
             const ownerRes = await db.query(
                 `SELECT owner_id 
                 FROM owners_mobile_numbers 
+                WHERE firebase_uuid = $1 UNION SELECT owner_id 
+                FROM owners_email_numbers 
                 WHERE firebase_uuid = $1`,
                 [firebaseUid]
             );
@@ -89,6 +91,8 @@ module.exports = function ownersRouter(app) {
             const ownerQuery = await db.query(`
                 SELECT owner_id 
                 FROM owners_mobile_numbers 
+                WHERE firebase_uuid = $1 UNION SELECT owner_id 
+                FROM owners_email_numbers 
                 WHERE firebase_uuid = $1;
                 `,
             [firebaseUid]);
@@ -108,7 +112,7 @@ module.exports = function ownersRouter(app) {
                 ARRAY_AGG(DISTINCT omn.mobile_number) 
                     FILTER (WHERE omn.mobile_number IS NOT NULL) AS mobile_numbers
                 FROM owners o
-                INNER JOIN owners_mobile_numbers omn
+                LEFT JOIN owners_mobile_numbers omn
                 ON omn.owner_id = o.id
                 WHERE o.id = $1        
                 GROUP BY o.id;
@@ -149,6 +153,8 @@ module.exports = function ownersRouter(app) {
                 `
                 SELECT owner_id 
                 FROM owners_mobile_numbers 
+                WHERE firebase_uuid = $1 UNION SELECT owner_id 
+                FROM owners_email_numbers 
                 WHERE firebase_uuid = $1
                 `,
                 [firebaseUid]

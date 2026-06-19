@@ -54,7 +54,7 @@ const QUICK_ACTIONS = [
     title: "family_health",
     descr: "view_records",
     type: "family-health",
-    route: null,
+    route: "OwnerAppointmentsHistory",
   },
   {
     id: "trade",

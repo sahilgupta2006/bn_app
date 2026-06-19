@@ -207,6 +207,8 @@ module.exports = function cattlesRoute(app) {
                 `
                 SELECT owner_id
                 FROM owners_mobile_numbers
+                WHERE firebase_uuid = $1 UNION SELECT owner_id
+                FROM owners_email_numbers
                 WHERE firebase_uuid = $1
                 `,
                 [firebaseUid]
@@ -418,12 +420,16 @@ module.exports = function cattlesRoute(app) {
 
     app.get("/api/owners/me/cattles", firebaseAuth, async (req, res) => {
         const firebaseUid = req.firebaseUid;
+        const limit = parseInt(req.query.limit, 10) || 20;
+        const offset = parseInt(req.query.offset, 10) || 0;
 
         try {
             const ownerRes = await db.query(
                 `
                 SELECT owner_id
                 FROM owners_mobile_numbers
+                WHERE firebase_uuid = $1 UNION SELECT owner_id
+                FROM owners_email_numbers
                 WHERE firebase_uuid = $1
                 `,
                 [firebaseUid]
@@ -443,13 +449,14 @@ module.exports = function cattlesRoute(app) {
                 FROM cattles
                 WHERE owner_id = $1
                 ORDER BY created_at DESC
+                LIMIT $2 OFFSET $3
                 `,
-                [owner_id]
+                [owner_id, limit, offset]
             );
 
             return res.status(200).json({
-                count: cattlesRes.rows.length,
-                cattles: cattlesRes.rows
+                cattles: cattlesRes.rows,
+                hasMore: cattlesRes.rows.length === limit
             });
 
         } catch (error) {

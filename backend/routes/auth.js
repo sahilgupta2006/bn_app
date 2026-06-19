@@ -34,6 +34,10 @@ module.exports = function authRouter(app) {
         SELECT owner_id 
         FROM owners_mobile_numbers 
         WHERE firebase_uuid = $1
+        UNION
+        SELECT owner_id 
+        FROM owners_email_numbers 
+        WHERE firebase_uuid = $1
         `,
         [firebaseUid]
       );
@@ -42,6 +46,10 @@ module.exports = function authRouter(app) {
         `
         SELECT doctor_id 
         FROM doctors_mobile_numbers 
+        WHERE firebase_uuid = $1
+        UNION
+        SELECT doctor_id 
+        FROM doctors_email_numbers 
         WHERE firebase_uuid = $1
         `,
         [firebaseUid]
@@ -154,7 +162,9 @@ module.exports = function authRouter(app) {
       if (role === "owner") {
 
         const existsQuery = await db.query(
-          `SELECT 1 FROM owners_mobile_numbers WHERE firebase_uuid = $1`,
+          `SELECT 1 FROM owners_mobile_numbers WHERE firebase_uuid = $1
+           UNION
+           SELECT 1 FROM owners_email_numbers WHERE firebase_uuid = $1`,
           [firebaseUid]
         );
 
@@ -174,28 +184,45 @@ module.exports = function authRouter(app) {
             sex,
             aadhar,
             address,
-            dob
+            dob,
+            email
           ) VALUES (
             $1, $2, ST_SetSRID(ST_MakePoint($3, $4), 4326)::geography,
-            $5, $6, $7, $8
+            $5, $6, $7, $8, $9
           )
           RETURNING id
           `,
-          [profilePhoto, fullName, location.lng, location.lat, sex, aadhar, address, dob]
+          [profilePhoto, fullName, location.lng, location.lat, sex, aadhar, address, dob, req.email || null]
         );
 
         const ownerUid = ownerCreateQuery.rows[0].id;
 
-        await client.query(
-          `
-          INSERT INTO owners_mobile_numbers (
-            mobile_number,
-            firebase_uuid,
-            owner_id
-          ) VALUES ($1, $2, $3)
-          `,
-          [phoneNumber, firebaseUid, ownerUid]
-        );
+        if (req.email) {
+          await client.query(
+            `
+            INSERT INTO owners_email_numbers (
+              email_id,
+              firebase_uuid,
+              owner_id
+            ) VALUES ($1, $2, $3)
+            `,
+            [req.email, firebaseUid, ownerUid]
+          );
+        } else if (phoneNumber) {
+          await client.query(
+            `
+            INSERT INTO owners_mobile_numbers (
+              mobile_number,
+              firebase_uuid,
+              owner_id
+            ) VALUES ($1, $2, $3)
+            `,
+            [phoneNumber, firebaseUid, ownerUid]
+          );
+        } else {
+          await client.query("ROLLBACK");
+          return res.status(400).json({ error: "NO_IDENTITY_PROVIDED" });
+        }
 
         await client.query(
           `INSERT INTO device_tokens 
@@ -219,7 +246,9 @@ module.exports = function authRouter(app) {
         }
 
         const existsQuery = await db.query(
-          `SELECT 1 FROM doctors_mobile_numbers WHERE firebase_uuid = $1`,
+          `SELECT 1 FROM doctors_mobile_numbers WHERE firebase_uuid = $1
+           UNION
+           SELECT 1 FROM doctors_email_numbers WHERE firebase_uuid = $1`,
           [firebaseUid]
         );
 
@@ -241,28 +270,45 @@ module.exports = function authRouter(app) {
             address,
             is_vp,
             is_vd,
-            is_ait
+            is_ait,
+            email
           ) VALUES (
             $1, $2, ST_SetSRID(ST_MakePoint($3, $4), 4326)::geography,
-            $5, $6, $7, $8, $9, $10, $11
+            $5, $6, $7, $8, $9, $10, $11, $12
           )
           RETURNING id
           `,
-          [profilePhoto, fullName, location.lng, location.lat, sex, aadhar, dob, address, is_vp, is_vd, is_ait]
+          [profilePhoto, fullName, location.lng, location.lat, sex, aadhar, dob, address, is_vp, is_vd, is_ait, req.email || null]
         );
 
         const doctorUid = doctorCreateQuery.rows[0].id;
 
-        await client.query(
-          `
-          INSERT INTO doctors_mobile_numbers (
-            mobile_number,
-            firebase_uuid,
-            doctor_id
-          ) VALUES ($1, $2, $3)
-          `,
-          [phoneNumber, firebaseUid, doctorUid]
-        );
+        if (req.email) {
+          await client.query(
+            `
+            INSERT INTO doctors_email_numbers (
+              email_id,
+              firebase_uuid,
+              doctor_id
+            ) VALUES ($1, $2, $3)
+            `,
+            [req.email, firebaseUid, doctorUid]
+          );
+        } else if (phoneNumber) {
+          await client.query(
+            `
+            INSERT INTO doctors_mobile_numbers (
+              mobile_number,
+              firebase_uuid,
+              doctor_id
+            ) VALUES ($1, $2, $3)
+            `,
+            [phoneNumber, firebaseUid, doctorUid]
+          );
+        } else {
+          await client.query("ROLLBACK");
+          return res.status(400).json({ error: "NO_IDENTITY_PROVIDED" });
+        }
 
         const formatted_specs = [];
 
@@ -327,7 +373,9 @@ module.exports = function authRouter(app) {
     try {
       // Check owner
       const ownerResult = await db.query(
-        `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1`,
+        `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1
+         UNION
+         SELECT owner_id FROM owners_email_numbers WHERE firebase_uuid = $1`,
         [firebaseUid]
       );
 
@@ -344,7 +392,9 @@ module.exports = function authRouter(app) {
 
       // Check doctor
       const doctorResult = await db.query(
-        `SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid = $1`,
+        `SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid = $1
+         UNION
+         SELECT doctor_id FROM doctors_email_numbers WHERE firebase_uuid = $1`,
         [firebaseUid]
       );
 

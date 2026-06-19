@@ -16,7 +16,7 @@ async function resolveUser(firebaseUid, client) {
     const result = { owner_id: null, doctor_id: null };
 
     const ownerQ = await queryFn.query(
-        `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1`,
+        `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1 UNION SELECT owner_id FROM owners_email_numbers WHERE firebase_uuid = $1`,
         [firebaseUid]
     );
     if (ownerQ.rows.length > 0) {
@@ -24,7 +24,7 @@ async function resolveUser(firebaseUid, client) {
     }
 
     const doctorQ = await queryFn.query(
-        `SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid = $1`,
+        `SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid = $1 UNION SELECT doctor_id FROM doctors_email_numbers WHERE firebase_uuid = $1`,
         [firebaseUid]
     );
     if (doctorQ.rows.length > 0) {
@@ -113,7 +113,7 @@ module.exports = function (app) {
             await client.query("BEGIN");
 
             const ownerQuery = await client.query(
-                `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1;`,
+                `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1 UNION SELECT owner_id FROM owners_email_numbers WHERE firebase_uuid = $1;`,
                 [firebaseUid]
             );
 
@@ -611,24 +611,40 @@ module.exports = function (app) {
     app.patch("/api/appointments/:id/complete", firebaseAuth, async (req, res) => {
         const firebaseUid = req.firebaseUid;
         const appointmentId = req.params.id;
+        const { logs } = req.body;
+
+        if (!logs || !Array.isArray(logs)) {
+            return res.status(400).json({ error: "INVALID_LOGS_DATA" });
+        }
+
+        const client = await db.connect();
 
         try {
-            const user = await resolveUser(firebaseUid);
+            const user = await resolveUser(firebaseUid, client);
             if (!user || !user.doctor_id) {
+                client.release();
                 return res.status(403).json({ error: "PERMISSION_DENIED" });
             }
 
-            const auth = await fetchAndAuthorize(appointmentId, user, 'DOCTOR');
+            await client.query("BEGIN");
+
+            const auth = await fetchAndAuthorize(appointmentId, user, 'DOCTOR', client);
             if (!auth) {
+                await client.query("ROLLBACK");
+                client.release();
                 return res.status(404).json({ error: "APPOINTMENT_NOT_FOUND" });
             }
             if (auth.partyRole !== 'DOCTOR') {
+                await client.query("ROLLBACK");
+                client.release();
                 return res.status(403).json({ error: "PERMISSION_DENIED" });
             }
 
             const { appointment } = auth;
 
             if (appointment.status !== 'CONFIRMED') {
+                await client.query("ROLLBACK");
+                client.release();
                 return res.status(409).json({
                     error: "INVALID_STATE_TRANSITION",
                     current_status: appointment.status,
@@ -636,10 +652,41 @@ module.exports = function (app) {
                 });
             }
 
-            await db.query(
+            // Insert each log into the corresponding table
+            for (const log of logs) {
+                if (log.log_type === 'GEN_MED') {
+                    await client.query(
+                        `INSERT INTO med_logs (cattle_id, doctor_id, appointment_id, symptoms, diagnosis, treatment_type)
+                         VALUES ($1, $2, $3, $4, $5, $6)`,
+                        [log.cattle_id, user.doctor_id, appointmentId, log.symptoms, log.diagnosis, log.treatment_type]
+                    );
+                } else if (log.log_type === 'VACCINATION') {
+                    await client.query(
+                        `INSERT INTO vaccination_logs (cattle_id, doctor_id, appointment_id, vaccine_name, vaccination_cert)
+                         VALUES ($1, $2, $3, $4, $5)`,
+                        [log.cattle_id, user.doctor_id, appointmentId, log.vaccine_name, log.vaccination_cert || '']
+                    );
+                } else if (log.log_type === 'PREGNANCY') {
+                    await client.query(
+                        `INSERT INTO preg_logs (cattle_id, ai_tech_id, bull_id, appointment_id, status, insemination_date, pregnancy_check_date, expected_calving_date)
+                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                        [log.cattle_id, user.doctor_id, log.bull_id, appointmentId, log.status, log.insemination_date || null, log.pregnancy_check_date || null, log.expected_calving_date || null]
+                    );
+                }
+            }
+
+            await client.query(
                 `UPDATE doctors_appointments SET status = 'COMPLETED', updated_at = NOW() WHERE id = $1`,
                 [appointmentId]
             );
+
+            await client.query(
+                `UPDATE doctors SET completed_appointments_count = completed_appointments_count + 1 WHERE id = $1`,
+                [user.doctor_id]
+            );
+
+            await client.query("COMMIT");
+            client.release();
 
             // Notify the owner
             await createNotificationAndSendFCM(db, "OWNER", appointment.owner_id,
@@ -654,13 +701,140 @@ module.exports = function (app) {
             });
 
         } catch (error) {
+            await client.query("ROLLBACK");
+            client.release();
             console.error("Error in PATCH /appointments/:id/complete =>", error);
             return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
         }
     });
 
     // ========================================================================
-    // 8. GET APPOINTMENT DETAILS
+    // 8. GET ALL APPOINTMENTS FOR A USER
+    // GET /api/appointments/list/:role
+    // ========================================================================
+    app.get("/api/appointments/list/:role", firebaseAuth, async (req, res) => {
+        const firebaseUid = req.firebaseUid;
+        const role = req.params.role;
+
+        if (!role || !["doctor", "owner"].includes(role)) {
+            return res.status(400).json({ error: "INVALID_DATA" });
+        }
+        const limit = parseInt(req.query.limit, 10) || 20;
+        const offset = parseInt(req.query.offset, 10) || 0;
+
+        try {
+            let user_id;
+
+            if (role === "owner") {
+                const q = await db.query(
+                    `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1 UNION SELECT owner_id FROM owners_email_numbers WHERE firebase_uuid = $1`,
+                    [firebaseUid]
+                );
+                if (q.rows.length === 0) return res.status(403).json({ error: "NOT_AN_OWNER" });
+                user_id = q.rows[0].owner_id;
+            } else {
+                const q = await db.query(
+                    `SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid = $1 UNION SELECT doctor_id FROM doctors_email_numbers WHERE firebase_uuid = $1`,
+                    [firebaseUid]
+                );
+                if (q.rows.length === 0) return res.status(403).json({ error: "NOT_A_DOCTOR" });
+                user_id = q.rows[0].doctor_id;
+            }
+
+            const query = `
+                SELECT 
+                    da.id,
+                    da.doctor_id,
+                    da.owner_id,
+                    da.description_text,
+                    da.status,
+                    da.contact_shared,
+                    da.proposed_time,
+                    da.proposed_fees,
+                    da.proposed_by,
+                    da.confirmed_by_owner,
+                    da.confirmed_by_doctor,
+                    da.final_time,
+                    da.final_fees,
+                    da.updated_at,
+                    da.created_at,
+
+                    cattles_data.cattles,
+                    types_data.appointment_types,
+
+                    ${role === "doctor" ? `
+                    JSON_BUILD_OBJECT(
+                        'id', o.id,
+                        'full_name', o.full_name,
+                        'profile_photo', o.profile_photo,
+                        'address', o.address
+                    ) AS owner
+                    ` : `NULL AS owner`},
+
+                    ${role === "owner" ? `
+                    JSON_BUILD_OBJECT(
+                        'id', doc.id,
+                        'full_name', doc.full_name,
+                        'profile_photo', doc.profile_photo,
+                        'address', doc.address,
+                        'fees_schedule', doc.fees_schedule
+                    ) AS doctor
+                    ` : `NULL AS doctor`}
+
+                FROM doctors_appointments da
+
+                ${role === "doctor" ? `LEFT JOIN owners o ON da.owner_id = o.id` : ``}
+
+                ${role === "owner" ? `
+                LEFT JOIN doctors doc ON da.doctor_id = doc.id
+                ` : ``}
+
+                LEFT JOIN LATERAL (
+                    SELECT JSON_AGG(
+                        JSON_BUILD_OBJECT(
+                            'id', c.id,
+                            'name', c.name,
+                            'photo', c.photo,
+                            'breed', c.breed,
+                            'type', c.type
+                        )
+                    ) AS cattles
+                    FROM cattles_in_appointments cia
+                    JOIN cattles c ON c.id = cia.cattle_id
+                    WHERE cia.appointment_id = da.id
+                ) cattles_data ON TRUE
+
+                LEFT JOIN LATERAL (
+                    SELECT COALESCE(
+                        JSON_AGG(DISTINCT appointment_type),
+                        '[]'
+                    ) AS appointment_types
+                    FROM appointment_types_mapping atm
+                    WHERE atm.appointment_id = da.id
+                ) types_data ON TRUE
+
+                WHERE da.${role === "doctor" ? "doctor_id" : "owner_id"} = $1
+                ORDER BY da.created_at DESC
+                LIMIT $2 OFFSET $3;
+            `;
+
+            const result = await db.query(query, [user_id, limit, offset]);
+
+            return res.status(200).json({
+                data: result.rows,
+                hasMore: result.rows.length === limit
+            });
+
+        } catch (error) {
+            console.error("Error in GET /appointments/list/:role =>", error);
+            return res.status(500).json({
+                error: "INTERNAL_SERVER_ERROR"
+            });
+        }
+    });
+
+    // ========================================================================
+    // 9. GET APPOINTMENT DETAILS
     // GET /api/appointments/:id/:role
     // ========================================================================
     app.get("/api/appointments/:id/:role", firebaseAuth, async (req, res) => {
@@ -677,7 +851,7 @@ module.exports = function (app) {
 
             if (role === "owner") {
                 const q = await db.query(
-                    `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1`,
+                    `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1 UNION SELECT owner_id FROM owners_email_numbers WHERE firebase_uuid = $1`,
                     [firebaseUid]
                 );
                 if (q.rows.length === 0) {
@@ -686,7 +860,7 @@ module.exports = function (app) {
                 user_id = q.rows[0].owner_id;
             } else {
                 const q = await db.query(
-                    `SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid = $1`,
+                    `SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid = $1 UNION SELECT doctor_id FROM doctors_email_numbers WHERE firebase_uuid = $1`,
                     [firebaseUid]
                 );
                 if (q.rows.length === 0) {
@@ -728,27 +902,15 @@ module.exports = function (app) {
                     ` : `NULL AS owner`},
 
                     ${role === "owner" ? `
-                    CASE WHEN da.contact_shared = true THEN
                         JSON_BUILD_OBJECT(
                             'id', doc.id,
                             'full_name', doc.full_name,
                             'profile_photo', doc.profile_photo,
                             'address', doc.address,
-                            'email', doc.email,
-                            'phone', doc_phone.mobile_numbers,
-                            'fees_schedule', doc.fees_schedule
-                        )
-                    ELSE
-                        JSON_BUILD_OBJECT(
-                            'id', doc.id,
-                            'full_name', doc.full_name,
-                            'profile_photo', doc.profile_photo,
-                            'address', doc.address,
-                            'email', doc.email,
+                            'email', null,
                             'phone', null,
                             'fees_schedule', doc.fees_schedule
-                        )
-                    END AS doctor
+                        ) AS doctor
                     ` : `NULL AS doctor`}
 
                 FROM doctors_appointments da
@@ -784,32 +946,26 @@ module.exports = function (app) {
                         SELECT cattle_id,
                             JSON_AGG(
                                 JSON_BUILD_OBJECT(
-                                    'date', fl.log_date,
-                                    'slot', fl.time_of_day,
-                                    'data', abc.feed_data
+                                    'date', slot_groups.log_date,
+                                    'slot', slot_groups.time_of_day,
+                                    'data', slot_groups.feed_data
                                 )
-                                ORDER BY fl.log_date
+                                ORDER BY slot_groups.log_date
                             ) AS feed_data
-                        FROM feeding_logs fl
-
-                        LEFT JOIN LATERAL (
-                            SELECT JSON_AGG(
-                                JSON_BUILD_OBJECT (
-                                    'name', fc.name,
-                                    'quantity_g', flt.quantity_g
-                                )
-                            ) AS feed_data
-                             FROM feeding_logs flt 
-
-                             INNER JOIN feed_categories fc 
-                             ON fc.id = flt.feed_category_id
-
-                             WHERE flt.cattle_id = fl.cattle_id AND flt.log_date = fl.log_date AND flt.time_of_day = fl.time_of_day
-                        ) abc ON TRUE
-
-                        WHERE log_date >= NOW()::date - INTERVAL '30 days'
-                        GROUP BY cattle_id, fl.log_date, fl.time_of_day
-                        ORDER BY fl.log_date
+                        FROM (
+                            SELECT fl.cattle_id, fl.log_date, fl.time_of_day,
+                                JSON_AGG(
+                                    JSON_BUILD_OBJECT (
+                                        'name', fc.name,
+                                        'quantity_g', fl.quantity_g
+                                    )
+                                ) AS feed_data
+                            FROM feeding_logs fl
+                            INNER JOIN feed_categories fc ON fc.id = fl.feed_category_id
+                            WHERE fl.log_date >= NOW()::date - INTERVAL '30 days'
+                            GROUP BY fl.cattle_id, fl.log_date, fl.time_of_day
+                        ) slot_groups
+                        GROUP BY cattle_id
                     ) fl ON fl.cattle_id = c.id
 
                     LEFT JOIN (
@@ -826,8 +982,7 @@ module.exports = function (app) {
                             ) AS milk_data
                         FROM milk_extraction_logs mel
                         WHERE log_date >= NOW()::date - INTERVAL '30 days'
-                        GROUP BY cattle_id, mel.log_date, mel.time_of_day
-                        ORDER BY mel.log_date
+                        GROUP BY cattle_id
                     ) mel ON mel.cattle_id = c.id
 
                     WHERE cia.appointment_id = da.id

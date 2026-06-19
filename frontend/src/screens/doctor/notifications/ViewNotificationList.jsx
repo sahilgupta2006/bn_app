@@ -51,43 +51,45 @@ export default function ViewNotificationList({ route, navigation }) {
     const {notifications, unread, addNotification, removeNotification, updateNotification} = useAppContext();
     const user_type = route.params.user_type;
 
-    const fetchNotifications = async () => {
+    const [hasMore, setHasMore] = useState(true);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [offset, setOffset] = useState(0);
+    const LIMIT = 20;
+
+    const fetchNotifications = async (isLoadMore = false) => {
         if (!user_type || (user_type !== "DOCTOR" && user_type !== "OWNER")) return;
 
         try {
-            setRefreshing(true);
-            const data = await notificationsApi.getNotifications(user_type);
-            // Alert.alert("test", JSON.stringify(data));
-            for (const d of data) {
+            if (!isLoadMore && !firstLoad) setRefreshing(true);
+            const currentOffset = isLoadMore ? offset : 0;
+            const res = await notificationsApi.getNotifications(user_type, LIMIT, currentOffset);
+            
+            for (const d of res.data) {
                 addNotification(d);
             }
-
+            
+            setHasMore(res.hasMore);
+            setOffset(currentOffset + LIMIT);
         } catch (error) {
             Toast.show({type:'error', text1:t('err_fetch_notif'), text2:error.error || error.message, position: 'bottom'});
         } finally {
             setRefreshing(false);
+            setFirstLoad(false);
+            setLoadingMore(false);
         }
     };
 
     useEffect(() => {
-        const func = async () => {
-            if (!user_type || (user_type !== "DOCTOR" && user_type !== "OWNER")) return;
-
-            try {
-                setFirstLoad(true);
-                const data = await notificationsApi.getNotifications(user_type);
-                for (const d of data) {
-                    addNotification(d);
-                }
-            } catch (error) {
-                Toast.show({type:'error', text1:t('err_fetch_notif'), text2:error.error || error.message, position: 'bottom'});
-            } finally {
-                setFirstLoad(false);
-            }
-        };
-
-        func(); 
+        setFirstLoad(true);
+        fetchNotifications(false);
     }, []);
+
+    const handleLoadMore = () => {
+        if (!loadingMore && hasMore && !firstLoad && !refreshing) {
+            setLoadingMore(true);
+            fetchNotifications(true);
+        }
+    };
 
     const handleMarkRead = async (item) => {
         try {
@@ -136,8 +138,15 @@ export default function ViewNotificationList({ route, navigation }) {
                     refreshControl={
                         <RefreshControl
                             refreshing={refreshing}
-                            onRefresh={fetchNotifications}
+                            onRefresh={() => fetchNotifications(false)}
                         />
+                    }
+                    onEndReached={handleLoadMore}
+                    onEndReachedThreshold={0.5}
+                    ListFooterComponent={
+                        loadingMore ? (
+                            <ActivityIndicator size="small" color="#000" style={{ marginVertical: 16 }} />
+                        ) : null
                     }
                     renderItem={({ item }) => (
                         <NotificationItem

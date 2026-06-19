@@ -16,6 +16,7 @@ async function firebaseAuth(req, res, next) {
 
         req.firebaseUid = decoded.uid;
         req.phoneNumber = decoded.phone_number;
+        req.email = decoded.email;
 
         next();
     } catch (error) {
