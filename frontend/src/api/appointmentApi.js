@@ -17,6 +17,11 @@ export const appointmentApi = {
     return res.data;
   },
 
+  getAllAppointments: async (role) => {
+    const res = await apiClient.get(`/appointments/list/${role}`);
+    return res.data;
+  },
+
   // --- Lifecycle Endpoints ---
 
   acceptAppointment: async (appointmentId) => {
@@ -48,8 +53,8 @@ export const appointmentApi = {
     return res.data;
   },
 
-  completeAppointment: async (appointmentId) => {
-    const res = await apiClient.patch(`/appointments/${appointmentId}/complete`);
+  completeAppointment: async (appointmentId, logs = []) => {
+    const res = await apiClient.patch(`/appointments/${appointmentId}/complete`, { logs });
     return res.data;
   },
 };

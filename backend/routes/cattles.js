@@ -207,6 +207,8 @@ module.exports = function cattlesRoute(app) {
                 `
                 SELECT owner_id
                 FROM owners_mobile_numbers
+                WHERE firebase_uuid = $1 UNION SELECT owner_id
+                FROM owners_email_numbers
                 WHERE firebase_uuid = $1
                 `,
                 [firebaseUid]
@@ -424,6 +426,8 @@ module.exports = function cattlesRoute(app) {
                 `
                 SELECT owner_id
                 FROM owners_mobile_numbers
+                WHERE firebase_uuid = $1 UNION SELECT owner_id
+                FROM owners_email_numbers
                 WHERE firebase_uuid = $1
                 `,
                 [firebaseUid]

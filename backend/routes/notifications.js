@@ -13,8 +13,7 @@ module.exports = function (app) {
         try {
             if (user_type === "DOCTOR") {
                 const doctorQuery = await db.query(
-                    `SELECT doctor_id FROM doctors_mobile_numbers WHERE 
-                    firebase_uuid= $1;`,
+                    `SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid = $1 UNION SELECT doctor_id FROM doctors_email_numbers WHERE firebase_uuid = $1;`,
                     [firebaseUid]
                 );
 
@@ -35,8 +34,7 @@ module.exports = function (app) {
                 return res.status(200).json(rows);
             } else {
                 const ownerQuery = await db.query(
-                    `SELECT owner_id FROM owners_mobile_numbers WHERE 
-                    firebase_uuid= $1;`,
+                    `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1 UNION SELECT owner_id FROM owners_email_numbers WHERE firebase_uuid = $1;`,
                     [firebaseUid]
                 );
 
@@ -77,8 +75,7 @@ module.exports = function (app) {
         try {
             if (user_type === "DOCTOR") {
                 const doctorQuery = await db.query(
-                    `SELECT doctor_id FROM doctors_mobile_numbers WHERE 
-                    firebase_uuid= $1;`,
+                    `SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid = $1 UNION SELECT doctor_id FROM doctors_email_numbers WHERE firebase_uuid = $1;`,
                     [firebaseUid]
                 );
 
@@ -95,8 +92,7 @@ module.exports = function (app) {
                 else return res.status(404).json({error: "NOTIFICATION_NOT_FOUND"});
             } else {
                 const ownerQuery = await db.query(
-                    `SELECT owner_id FROM owners_mobile_numbers WHERE 
-                    firebase_uuid= $1;`,
+                    `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1 UNION SELECT owner_id FROM owners_email_numbers WHERE firebase_uuid = $1;`,
                     [firebaseUid]
                 );
 
@@ -131,8 +127,7 @@ module.exports = function (app) {
         try {
             if (user_type === "DOCTOR") {
                 const doctorQuery = await db.query(
-                    `SELECT doctor_id FROM doctors_mobile_numbers WHERE 
-                    firebase_uuid= $1;`,
+                    `SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid = $1 UNION SELECT doctor_id FROM doctors_email_numbers WHERE firebase_uuid = $1;`,
                     [firebaseUid]
                 );
 
@@ -153,8 +148,7 @@ module.exports = function (app) {
                 });
             } else {
                 const ownerQuery = await db.query(
-                    `SELECT owner_id FROM owners_mobile_numbers WHERE 
-                    firebase_uuid= $1;`,
+                    `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1 UNION SELECT owner_id FROM owners_email_numbers WHERE firebase_uuid = $1;`,
                     [firebaseUid]
                 );
 

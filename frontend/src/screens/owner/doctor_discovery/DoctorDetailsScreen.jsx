@@ -1,9 +1,10 @@
-import { StyleSheet, Text, View, Image, TouchableOpacity, ScrollView, Linking, Alert, ImageBackground } from "react-native";
+import { StyleSheet, View, Image, TouchableOpacity, ScrollView, Alert, ImageBackground, FlatList, ActivityIndicator } from "react-native";
 import { useEffect, useState } from "react";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 
 import AppText from "../../../components/AppText";
 import { useTranslation } from "react-i18next";
+import { ratingApi } from "../../../api/ratingApi";
 
 const FALLBACK_IMAGE = require("../../../assets/profile_placeholder.jpg");
 
@@ -11,30 +12,8 @@ export default function DoctorDetailsScreen({ route, navigation }) {
   const { t } = useTranslation();
   const { doctor } = route.params;
   const [str, setStr] = useState([]);
-
-  const openDialer = async (number) => {
-    const cleaned = number.replace(/\D/g, "");
-
-    const url = `tel:${cleaned}`;
-
-    try {
-      await Linking.openURL(url);
-    } catch (err) {
-      Alert.alert("Error", t('unable_open_dialer'));
-    }
-  };
-
-  const openWhatsApp = async (number) => {
-    const cleaned = number.replace(/\D/g, "");
-
-    const url = `https://wa.me/${cleaned}`;
-
-    try {
-      await Linking.openURL(url);
-    } catch (err) {
-      Alert.alert("Error", t('unable_open_whatsapp'));
-    }
-  };
+  const [reviews, setReviews] = useState([]);
+  const [loadingReviews, setLoadingReviews] = useState(true);
 
   const func = () => {
     let str = [];
@@ -44,14 +23,55 @@ export default function DoctorDetailsScreen({ route, navigation }) {
     setStr(str);
   };
 
-  useEffect(() => {func()}, []);
+  const fetchReviews = async () => {
+    try {
+      setLoadingReviews(true);
+      const data = await ratingApi.getDoctorReviews(doctor.id);
+      setReviews(data);
+    } catch (err) {
+      console.error("Error fetching reviews:", err);
+    } finally {
+      setLoadingReviews(false);
+    }
+  };
+
+  useEffect(() => { func(); fetchReviews(); }, []);
+
+  const renderStars = (rating) => {
+    const stars = [];
+    for (let i = 1; i <= 5; i++) {
+      stars.push(
+        <Icon
+          key={i}
+          name={i <= rating ? "star" : "star-outline"}
+          size={14}
+          color="#F59E0B"
+        />
+      );
+    }
+    return stars;
+  };
+
+  const formatDate = (dateStr) => {
+    return new Date(dateStr).toLocaleDateString(undefined, {
+      year: 'numeric', month: 'short', day: 'numeric'
+    });
+  };
+
+  const getServiceLabel = (event) => {
+    switch (event) {
+      case 'VACCINATION': return t('vaccination', 'Vaccination');
+      case 'ARTIFICIAL_INSEMINATION': return t('artificial_insemination', 'AI');
+      case 'MED_CONSULT': return t('med_consult', 'Consultation');
+      default: return event;
+    }
+  };
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
       
       {/* Header */}
       <View style={[styles.header, {flexDirection: "column"}]}>
-        {/* <Text>{doctor.profile_photo}</Text> */}
         <View style={styles.header}>
           <View style={styles.imageWrapper}>
             <ImageBackground
@@ -67,11 +87,21 @@ export default function DoctorDetailsScreen({ route, navigation }) {
               />
             </ImageBackground>
           </View>
-          <View style={{flexDirection: "column"}}>
-            <AppText style={styles.name}>{doctor.full_name}</AppText>
+          <View style={{flexDirection: "column", flex: 1}}>
+            <View style={{flexDirection: "row", alignItems: "center", flexWrap: "wrap"}}>
+              <AppText style={styles.name}>{doctor.full_name}</AppText>
+              {doctor.reviewed && (
+                <View style={styles.verifiedBadge}>
+                  <Icon name="shield-check" size={16} color="#FFFFFF" />
+                  <AppText style={styles.verifiedText}>{t('verified', 'Verified')}</AppText>
+                </View>
+              )}
+            </View>
             <AppText style={{color: "#2563EB", lineHeight: 15}}>{(str === "") ? t('vet_dr') : str}</AppText>
-            <View style={styles.ratingRow}> <Icon name="star" size={16} color="#F59E0B" /> 
-              <AppText style={styles.ratingText}>{doctor.rating}</AppText> 
+            <View style={styles.ratingRow}>
+              <Icon name="star" size={16} color="#F59E0B" /> 
+              <AppText style={styles.ratingText}>{doctor.rating}</AppText>
+              <AppText style={styles.ratingCount}>({doctor.rating_count || 0} {t('reviews', 'reviews')})</AppText>
             </View>
           </View>
         </View>
@@ -80,30 +110,8 @@ export default function DoctorDetailsScreen({ route, navigation }) {
       {/* Info Cards */}
       <View style={styles.infoCard}>
         <InfoRow icon="briefcase" label={t('speciality')} value={doctor.specifications ? doctor.specifications.join(" | ") : "N/A"} />
-        <View style={styles.infoRow}>
-          <Icon name="phone" size={20} color="#2563EB" />
-          <View style={{ marginLeft: 10, flex: 1 }}>
-            <AppText style={styles.infoLabel}>{t('mobile')}</AppText>
-
-            {doctor.mobile_numbers.map((num, index) => (
-              <View key={index} style={styles.phoneRow}>
-                <AppText style={styles.infoValue}>{num}</AppText>
-
-                <View style={styles.actionIcons}>
-                  <TouchableOpacity onPress={() => openDialer(num)}>
-                    <Icon name="phone-outline" size={20} color="#2563EB" />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity onPress={() => openWhatsApp(num)}>
-                    <Icon name="whatsapp" size={20} color="#25D366" />
-                  </TouchableOpacity>
-                </View>
-              </View>
-            ))}
-          </View>
-        </View>
-        <InfoRow icon="email" label="Email" value={doctor.email || "N/A"} />
         <InfoRow icon="map-marker" label="Address" value={doctor.address} />
+        <InfoRow icon="check-circle" label={t('completed_appointments', 'Completed Appointments')} value={doctor.completed_appointments_count || 0} />
       </View>
 
       {/* Fees Schedule / Rate Card */}
@@ -123,6 +131,50 @@ export default function DoctorDetailsScreen({ route, navigation }) {
           ))}
         </View>
       )}
+
+      {/* Reviews Section */}
+      <View style={styles.reviewsSection}>
+        <View style={styles.reviewsHeader}>
+          <Icon name="comment-text-multiple" size={20} color="#2563EB" />
+          <AppText style={styles.reviewsTitle}>{t('ratings_reviews', 'Ratings & Reviews')}</AppText>
+        </View>
+
+        {loadingReviews ? (
+          <ActivityIndicator size="small" color="#2563EB" style={{ marginVertical: 16 }} />
+        ) : reviews.length === 0 ? (
+          <View style={styles.noReviewsContainer}>
+            <Icon name="comment-remove-outline" size={36} color="#D1D5DB" />
+            <AppText style={styles.noReviewsText}>{t('no_reviews_yet', 'No reviews yet')}</AppText>
+          </View>
+        ) : (
+          reviews.map((review) => (
+            <View key={review.id} style={styles.reviewCard}>
+              <View style={styles.reviewTopRow}>
+                <View style={{flexDirection: "row", alignItems: "center", flex: 1}}>
+                  <View style={styles.reviewAvatar}>
+                    <AppText style={styles.reviewAvatarText}>
+                      {review.owner_name ? review.owner_name.charAt(0).toUpperCase() : "?"}
+                    </AppText>
+                  </View>
+                  <View style={{marginLeft: 10, flex: 1}}>
+                    <AppText style={styles.reviewOwnerName}>{review.owner_name || t('anonymous', 'Anonymous')}</AppText>
+                    <AppText style={styles.reviewDate}>{formatDate(review.created_at)}</AppText>
+                  </View>
+                </View>
+                <View style={styles.reviewServiceBadge}>
+                  <AppText style={styles.reviewServiceText}>{getServiceLabel(review.service_event)}</AppText>
+                </View>
+              </View>
+              <View style={{flexDirection: "row", marginTop: 8}}>
+                {renderStars(review.rating)}
+              </View>
+              {review.comment ? (
+                <AppText style={styles.reviewComment}>{review.comment}</AppText>
+              ) : null}
+            </View>
+          ))
+        )}
+      </View>
 
       {/* CTA */}
       <TouchableOpacity
@@ -183,23 +235,40 @@ const styles = StyleSheet.create({
     color: "#111827"
   },
 
-  type: {
-    fontSize: 13,
-    color: "#2563EB",
-    marginTop: 2
+  verifiedBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#10B981",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 12,
+    marginLeft: 8,
+  },
+
+  verifiedText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "700",
+    marginLeft: 3,
   },
 
   ratingRow: {
     flexDirection: "row",
     alignItems: "center",
-    // justifyContent: "center",
     marginTop: 0
   },
 
   ratingText: {
     marginLeft: 4,
     fontSize: 13,
-    color: "#111827"
+    color: "#111827",
+    fontWeight: "600",
+  },
+
+  ratingCount: {
+    marginLeft: 4,
+    fontSize: 12,
+    color: "#6B7280",
   },
 
   infoCard: {
@@ -231,7 +300,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#2563EB",
     paddingVertical: 14,
     borderRadius: 12,
-    alignItems: "center"
+    alignItems: "center",
+    marginBottom: 20,
   },
 
   buttonText: {
@@ -239,29 +309,112 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "600"
   },
-  phoneRow: {
-  flexDirection: "row",
-  alignItems: "center",
-  justifyContent: "space-between",
-  marginTop: 6
-},
 
-actionIcons: {
-  flexDirection: "row",
-  gap: 14
-},
+  imageWrapper: {
+    width: 100,
+    height: 100,
+    borderRadius: 10,
+    overflow: "hidden",
+    marginBottom: 6,
+    backgroundColor: "#EEE",
+  },
 
-imageWrapper: {
-  width: 100,
-  height: 100,
-  borderRadius: 10,
-  overflow: "hidden",
-  marginBottom: 6,
-  backgroundColor: "#EEE", // 👈 helps placeholder feel intentional
-},
+  image: {
+    width: "100%",
+    height: "100%",
+  },
 
-image: {
-  width: "100%",
-  height: "100%",
-},
+  /* Reviews */
+  reviewsSection: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 20,
+    elevation: 2,
+  },
+
+  reviewsHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+
+  reviewsTitle: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#111827",
+    marginLeft: 8,
+  },
+
+  noReviewsContainer: {
+    alignItems: "center",
+    paddingVertical: 20,
+  },
+
+  noReviewsText: {
+    color: "#9CA3AF",
+    fontSize: 14,
+    marginTop: 8,
+  },
+
+  reviewCard: {
+    backgroundColor: "#F9FAFB",
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: "#F3F4F6",
+  },
+
+  reviewTopRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+
+  reviewAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#E5E7EB",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  reviewAvatarText: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: "#4B5563",
+  },
+
+  reviewOwnerName: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#1F2937",
+  },
+
+  reviewDate: {
+    fontSize: 11,
+    color: "#9CA3AF",
+  },
+
+  reviewServiceBadge: {
+    backgroundColor: "#EEF2FF",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+
+  reviewServiceText: {
+    fontSize: 10,
+    fontWeight: "600",
+    color: "#4F46E5",
+  },
+
+  reviewComment: {
+    fontSize: 13,
+    color: "#374151",
+    marginTop: 8,
+    lineHeight: 18,
+  },
 });

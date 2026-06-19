@@ -327,8 +327,7 @@ export default function EditDoctorProfileScreen() {
         </View>
       </ScrollView>
 
-      <Field label={t('email')} value={form.email}
-        onChange={(v) => setForm((p) => ({ ...p, email: v }))} />
+
 
       <AppText style={styles.label}>{t('dob_label')}</AppText>
       <TouchableOpacity style={styles.dateInput} onPress={() => setShowDatePicker(true)}>

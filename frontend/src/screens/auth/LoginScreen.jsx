@@ -15,7 +15,7 @@ import { useTranslation } from "react-i18next";
 
 export default function LoginScreen({ route, navigation }) {
   const { role } = route.params;
-  const { login } = useAuth();
+  const { login, signInWithGoogle } = useAuth();
   const { t } = useTranslation();
 
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -90,7 +90,57 @@ export default function LoginScreen({ route, navigation }) {
     }
   }
 
+  async function handleGoogleLogin() {
+    setLoading(true);
 
+    try {
+      // 1. Google Auth via Context
+      const userCredential = await signInWithGoogle();
+      
+      // 2. Force token refresh
+      await userCredential.user.getIdToken(true);
+
+      // 3. Try backend login
+      const data = await authService.login();
+
+      if (data.roles?.includes(role)) {
+        await login(role);
+      } else {
+        Alert.alert(
+          "Account not found",
+          "No account exists for this Google account. Would you like to create a new account?",
+          [
+            { text: t('cancel'), style: "cancel" },
+            {
+              text: t('create_account'),
+              onPress: () => navigation.navigate("Signup", { role }),
+            },
+          ]
+        );
+      }
+    } catch (err) {
+      if (err.status === 404 && err.error === "USER_NOT_REGISTERED") {
+        Alert.alert(
+          "Account not found",
+          "No account exists for this Google account. Would you like to create a new account?",
+          [
+            { text: t('cancel'), style: "cancel" },
+            {
+              text: t('create_account'),
+              onPress: () => navigation.navigate("Signup", { role }),
+            },
+          ]
+        );
+        return;
+      }
+      
+      if (err.message !== 'Sign in was cancelled or failed.') {
+        Alert.alert("Login Failed", err.error || err.message || "Something went wrong");
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <KeyboardAvoidingView 
@@ -181,7 +231,7 @@ export default function LoginScreen({ route, navigation }) {
             </>
           ) : (
             <View style={styles.emailContainer}>
-              <TouchableOpacity style={styles.googleBtn} onPress={() => {}}>
+              <TouchableOpacity style={styles.googleBtn} onPress={handleGoogleLogin}>
                 <AppText style={styles.googleBtnText}>Sign in with Google</AppText>
               </TouchableOpacity>
             </View>

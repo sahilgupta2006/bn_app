@@ -17,10 +17,12 @@ import { useAuth } from "../../../context/AuthContext";
 
 import AppText from "../../../components/AppText";
 
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 
 import { launchImageLibrary } from "react-native-image-picker";
 import { updateProfile } from "@react-native-firebase/auth";
 import { uploadApi } from "../../../api/uploadApi";
+import { ratingApi } from "../../../api/ratingApi";
 import { useTranslation } from "react-i18next";
 
 /* ---------------- HELPERS ---------------- */
@@ -68,6 +70,7 @@ export default function DoctorProfileScreen() {
   const [modalPhoto, setModalPhoto] = useState(null);
 
   const [refreshing, setRefreshing] = useState(false);
+  const [reviews, setReviews] = useState([]);
 
   const DOCTOR_ROLE_LABELS = {
     is_vd: "Veterinary Doctor (VD)",
@@ -131,13 +134,49 @@ export default function DoctorProfileScreen() {
     try {
       setLoading(true);
       const data = await doctorApi.getMe();
-      // Alert.alert("test", JSON.stringify(data));
       setDoctor(data);
       setImageError(false);
+      // Fetch reviews for this doctor
+      try {
+        const reviewsData = await ratingApi.getDoctorReviews(data.id);
+        setReviews(reviewsData);
+      } catch (e) {
+        console.error("Error fetching reviews:", e);
+      }
     } catch {
       Alert.alert("Error", "Failed to load doctor profile");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const renderStars = (rating) => {
+    const stars = [];
+    for (let i = 1; i <= 5; i++) {
+      stars.push(
+        <Icon
+          key={i}
+          name={i <= rating ? "star" : "star-outline"}
+          size={14}
+          color="#F59E0B"
+        />
+      );
+    }
+    return stars;
+  };
+
+  const formatReviewDate = (dateStr) => {
+    return new Date(dateStr).toLocaleDateString(undefined, {
+      year: 'numeric', month: 'short', day: 'numeric'
+    });
+  };
+
+  const getServiceLabel = (event) => {
+    switch (event) {
+      case 'VACCINATION': return t('vaccination', 'Vaccination');
+      case 'ARTIFICIAL_INSEMINATION': return t('artificial_insemination', 'AI');
+      case 'MED_CONSULT': return t('med_consult', 'Consultation');
+      default: return event;
     }
   };
 
@@ -250,9 +289,28 @@ export default function DoctorProfileScreen() {
           </View>
         </TouchableOpacity>
 
-        <AppText style={styles.userName}>{doctor.full_name}</AppText>
-        <AppText style={styles.userSub}>{doctor.mobile_numbers.join(" | ") || t('no_phone')}</AppText>
+        <View style={{flexDirection: "row", alignItems: "center"}}>
+          <AppText style={styles.userName}>{doctor.full_name}</AppText>
+          {doctor.reviewed && (
+            <View style={styles.verifiedBadge}>
+              <Icon name="shield-check" size={14} color="#FFFFFF" />
+              <AppText style={styles.verifiedBadgeText}>{t('verified', 'Verified')}</AppText>
+            </View>
+          )}
+        </View>
+        <AppText style={styles.userSub}>{doctor.mobile_numbers?.join(" | ") || t('no_phone')}</AppText>
         <AppText style={styles.userSub}>{doctor.email || t('no_email')}</AppText>
+
+        {/* Rating Summary */}
+        <View style={styles.ratingBanner}>
+          <View style={{alignItems: "center"}}>
+            <AppText style={styles.ratingBigNumber}>{Number(doctor.rating || 0).toFixed(1)}</AppText>
+            <View style={{flexDirection: "row", marginTop: 2}}>
+              {renderStars(Math.round(Number(doctor.rating || 0)))}
+            </View>
+            <AppText style={styles.ratingSubtext}>{doctor.rating_count || 0} {t('reviews', 'reviews')}</AppText>
+          </View>
+        </View>
 
         <View style={styles.completionWrapper}>
           <View style={styles.completionHeader}>
@@ -330,6 +388,44 @@ export default function DoctorProfileScreen() {
         <AppText style={styles.cardText}>{t('licenses')}</AppText>
         <AppText style={styles.arrow}>›</AppText>
       </TouchableOpacity>
+
+      {/* ---------------- REVIEWS ---------------- */}
+      <View style={styles.infoSection}>
+        <AppText style={styles.sectionTitle}>{t('ratings_reviews', 'RATINGS & REVIEWS')}</AppText>
+        {reviews.length === 0 ? (
+          <View style={styles.noReviewsBox}>
+            <Icon name="comment-remove-outline" size={36} color="#D1D5DB" />
+            <AppText style={styles.noReviewsText}>{t('no_reviews_yet', 'No reviews yet')}</AppText>
+          </View>
+        ) : (
+          reviews.map((review) => (
+            <View key={review.id} style={styles.reviewCard}>
+              <View style={styles.reviewTopRow}>
+                <View style={{flexDirection: "row", alignItems: "center", flex: 1}}>
+                  <View style={styles.reviewAvatar}>
+                    <AppText style={styles.reviewAvatarLetter}>
+                      {review.owner_name ? review.owner_name.charAt(0).toUpperCase() : "?"}
+                    </AppText>
+                  </View>
+                  <View style={{marginLeft: 10, flex: 1}}>
+                    <AppText style={styles.reviewName}>{review.owner_name || t('anonymous', 'Anonymous')}</AppText>
+                    <AppText style={styles.reviewDate}>{formatReviewDate(review.created_at)}</AppText>
+                  </View>
+                </View>
+                <View style={styles.reviewServiceTag}>
+                  <AppText style={styles.reviewServiceTagText}>{getServiceLabel(review.service_event)}</AppText>
+                </View>
+              </View>
+              <View style={{flexDirection: "row", marginTop: 6}}>
+                {renderStars(review.rating)}
+              </View>
+              {review.comment ? (
+                <AppText style={styles.reviewComment}>{review.comment}</AppText>
+              ) : null}
+            </View>
+          ))
+        )}
+      </View>
 
       <TouchableOpacity style={styles.logoutButton} onPress={logout}>
         <AppText style={styles.logoutText}>{t('logout')}</AppText>
@@ -463,4 +559,107 @@ const styles = StyleSheet.create({
 
   modalPrimaryText: { color: "#FFF", fontWeight: "700" },
   modalSecondaryText: { color: "#6C727A", fontWeight: "600" },
+
+  /* VERIFIED BADGE */
+  verifiedBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#10B981",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 12,
+    marginLeft: 8,
+  },
+  verifiedBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "700",
+    marginLeft: 3,
+  },
+
+  /* RATING BANNER */
+  ratingBanner: {
+    marginTop: 16,
+    backgroundColor: "#FFFBEB",
+    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    borderWidth: 1,
+    borderColor: "#FDE68A",
+  },
+  ratingBigNumber: {
+    fontSize: 32,
+    fontWeight: "800",
+    color: "#F59E0B",
+  },
+  ratingSubtext: {
+    fontSize: 12,
+    color: "#92400E",
+    marginTop: 4,
+  },
+
+  /* REVIEWS */
+  noReviewsBox: {
+    alignItems: "center",
+    paddingVertical: 24,
+    backgroundColor: "#FFF",
+    borderRadius: 14,
+  },
+  noReviewsText: {
+    color: "#9CA3AF",
+    fontSize: 14,
+    marginTop: 8,
+  },
+  reviewCard: {
+    backgroundColor: "#FFF",
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: "#F3F4F6",
+  },
+  reviewTopRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  reviewAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#E5E7EB",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  reviewAvatarLetter: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: "#4B5563",
+  },
+  reviewName: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#1F2937",
+  },
+  reviewDate: {
+    fontSize: 11,
+    color: "#9CA3AF",
+  },
+  reviewServiceTag: {
+    backgroundColor: "#EEF2FF",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  reviewServiceTagText: {
+    fontSize: 10,
+    fontWeight: "600",
+    color: "#4F46E5",
+  },
+  reviewComment: {
+    fontSize: 13,
+    color: "#374151",
+    marginTop: 8,
+    lineHeight: 18,
+  },
 });

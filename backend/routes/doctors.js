@@ -11,7 +11,7 @@ const DOCTOR_SPECIALIZATIONS = require("../mappings/doctorsSpecifications");
 
 const DOCTOR_ALLOWED_FIELDS = new Set([
   "profile_photo",
-  "email",
+
   "address",
   "full_name",
   "dob",
@@ -43,6 +43,8 @@ module.exports = function doctorsRouter(app) {
         `
         SELECT doctor_id
         FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT doctor_id
+        FROM doctors_email_numbers
         WHERE firebase_uuid = $1
         `,
         [firebaseUid]
@@ -148,6 +150,8 @@ module.exports = function doctorsRouter(app) {
         `
         SELECT doctor_id
         FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT doctor_id
+        FROM doctors_email_numbers
         WHERE firebase_uuid = $1
         `,
         [firebaseUid]
@@ -168,7 +172,7 @@ module.exports = function doctorsRouter(app) {
           ARRAY_AGG(DISTINCT dmn.mobile_number) 
             FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers
         FROM doctors d
-        INNER JOIN doctors_mobile_numbers dmn
+        LEFT JOIN doctors_mobile_numbers dmn
           ON dmn.doctor_id = d.id
         LEFT JOIN doctors_specifications_mapping dsm
           ON d.id = dsm.doctor_id
@@ -212,6 +216,8 @@ module.exports = function doctorsRouter(app) {
         `
         SELECT doctor_id
         FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT doctor_id
+        FROM doctors_email_numbers
         WHERE firebase_uuid = $1
         `,
         [firebaseUid]
@@ -270,8 +276,7 @@ module.exports = function doctorsRouter(app) {
 
     try { 
       const ownerQuery = await db.query(`
-        SELECT owner_id FROM owners_mobile_numbers WHERE 
-        firebase_uuid = $1`,
+        SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1 UNION SELECT owner_id FROM owners_email_numbers WHERE firebase_uuid = $1`,
       [firebaseUid]);
 
       if (ownerQuery.rows.length === 0) {
@@ -288,15 +293,12 @@ module.exports = function doctorsRouter(app) {
           d.profile_photo,
           d.dob,
           d.sex,
-          d.email,
-          d.is_vp,
-          d.is_vd,
           d.is_ait,
           d.rating,
           d.address,
           d.created_at,
-          ARRAY_AGG(DISTINCT dmn.mobile_number)
-            FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers,
+          NULL AS email,
+          NULL AS mobile_numbers,
           ARRAY_AGG(DISTINCT ds.specification)
             FILTER (WHERE ds.specification IS NOT NULL) AS specifications
           FROM
@@ -338,6 +340,8 @@ module.exports = function doctorsRouter(app) {
       const ownerQuery = await db.query(
         `SELECT owner_id 
         FROM owners_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT owner_id 
+        FROM owners_email_numbers
         WHERE firebase_uuid = $1;`,
         [firebaseUid]
       );
@@ -390,6 +394,8 @@ module.exports = function doctorsRouter(app) {
       const ownerQuery = await db.query(
         `SELECT owner_id 
         FROM owners_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT owner_id 
+        FROM owners_email_numbers
         WHERE firebase_uuid = $1;`,
         [firebaseUid]
       );
@@ -431,6 +437,7 @@ module.exports = function doctorsRouter(app) {
     try {
       const doctorQuery = await db.query(
         `SELECT doctor_id FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT doctor_id FROM doctors_email_numbers
         WHERE firebase_uuid = $1;`,
         [firebaseUid]
       );
@@ -472,6 +479,7 @@ module.exports = function doctorsRouter(app) {
     try {
       const doctorQuery = await client.query(
         `SELECT doctor_id FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT doctor_id FROM doctors_email_numbers
         WHERE firebase_uuid = $1;`,
         [firebaseUid]
       );
@@ -537,6 +545,7 @@ module.exports = function doctorsRouter(app) {
     try {
       const doctorQuery = await db.query(
         `SELECT doctor_id FROM doctors_mobile_numbers
+        WHERE firebase_uuid = $1 UNION SELECT doctor_id FROM doctors_email_numbers
         WHERE firebase_uuid = $1;`,
         [firebaseUid]
       );
@@ -604,6 +613,7 @@ module.exports = function doctorsRouter(app) {
     try {
       const ownerQuery = await db.query(
         `SELECT owner_id FROM owners_mobile_numbers 
+        WHERE firebase_uuid = $1 UNION SELECT owner_id FROM owners_email_numbers 
         WHERE firebase_uuid = $1;`,
         [firebaseUid]
       );
@@ -625,17 +635,19 @@ module.exports = function doctorsRouter(app) {
         `SELECT d.id,
           d.full_name,
           d.profile_photo,
-          d.email,
-          d.is_vp,
-          d.is_ait,
           d.is_vd,
+          d.is_ait,
+          d.is_vp,
+          d.reviewed,
           d.rating,
+          d.rating_count,
+          d.completed_appointments_count,
           d.address,
           d.fees_schedule,
           ST_Y(d.location::geometry) AS lat,
           ST_X(d.location::geometry) AS lng,
-          ARRAY_AGG(DISTINCT dmn.mobile_number)
-            FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers,
+          NULL AS email,
+          NULL AS mobile_numbers,
           ARRAY_AGG(DISTINCT ds.specification)
             FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
           ST_Distance(
@@ -694,8 +706,8 @@ module.exports = function doctorsRouter(app) {
           query = `SELECT d.*, 
           ARRAY_AGG(DISTINCT ds.specification) 
             FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
-          ARRAY_AGG(DISTINCT dmn.mobile_number) 
-            FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers
+          NULL AS email,
+          NULL AS mobile_numbers
           FROM doctors d
           LEFT JOIN doctors_mobile_numbers dmn
             ON d.id = dmn.doctor_id
@@ -718,8 +730,8 @@ module.exports = function doctorsRouter(app) {
           query = `SELECT d.*, 
           ARRAY_AGG(DISTINCT ds.specification) 
             FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
-          ARRAY_AGG(DISTINCT dmn.mobile_number) 
-            FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers, 
+          NULL AS email,
+          NULL AS mobile_numbers, 
           ts_rank(d.search_vector_name, websearch_to_tsquery('english', $1)) AS rank
           FROM doctors d
           LEFT JOIN doctors_mobile_numbers dmn
@@ -738,8 +750,8 @@ module.exports = function doctorsRouter(app) {
           query = `SELECT d.*, 
           ARRAY_AGG(DISTINCT ds.specification) 
             FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
-          ARRAY_AGG(DISTINCT dmn.mobile_number) 
-            FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers, 
+          NULL AS email,
+          NULL AS mobile_numbers, 
           ts_rank(d.search_vector_name, websearch_to_tsquery('english', $1)) AS rank
           FROM doctors d
           LEFT JOIN doctors_mobile_numbers dmn

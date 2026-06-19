@@ -51,6 +51,8 @@ module.exports = function (app) {
             const ownerQuery = await client.query(
                 `SELECT owner_id 
                  FROM owners_mobile_numbers 
+                 WHERE firebase_uuid = $1 UNION SELECT owner_id 
+                 FROM owners_email_numbers 
                  WHERE firebase_uuid = $1`,
                 [firebaseUid]
             );
@@ -125,6 +127,8 @@ module.exports = function (app) {
             const ownerQuery = await db.query(
                 `SELECT owner_id 
                  FROM owners_mobile_numbers 
+                 WHERE firebase_uuid = $1 UNION SELECT owner_id 
+                 FROM owners_email_numbers 
                  WHERE firebase_uuid = $1`,
                 [firebaseUid]
             );
@@ -178,6 +182,8 @@ module.exports = function (app) {
             const ownerRes = await client.query(
                 `SELECT owner_id 
                 FROM owners_mobile_numbers 
+                WHERE firebase_uuid = $1 UNION SELECT owner_id 
+                FROM owners_email_numbers 
                 WHERE firebase_uuid = $1`,
                 [firebaseUid]
             );
@@ -271,6 +277,8 @@ module.exports = function (app) {
             const ownerRes = await client.query(
                 `SELECT owner_id 
                 FROM owners_mobile_numbers 
+                WHERE firebase_uuid = $1 UNION SELECT owner_id 
+                FROM owners_email_numbers 
                 WHERE firebase_uuid = $1`,
                 [firebaseUid]
             );

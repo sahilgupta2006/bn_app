@@ -83,9 +83,18 @@ const DoctorListCard = ({ doctor, navigation }) => {
             marginBottom: 4,
           }}
         >
-          <AppText numberOfLines={1} style={styles.cardName}>
-            {doctor.full_name}
-          </AppText>
+          <View style={{flexDirection: "row", alignItems: "center", flex: 1}}>
+            <AppText numberOfLines={1} style={[styles.cardName, { flexShrink: 1 }]}>
+              {doctor.full_name}
+            </AppText>
+            {doctor.reviewed && (
+              <Icon name="shield-check" size={14} color="#10B981" style={{marginLeft: 4}} />
+            )}
+            <View style={{flexDirection: "row", alignItems: "center", marginLeft: 8, backgroundColor: "#E5E7EB", paddingHorizontal: 4, borderRadius: 4}}>
+              <Icon name="check-circle" size={12} color="#10B981" />
+              <AppText style={{fontSize: 10, marginLeft: 2, color: "#374151"}}>{doctor.completed_appointments_count || 0}</AppText>
+            </View>
+          </View>
           <AppText style={styles.cardSub}>
             {Math.round(doctor.distance)} m
           </AppText>

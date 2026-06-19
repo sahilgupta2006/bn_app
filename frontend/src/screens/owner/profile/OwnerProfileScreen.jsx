@@ -244,6 +244,9 @@ export default function OwnerProfileScreen() {
         <AppText style={styles.userPhone}>
           {owner.mobile_numbers?.join(" | ") || t('phone_not_available')}
         </AppText>
+        <AppText style={styles.userPhone}>
+          {owner.email || t('no_email')}
+        </AppText>
 
         {/* -------- Profile Completion -------- */}
         <View style={styles.completionWrapper}>
