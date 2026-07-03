@@ -1,6 +1,6 @@
-// navigation/DoctorProfileStack.js
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { useTranslation } from "react-i18next";
 
 import DoctorProfileScreen from "../screens/doctor/profile/DoctorProfileScreen";
 import DoctorLicensesScreen from "../screens/doctor/licenses/DoctorLicensesListScreen";
@@ -14,6 +14,7 @@ const Stack = createNativeStackNavigator();
 
 export default function DoctorProfileStack() {
   const { LanguageModal, languageHeaderButton } = useLanguageModal();
+  const { t } = useTranslation();
 
   return (
     <>
@@ -27,7 +28,7 @@ export default function DoctorProfileStack() {
         <Stack.Screen
           name="DoctorProfile"
           component={DoctorProfileScreen}
-          options={{ title: "Profile" }}
+          options={{ title: t('nav_profile') }}
         />
 
         <Stack.Screen
@@ -45,7 +46,7 @@ export default function DoctorProfileStack() {
         <Stack.Screen
           name="EditDoctorProfile"
           component={EditDoctorProfileScreen}
-          options={{ title: "Edit Profile" }}
+          options={{ title: t('edit_your_profile') }}
         />
       </Stack.Navigator>
       <LanguageModal />

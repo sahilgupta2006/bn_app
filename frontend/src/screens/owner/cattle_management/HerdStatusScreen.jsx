@@ -86,7 +86,7 @@ export default function HerdStatusScreen({ navigation }) {
     try {
       const currentOffset = isLoadMore ? offset : 0;
       const res = await cattleApi.getMyCattles(LIMIT, currentOffset);
-      const newCattles = res.data || [];
+      const newCattles = res.cattles || [];
       
       if (isLoadMore) {
         setCattles(prev => [...prev, ...newCattles]);

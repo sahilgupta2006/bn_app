@@ -2,14 +2,47 @@ const multer = require("multer");
 const path = require("path");
 const { v4: uuidv4 } = require("uuid");
 const express = require("express");
+const fs = require("fs");
+const fileType = require("file-type");
 const firebaseAuth = require("../middlewares/firebaseAuth");
+const { generateDocToken, docAuth } = require("../middlewares/docAuth");
 
 /**
  * @param {import("express").Express} app
  */
 module.exports = (app) => {
+    app.use("/uploads/profile-photos", express.static("uploads/profile-photos"));
+    app.use("/uploads/cattle-photos", express.static("uploads/cattle-photos"));
 
-    app.use("/uploads", express.static("uploads"));
+    app.post("/api/documents/generate-view-token", firebaseAuth, (req, res) => {
+      const { url } = req.body;
+      if (!url) return res.status(400).json({ error: "URL is required" });
+      
+      try {
+        const parsed = new URL(url);
+        const docPath = parsed.pathname; // e.g. /api/documents/license-docs/123.pdf
+        const token = generateDocToken(docPath);
+        res.json({ token });
+      } catch (err) {
+        res.status(400).json({ error: "Invalid URL" });
+      }
+    });
+
+    app.get("/api/documents/:type/:filename", docAuth, (req, res) => {
+      const { type, filename } = req.params;
+      if (type !== "license-docs" && type !== "qualification-docs") {
+        return res.status(403).json({ error: "FORBIDDEN" });
+      }
+      
+      const safeFilename = path.basename(filename);
+      const filePath = path.resolve(__dirname, "../uploads", type, safeFilename);
+
+      if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ error: "NOT_FOUND" });
+      }
+
+      res.sendFile(filePath);
+    });
 
   // Multer storage config
   const profilePhotoStorage = multer.diskStorage({
@@ -114,10 +147,20 @@ module.exports = (app) => {
         });
       }
 
-      const photoUrl = `${req.protocol}://${req.get("host")}/uploads/profile-photos/${req.file.filename}`;
-      console.log(photoUrl);
-      return res.status(201).json({
-        photo_url: photoUrl,
+      fileType.fromFile(req.file.path).then((type) => {
+        if (!type || !type.mime.startsWith("image/")) {
+          fs.unlinkSync(req.file.path);
+          return res.status(400).json({ error: "INVALID_FILE_TYPE" });
+        }
+        
+        const photoUrl = `${req.protocol}://${req.get("host")}/uploads/profile-photos/${req.file.filename}`;
+        console.log(photoUrl);
+        return res.status(201).json({
+          photo_url: photoUrl,
+        });
+      }).catch((err) => {
+        fs.unlinkSync(req.file.path);
+        return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
       });
     }
   );
@@ -134,10 +177,19 @@ module.exports = (app) => {
         });
       }
 
-      const photoUrl = `${req.protocol}://${req.get("host")}/uploads/cattle-photos/${req.file.filename}`;
-
-      return res.status(201).json({
-        photo_url: photoUrl,
+      fileType.fromFile(req.file.path).then((type) => {
+        if (!type || !type.mime.startsWith("image/")) {
+          fs.unlinkSync(req.file.path);
+          return res.status(400).json({ error: "INVALID_FILE_TYPE" });
+        }
+        
+        const photoUrl = `${req.protocol}://${req.get("host")}/uploads/cattle-photos/${req.file.filename}`;
+        return res.status(201).json({
+          photo_url: photoUrl,
+        });
+      }).catch((err) => {
+        fs.unlinkSync(req.file.path);
+        return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
       });
     }
   );
@@ -154,10 +206,20 @@ module.exports = (app) => {
         });
       }
 
-      const docUrl = `${req.protocol}://${req.get("host")}/uploads/license-docs/${req.file.filename}`;
-
-      return res.status(201).json({
-        doc_url: docUrl,
+      fileType.fromFile(req.file.path).then((type) => {
+        if (!type || type.mime !== "application/pdf") {
+          fs.unlinkSync(req.file.path);
+          return res.status(400).json({ error: "INVALID_FILE_TYPE" });
+        }
+        
+        // We now point the client to the authenticated endpoint to view the document
+        const docUrl = `${req.protocol}://${req.get("host")}/api/documents/license-docs/${req.file.filename}`;
+        return res.status(201).json({
+          doc_url: docUrl,
+        });
+      }).catch((err) => {
+        fs.unlinkSync(req.file.path);
+        return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
       });
     }
   );
@@ -174,10 +236,20 @@ module.exports = (app) => {
         });
       }
 
-      const docUrl = `${req.protocol}://${req.get("host")}/uploads/qualification-docs/${req.file.filename}`;
-
-      return res.status(201).json({
-        doc_url: docUrl,
+      fileType.fromFile(req.file.path).then((type) => {
+        if (!type || type.mime !== "application/pdf") {
+          fs.unlinkSync(req.file.path);
+          return res.status(400).json({ error: "INVALID_FILE_TYPE" });
+        }
+        
+        // We now point the client to the authenticated endpoint to view the document
+        const docUrl = `${req.protocol}://${req.get("host")}/api/documents/qualification-docs/${req.file.filename}`;
+        return res.status(201).json({
+          doc_url: docUrl,
+        });
+      }).catch((err) => {
+        fs.unlinkSync(req.file.path);
+        return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
       });
     }
   );

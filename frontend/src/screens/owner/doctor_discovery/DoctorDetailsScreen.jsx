@@ -8,6 +8,22 @@ import { ratingApi } from "../../../api/ratingApi";
 
 const FALLBACK_IMAGE = require("../../../assets/profile_placeholder.jpg");
 
+const specTranslationKeys = {
+  "General Veterinary Practice": "spec_gen_vet",
+  "Field & On-Site Veterinary Treatment": "spec_field",
+  "Artificial Insemination (AI)": "spec_ai",
+  "Pregnancy Diagnosis (PD)": "spec_pd",
+  "Estrus / Heat Detection": "spec_estrus",
+  "Surgery": "spec_surgery",
+  "Infertility Treatment": "spec_infert",
+  "Semen Thawing": "spec_semen",
+  "Mastitis Diagnosis & Treatment": "spec_mastitis",
+  "Cattle Feed & Nutrition Planning": "spec_nutrition",
+  "Fracture & Orthopaedic Care": "spec_ortho",
+  "Livestock Health Certification": "spec_cert",
+  "Livestock Insurance Claim Audit": "spec_insur"
+};
+
 export default function DoctorDetailsScreen({ route, navigation }) {
   const { t } = useTranslation();
   const { doctor } = route.params;
@@ -135,9 +151,9 @@ export default function DoctorDetailsScreen({ route, navigation }) {
 
       {/* Info Cards */}
       <View style={styles.infoCard}>
-        <InfoRow icon="briefcase" label={t('speciality')} value={doctor.specifications ? doctor.specifications.join(" | ") : "N/A"} />
-        <InfoRow icon="map-marker" label="Address" value={doctor.address} />
-        <InfoRow icon="check-circle" label={t('completed_appointments', 'Completed Appointments')} value={doctor.completed_appointments_count || 0} />
+        <InfoRow icon="briefcase" label={t('speciality')} value={doctor.specifications ? doctor.specifications.map(s => t(specTranslationKeys[s] || s)).join(" | ") : t('n_a')} />
+        <InfoRow icon="map-marker" label={t('address_label')} value={doctor.address} />
+        <InfoRow icon="check-circle" label={t('completed_appointments')} value={doctor.completed_appointments_count || 0} />
       </View>
 
       {/* Fees Schedule / Rate Card */}
@@ -151,7 +167,7 @@ export default function DoctorDetailsScreen({ route, navigation }) {
           </View>
           {Object.entries(doctor.fees_schedule).map(([service, fee], idx) => (
             <View key={idx} style={{flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, paddingHorizontal: 10, borderBottomWidth: idx < Object.keys(doctor.fees_schedule).length - 1 ? 1 : 0, borderColor: '#f3f4f6'}}>
-              <AppText style={{color: '#374151', fontSize: 14}}>{service}</AppText>
+              <AppText style={{color: '#374151', fontSize: 14}}>{getServiceLabel(service)}</AppText>
               <AppText style={{fontWeight: 'bold', color: '#059669', fontSize: 14}}>₹{fee}</AppText>
             </View>
           ))}

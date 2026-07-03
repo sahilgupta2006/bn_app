@@ -65,7 +65,6 @@ module.exports = function (app) {
 
             if (ownerQuery.rows.length === 0) {
                 await client.query('ROLLBACK');
-                client.release();
                 return res.status(403).json({ error: "USER_NOT_OWNER" });
             }
             const owner_id = ownerQuery.rows[0].owner_id;
@@ -80,7 +79,6 @@ module.exports = function (app) {
 
             if (appointmentCheck.rows.length === 0) {
                 await client.query('ROLLBACK');
-                client.release();
                 return res.status(403).json({ error: "NO_COMPLETED_APPOINTMENT", message: "You can only rate a doctor after a completed appointment." });
             }
 
@@ -92,7 +90,6 @@ module.exports = function (app) {
 
             if (doctorCheck.rows.length === 0) {
                 await client.query('ROLLBACK');
-                client.release();
                 return res.status(404).json({ error: "DOCTOR_NOT_FOUND" });
             }
 
@@ -145,15 +142,15 @@ module.exports = function (app) {
             );
 
             await client.query('COMMIT');
-            client.release();
 
             return res.status(200).json({ message: "RATED_SUCCESSFULLY", new_rating: rating, overall_rating: newOverallRating });
 
         } catch (error) {
-            await client.query('ROLLBACK');
-            client.release();
+            try { await client.query('ROLLBACK'); } catch (rollbackError) {}
             console.error("Rating Error:", error);
             return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
+        } finally {
+            client.release();
         }
     });
 
@@ -161,7 +158,7 @@ module.exports = function (app) {
     // Returns all reviews for a doctor (public-ish — no owner contact info)
     app.get("/api/doctors/:doctor_id/reviews", firebaseAuth, async (req, res) => {
         const doctor_id = req.params.doctor_id;
-        const limit = parseInt(req.query.limit, 10) || 20;
+        const limit = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 20));
         const offset = parseInt(req.query.offset, 10) || 0;
 
         try {

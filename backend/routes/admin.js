@@ -123,35 +123,53 @@ module.exports = (app) => {
   // 2. Pending Verifications (Licenses & Qualifications)
   router.get('/pending-verifications', async (req, res) => {
     try {
-      // Get pending licenses
-      const licenses = await db.query(`
+      const page = Math.max(1, parseInt(req.query.page) || 1);
+      const limit = Math.max(1, Math.min(100, parseInt(req.query.limit) || 10));
+      const offset = (page - 1) * limit;
+
+      const countResult = await db.query(`
+        SELECT (
+          SELECT COUNT(*) FROM doctors_licenses WHERE verification_status = 'PENDING'
+        ) + (
+          SELECT COUNT(*) FROM doctors_qualifications WHERE verification_status = 'PENDING'
+        ) + (
+          SELECT COUNT(*) FROM doctors WHERE reviewed = FALSE
+        ) AS total
+      `);
+      const total = parseInt(countResult.rows[0].total);
+
+      const items = await db.query(`
         SELECT l.id, l.license_photo as doc_url, l.type as doc_type, l.created_at,
                d.full_name as doctor_name, d.id as doctor_id, 'LICENSE' as verification_type
         FROM doctors_licenses l
         JOIN doctors d ON l.doctor_id = d.id
         WHERE l.verification_status = 'PENDING'
-      `);
 
-      // Get pending qualifications
-      const qualifications = await db.query(`
+        UNION ALL
+
         SELECT q.id, q.proof_document as doc_url, q.degree_qualification as doc_type, q.created_at,
                d.full_name as doctor_name, d.id as doctor_id, 'QUALIFICATION' as verification_type
         FROM doctors_qualifications q
         JOIN doctors d ON q.doctor_id = d.id
         WHERE q.verification_status = 'PENDING'
-      `);
 
-      // Get unreviewed doctor profiles
-      const unreviewedDoctors = await db.query(`
+        UNION ALL
+
         SELECT id, '' as doc_url, 'Doctor Profile' as doc_type, created_at,
                full_name as doctor_name, id as doctor_id, 'DOCTOR_PROFILE' as verification_type
         FROM doctors
         WHERE reviewed = FALSE
-      `);
 
-      const allPending = [...licenses.rows, ...qualifications.rows, ...unreviewedDoctors.rows].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        ORDER BY created_at DESC
+        LIMIT $1 OFFSET $2
+      `, [limit, offset]);
 
-      res.status(200).json(allPending);
+      res.status(200).json({
+        data: items.rows,
+        total,
+        page,
+        limit
+      });
     } catch (err) {
       console.error(err);
       res.status(500).json({ error: 'Failed to fetch pending verifications' });
@@ -197,7 +215,7 @@ module.exports = (app) => {
   router.get('/owners', async (req, res) => {
     try {
       const page = parseInt(req.query.page) || 1;
-      const limit = parseInt(req.query.limit) || 10;
+      const limit = Math.max(1, Math.min(100, parseInt(req.query.limit) || 10));
       const search = req.query.search || '';
       const offset = (page - 1) * limit;
 
@@ -247,7 +265,7 @@ module.exports = (app) => {
   router.get('/doctors', async (req, res) => {
     try {
       const page = parseInt(req.query.page) || 1;
-      const limit = parseInt(req.query.limit) || 10;
+      const limit = Math.max(1, Math.min(100, parseInt(req.query.limit) || 10));
       const search = req.query.search || '';
       const offset = (page - 1) * limit;
 
@@ -366,7 +384,7 @@ module.exports = (app) => {
     try {
       const { id } = req.params;
       const page = Math.max(1, parseInt(req.query.page) || 1);
-      const limit = Math.max(1, parseInt(req.query.limit) || 10);
+      const limit = Math.max(1, Math.min(100, parseInt(req.query.limit) || 10));
       const offset = (page - 1) * limit;
 
       const countResult = await db.query('SELECT COUNT(*) FROM doctors_appointments WHERE doctor_id = $1', [id]);
@@ -393,7 +411,7 @@ module.exports = (app) => {
     try {
       const { id } = req.params;
       const page = Math.max(1, parseInt(req.query.page) || 1);
-      const limit = Math.max(1, parseInt(req.query.limit) || 10);
+      const limit = Math.max(1, Math.min(100, parseInt(req.query.limit) || 10));
       const offset = (page - 1) * limit;
 
       const countResult = await db.query('SELECT COUNT(*) FROM med_logs WHERE doctor_id = $1', [id]);
@@ -468,7 +486,7 @@ module.exports = (app) => {
     try {
       const { id } = req.params;
       const page = Math.max(1, parseInt(req.query.page) || 1);
-      const limit = Math.max(1, parseInt(req.query.limit) || 10);
+      const limit = Math.max(1, Math.min(100, parseInt(req.query.limit) || 10));
       const offset = (page - 1) * limit;
 
       const countResult = await db.query('SELECT COUNT(*) FROM cattles WHERE owner_id = $1', [id]);
@@ -488,7 +506,7 @@ module.exports = (app) => {
     try {
       const { id } = req.params;
       const page = Math.max(1, parseInt(req.query.page) || 1);
-      const limit = Math.max(1, parseInt(req.query.limit) || 10);
+      const limit = Math.max(1, Math.min(100, parseInt(req.query.limit) || 10));
       const offset = (page - 1) * limit;
 
       const countResult = await db.query('SELECT COUNT(*) FROM doctors_appointments WHERE owner_id = $1', [id]);
@@ -578,7 +596,7 @@ module.exports = (app) => {
   router.get('/cattles', async (req, res) => {
     try {
       const page = parseInt(req.query.page) || 1;
-      const limit = parseInt(req.query.limit) || 10;
+      const limit = Math.max(1, Math.min(100, parseInt(req.query.limit) || 10));
       const search = req.query.search || '';
       const offset = (page - 1) * limit;
 
@@ -650,7 +668,7 @@ module.exports = (app) => {
     try {
       const { id } = req.params;
       const page = Math.max(1, parseInt(req.query.page) || 1);
-      const limit = Math.max(1, parseInt(req.query.limit) || 10);
+      const limit = Math.max(1, Math.min(100, parseInt(req.query.limit) || 10));
       const offset = (page - 1) * limit;
 
       const countResult = await db.query('SELECT COUNT(*) FROM feeding_logs WHERE cattle_id = $1', [id]);
@@ -677,7 +695,7 @@ module.exports = (app) => {
     try {
       const { id } = req.params;
       const page = Math.max(1, parseInt(req.query.page) || 1);
-      const limit = Math.max(1, parseInt(req.query.limit) || 10);
+      const limit = Math.max(1, Math.min(100, parseInt(req.query.limit) || 10));
       const offset = (page - 1) * limit;
 
       const countResult = await db.query('SELECT COUNT(*) FROM milk_extraction_logs WHERE cattle_id = $1', [id]);
@@ -703,7 +721,7 @@ module.exports = (app) => {
     try {
       const { id } = req.params;
       const page = Math.max(1, parseInt(req.query.page) || 1);
-      const limit = Math.max(1, parseInt(req.query.limit) || 10);
+      const limit = Math.max(1, Math.min(100, parseInt(req.query.limit) || 10));
       const offset = (page - 1) * limit;
 
       const countResult = await db.query('SELECT COUNT(*) FROM cattles_in_appointments WHERE cattle_id = $1', [id]);

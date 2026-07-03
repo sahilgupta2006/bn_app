@@ -2,7 +2,7 @@ CREATE DATABASE bn_app;
 
 \c bn_app;
 
--- 1. EXTENSION AND ENUM
+
 CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
@@ -100,18 +100,19 @@ UPDATE "doctors"
 SET "search_vector_name" =
     "to_tsvector"('english', coalesce("full_name", ''));
 
-CREATE FUNCTION "doctors_search_vector_name_update()" RETURNS trigger AS $$
+CREATE OR REPLACE FUNCTION doctors_search_vector_name_update()
+RETURNS trigger AS $$
 BEGIN
-  "NEW"."search_vector_name" :=
-    "to_tsvector"('english', coalesce(NEW.full_name, ''));
-  RETURN "NEW";
+  NEW.search_vector_name :=
+    to_tsvector('english', coalesce(NEW.full_name, ''));
+  RETURN NEW;
 END;
-$$ LANGUAGE "plpgsql";
+$$ LANGUAGE plpgsql;
 
-CREATE TRIGGER "doctors_search_vector_name_trigger"
-BEFORE INSERT OR UPDATE ON "doctors"
+CREATE TRIGGER doctors_search_vector_name_trigger
+BEFORE INSERT OR UPDATE ON doctors
 FOR EACH ROW
-EXECUTE FUNCTION "doctors_search_vector_name_update()";
+EXECUTE FUNCTION doctors_search_vector_name_update();
 
 CREATE INDEX idx_doctors_search_vector_name
 ON doctors
@@ -126,14 +127,16 @@ CREATE TABLE IF NOT EXISTS "owners_mobile_numbers" (
     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     "mobile_number" VARCHAR(15) UNIQUE NOT NULL,
     "firebase_uuid" TEXT NOT NULL UNIQUE,
-    "owner_id" UUID NOT NULL REFERENCES "owners"("id") ON DELETE CASCADE
+    "owner_id" UUID NOT NULL REFERENCES "owners"("id") ON DELETE CASCADE,
+    "is_primary" BOOLEAN DEFAULT false
 ); 
 
 CREATE TABLE IF NOT EXISTS "doctors_mobile_numbers" (
     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     "mobile_number" VARCHAR(15) UNIQUE NOT NULL,
     "firebase_uuid" TEXT NOT NULL UNIQUE,
-    "doctor_id" UUID NOT NULL REFERENCES "doctors"("id") ON DELETE CASCADE
+    "doctor_id" UUID NOT NULL REFERENCES "doctors"("id") ON DELETE CASCADE,
+    "is_primary" BOOLEAN DEFAULT false
 ); 
 
 CREATE TABLE IF NOT EXISTS "doctors_email_numbers" (
@@ -499,3 +502,22 @@ CREATE INDEX IF NOT EXISTS "idx_notifications" ON "notifications"("user_type", "
 CREATE INDEX idx_notifications_unread 
 ON notifications(user_type, user_id) 
 WHERE read = FALSE;
+
+CREATE UNIQUE INDEX unique_primary_owner_phone ON owners_mobile_numbers (owner_id) WHERE is_primary = true;
+CREATE UNIQUE INDEX unique_primary_doctor_phone ON doctors_mobile_numbers (doctor_id) WHERE is_primary = true;
+
+-- GIST Spatial index on doctors location for nearby searches
+CREATE INDEX IF NOT EXISTS idx_doctors_location_gist ON doctors USING GIST (location);
+
+-- Trigram GIN indexes for fuzzy search on cattle details
+CREATE INDEX IF NOT EXISTS idx_cattles_name_trgm ON cattles USING gin (name gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_cattles_tag_id_trgm ON cattles USING gin (tag_id gin_trgm_ops);
+
+-- Composite indexes for daily/weekly analytics logs
+CREATE INDEX IF NOT EXISTS idx_feeding_logs_cattle_date ON feeding_logs (cattle_id, log_date DESC);
+CREATE INDEX IF NOT EXISTS idx_milk_extraction_logs_cattle_date ON milk_extraction_logs (cattle_id, log_date DESC);
+
+-- B-Tree indexes for foreign keys in frequently loaded listings
+CREATE INDEX IF NOT EXISTS idx_doctors_appointments_doctor ON doctors_appointments (doctor_id);
+CREATE INDEX IF NOT EXISTS idx_cattles_owner ON cattles (owner_id);
+

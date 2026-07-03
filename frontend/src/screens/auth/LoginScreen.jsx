@@ -6,6 +6,7 @@ import {
 import auth from '@react-native-firebase/auth';
 import { authService } from '../../api/authService';
 import { useAuth } from "../../context/AuthContext";
+import PhoneInput from '../../components/PhoneInput';
 
 import AppText from '../../components/AppText';
 
@@ -166,7 +167,7 @@ export default function LoginScreen({ route, navigation }) {
             </AppText>
             <AppText style={styles.subtitle}>
               {loginMethod === 'email'
-                ? 'Sign in to your account using Google'
+                ? t('signin_google_desc')
                 : (!confirm 
                     ? (role === 'owner' ? t('entering_owner') : t('entering_doctor'))
                     : `${t('code_sent_to')} ${phoneNumber}`)}
@@ -180,7 +181,7 @@ export default function LoginScreen({ route, navigation }) {
                 onPress={() => setLoginMethod('phone')}
               >
                 <AppText style={[styles.toggleText, loginMethod === 'phone' && styles.toggleTextActive]}>
-                  Phone Number
+                  {t('phone_number')}
                 </AppText>
               </TouchableOpacity>
               <TouchableOpacity 
@@ -188,7 +189,7 @@ export default function LoginScreen({ route, navigation }) {
                 onPress={() => setLoginMethod('email')}
               >
                 <AppText style={[styles.toggleText, loginMethod === 'email' && styles.toggleTextActive]}>
-                  Email
+                  {t('email')}
                 </AppText>
               </TouchableOpacity>
             </View>
@@ -198,15 +199,22 @@ export default function LoginScreen({ route, navigation }) {
             <>
               <View style={styles.inputCard}>
                 <AppText style={styles.label}>{!confirm ? t('phone_number') : t('otp_code')}</AppText>
-                <TextInput 
-                  placeholder={!confirm ? "+91 98765 43210" : "123456"} 
-                  value={!confirm? phoneNumber : code}
-                  placeholderTextColor="#A0A5AB"
-                  keyboardType="phone-pad"
-                  onChangeText={!confirm ? setPhoneNumber : setCode} 
-                  style={styles.input}
-                  autoFocus={true}
-                />
+                {!confirm ? (
+                  <PhoneInput 
+                    value={phoneNumber} 
+                    onChangeFormattedText={setPhoneNumber} 
+                  />
+                ) : (
+                  <TextInput 
+                    style={styles.input} 
+                    placeholder="123456" 
+                    value={code}
+                    placeholderTextColor="#A0A5AB"
+                    keyboardType="number-pad"
+                    onChangeText={setCode}
+                    autoFocus={true}
+                  />
+                )}
               </View>
 
               <TouchableOpacity 
@@ -232,7 +240,7 @@ export default function LoginScreen({ route, navigation }) {
           ) : (
             <View style={styles.emailContainer}>
               <TouchableOpacity style={styles.googleBtn} onPress={handleGoogleLogin}>
-                <AppText style={styles.googleBtnText}>Sign in with Google</AppText>
+                <AppText style={styles.googleBtnText}>{t('signin_google')}</AppText>
               </TouchableOpacity>
             </View>
           )}

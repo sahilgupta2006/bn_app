@@ -1,7 +1,7 @@
-// navigation/DoctorTabs.js
 import React from "react";
 import { Text } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { useTranslation } from "react-i18next";
 
 import DoctorHomeStack from "./DoctorHomeStack";
 import DoctorProfileStack from "./DoctorProfileStack";
@@ -19,6 +19,7 @@ export default function DoctorTabs() {
 
   const insets = useSafeAreaInsets();
   const { LanguageModal, languageHeaderButton } = useLanguageModal();
+  const { t } = useTranslation();
 
   return (
     <>
@@ -41,7 +42,7 @@ export default function DoctorTabs() {
           component={DoctorHomeStack}
           options={{
             headerShown: false,
-            title: "Home",
+            title: t('nav_home'),
             tabBarIcon: ({ focused }) => (
               <HomeIcon size={26} />
             ),
@@ -52,7 +53,7 @@ export default function DoctorTabs() {
           name="DoctorProfileTab"
           component={DoctorProfileStack}
           options={{
-            title: "Profile",
+            title: t('nav_profile'),
             tabBarIcon: ({ focused }) => (
               <DoctorIcon size={26} />
             ),

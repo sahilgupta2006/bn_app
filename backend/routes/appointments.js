@@ -177,13 +177,12 @@ module.exports = function (app) {
 
         } catch (err) {
             f = false;
-            await client.query("ROLLBACK");
+            try { await client.query("ROLLBACK"); } catch (rollbackError) {}
             console.error(err);
-            client.release();
             return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
+        } finally {
+            client.release();
         }
-        
-        client.release();
         if (f) {
             const success = await createNotificationAndSendFCM(db, "DOCTOR",
                 doctor_id, "A cattle owner has requested a consultation.", {
@@ -413,7 +412,6 @@ module.exports = function (app) {
         try {
             const user = await resolveUser(firebaseUid, client);
             if (!user) {
-                client.release();
                 return res.status(403).json({ error: "USER_NOT_FOUND" });
             }
 
@@ -424,7 +422,6 @@ module.exports = function (app) {
             const auth = await fetchAndAuthorize(appointmentId, user, expectedRole, client);
             if (!auth) {
                 await client.query("ROLLBACK");
-                client.release();
                 return res.status(403).json({ error: "PERMISSION_DENIED" });
             }
             const partyRole = auth.partyRole;
@@ -437,7 +434,6 @@ module.exports = function (app) {
 
             if (lockResult.rows.length === 0) {
                 await client.query("ROLLBACK");
-                client.release();
                 return res.status(404).json({ error: "APPOINTMENT_NOT_FOUND" });
             }
 
@@ -446,7 +442,6 @@ module.exports = function (app) {
             // Must be in NEGOTIATING state
             if (appointment.status !== 'NEGOTIATING') {
                 await client.query("ROLLBACK");
-                client.release();
                 return res.status(409).json({
                     error: "INVALID_STATE_TRANSITION",
                     current_status: appointment.status,
@@ -457,7 +452,6 @@ module.exports = function (app) {
             // Must have an active proposal
             if (!appointment.proposed_time || appointment.proposed_fees === null || appointment.proposed_fees === undefined) {
                 await client.query("ROLLBACK");
-                client.release();
                 return res.status(409).json({
                     error: "NO_ACTIVE_PROPOSAL",
                     message: "Cannot confirm without an active proposal"
@@ -494,7 +488,6 @@ module.exports = function (app) {
                 );
 
                 await client.query("COMMIT");
-                client.release();
 
                 // Notify BOTH parties
                 await createNotificationAndSendFCM(db, "OWNER", appointment.owner_id,
@@ -519,7 +512,6 @@ module.exports = function (app) {
             } else {
                 // Only one side confirmed
                 await client.query("COMMIT");
-                client.release();
 
                 // Notify the OTHER party that one side confirmed
                 const targetRole = partyRole === 'OWNER' ? 'DOCTOR' : 'OWNER';
@@ -541,10 +533,11 @@ module.exports = function (app) {
             }
 
         } catch (error) {
-            await client.query("ROLLBACK");
-            client.release();
+            try { await client.query("ROLLBACK"); } catch (rollbackError) {}
             console.error("Error in POST /appointments/:id/confirm =>", error);
             return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
+        } finally {
+            client.release();
         }
     });
 
@@ -622,7 +615,6 @@ module.exports = function (app) {
         try {
             const user = await resolveUser(firebaseUid, client);
             if (!user || !user.doctor_id) {
-                client.release();
                 return res.status(403).json({ error: "PERMISSION_DENIED" });
             }
 
@@ -631,12 +623,10 @@ module.exports = function (app) {
             const auth = await fetchAndAuthorize(appointmentId, user, 'DOCTOR', client);
             if (!auth) {
                 await client.query("ROLLBACK");
-                client.release();
                 return res.status(404).json({ error: "APPOINTMENT_NOT_FOUND" });
             }
             if (auth.partyRole !== 'DOCTOR') {
                 await client.query("ROLLBACK");
-                client.release();
                 return res.status(403).json({ error: "PERMISSION_DENIED" });
             }
 
@@ -644,7 +634,6 @@ module.exports = function (app) {
 
             if (appointment.status !== 'CONFIRMED') {
                 await client.query("ROLLBACK");
-                client.release();
                 return res.status(409).json({
                     error: "INVALID_STATE_TRANSITION",
                     current_status: appointment.status,
@@ -686,7 +675,6 @@ module.exports = function (app) {
             );
 
             await client.query("COMMIT");
-            client.release();
 
             // Notify the owner
             await createNotificationAndSendFCM(db, "OWNER", appointment.owner_id,
@@ -701,10 +689,11 @@ module.exports = function (app) {
             });
 
         } catch (error) {
-            await client.query("ROLLBACK");
-            client.release();
+            try { await client.query("ROLLBACK"); } catch (rollbackError) {}
             console.error("Error in PATCH /appointments/:id/complete =>", error);
             return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
+        } finally {
+            client.release();
         }
     });
 

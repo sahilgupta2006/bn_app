@@ -165,7 +165,7 @@ export default function DoctorHomeScreen({navigation}) {
 
         <View style={styles.greetingWrapper}>
           <AppText style={styles.greetingText}>
-            Namaste, Dr. {doctor.full_name.split(" ")[0]}! 👋
+            {t('namaste')}, Dr. {doctor.full_name.split(" ")[0]}! 👋
           </AppText>
         </View>
 
