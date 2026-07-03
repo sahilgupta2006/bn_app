@@ -141,6 +141,11 @@ export default function FindDoctorsScreen({ navigation }) {
   const [loadingMoreSearch, setLoadingMoreSearch] = useState(false);
   const [searchOffset, setSearchOffset] = useState(0);
 
+  const [allDoctors, setAllDoctors] = useState([]);
+  const [hasMoreAll, setHasMoreAll] = useState(true);
+  const [loadingMoreAll, setLoadingMoreAll] = useState(false);
+  const [allOffset, setAllOffset] = useState(0);
+
   const [favoriteDoctors, setFavoriteDoctors] = useState([]);
 
   const LIMIT = 20;
@@ -254,10 +259,36 @@ export default function FindDoctorsScreen({ navigation }) {
     loadFavorites();
   }, []);
 
-  useEffect(() => {
-    if (!coords.lat || !coords.lng || !range) return;
-    loadNearby(false);
-  }, [coords, range]);
+    const loadAllDoctors = async (isLoadMore = false) => {
+        if (isLoadMore && loadingMoreAll) return;
+        
+        try {
+          const currentOffset = isLoadMore === true ? allOffset : 0;
+          if (isLoadMore === true) setLoadingMoreAll(true);
+          else setRefreshing(true);
+
+          const res = await doctorApi.getAllDoctors(LIMIT, currentOffset);
+          
+          if (isLoadMore === true) {
+              setAllDoctors(prev => [...prev, ...res.data]);
+          } else {
+              setAllDoctors(res.data);
+          }
+          setHasMoreAll(res.hasMore);
+          setAllOffset(currentOffset + LIMIT);
+        } catch (e) {
+          Alert.alert("Error", t('err_fetch_doctors', 'Failed to fetch doctors'));
+        } finally {
+          if (isLoadMore === true) setLoadingMoreAll(false);
+          else setRefreshing(false);
+        }
+    };
+
+    useEffect(() => {
+      if (!coords.lat || !coords.lng || !range) return;
+      loadNearby(false);
+      loadAllDoctors(false);
+    }, [coords, range]);
 
   const handleLoadMore = () => {
       if (searchResults.length > 0) {
@@ -265,9 +296,8 @@ export default function FindDoctorsScreen({ navigation }) {
               handleSearchString(true);
           }
       } else {
-          if (!coords.lat || !coords.lng) return;
-          if (!loadingMoreNearby && hasMoreNearby) {
-              loadNearby(true);
+          if (!loadingMoreAll && hasMoreAll) {
+              loadAllDoctors(true);
           }
       }
   };
@@ -281,7 +311,7 @@ export default function FindDoctorsScreen({ navigation }) {
     
   }
 
-  const SECTIONS = ["HEADER", "FAVORITES", "TITLE", "NEARBY"];
+  const SECTIONS = ["HEADER", "FAVORITES", "TITLE", "NEARBY", "ALL_TITLE", "ALL_DOCTORS"];
   const DOCTOR_SPECS = [
     t('spec_gen_vet'),
     t('spec_field'),
@@ -393,20 +423,46 @@ export default function FindDoctorsScreen({ navigation }) {
             
           </View>
         );
-        else return;
+        else return null;
 
-      case "NEARBY":
-        if (searchResults.length === 0) return (
-          <FlatList
-            scrollEnabled={false}
-            data={nearbyDoctors}
-            keyExtractor={(item, i) => `${item.phone_number}-${i}`}
-            renderItem={({ item }) => (
-              <DoctorListCard doctor={item} navigation={navigation} />
-            )}
-          />
-        );
-        else return;
+        case "NEARBY":
+          if (searchResults.length === 0) return (
+            <FlatList
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              data={nearbyDoctors}
+              keyExtractor={(item, i) => `${item.phone_number}-${i}`}
+              renderItem={({ item }) => (
+                <DoctorCard doctor={item} navigation={navigation} />
+              )}
+              onEndReached={() => {
+                  if (hasMoreNearby && !loadingMoreNearby) loadNearby(true);
+              }}
+              onEndReachedThreshold={0.5}
+            />
+          );
+          else return null;
+
+        case "ALL_TITLE":
+          if (searchResults.length === 0) return (
+            <View style={styles.titleRow}>
+              <AppText style={styles.sectionTitle}>{t('all_doctors', 'All Doctors')}</AppText>
+            </View>
+          );
+          else return null;
+
+        case "ALL_DOCTORS":
+          if (searchResults.length === 0) return (
+            <FlatList
+              scrollEnabled={false}
+              data={allDoctors}
+              keyExtractor={(item, i) => `${item.phone_number}-all-${i}`}
+              renderItem={({ item }) => (
+                <DoctorListCard doctor={item} navigation={navigation} />
+              )}
+            />
+          );
+          else return null;
 
       default:
         return null;

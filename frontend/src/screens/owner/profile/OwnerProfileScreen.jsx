@@ -106,7 +106,9 @@ export default function OwnerProfileScreen() {
   const selectImageFromLibrary = async () => {
     const options = {
       mediaType: 'photo',
-      quality: 1
+      quality: 0.7,
+      maxWidth: 1024,
+      maxHeight: 1024
     };
 
     const response = await launchImageLibrary(options);
@@ -115,6 +117,10 @@ export default function OwnerProfileScreen() {
       Alert.alert("Error while picking image", response.error);
     } else if (!response.didCancel) {
       const meta = response.assets?.[0];
+      if (meta && meta.fileSize > 5 * 1024 * 1024) {
+        Alert.alert("File Too Large", "Even after compression, this image is too large (over 5MB). Please select a smaller photo.");
+        return;
+      }
       setModalPhoto(meta);
     }
   };
@@ -242,7 +248,7 @@ export default function OwnerProfileScreen() {
         <AppText style={styles.userName}>{owner.full_name}</AppText>
 
         <AppText style={styles.userPhone}>
-          {owner.mobile_numbers?.join(" | ") || t('phone_not_available')}
+          {owner.mobile_numbers?.map(p => p.number).join(" | ") || t('phone_not_available')}
         </AppText>
         <AppText style={styles.userPhone}>
           {owner.email || t('no_email')}
@@ -277,11 +283,11 @@ export default function OwnerProfileScreen() {
       <View style={styles.infoSection}>
         <InfoRow label={t('address_label')} value={owner.address} />
         <InfoRow label={t('dob_label')} value={formatDob(owner.dob)} />
-        <InfoRow label={t('sex_label')} value={owner.sex} />
-        <InfoRow label={t('language_label')} value={owner.language_pref} />
-        <InfoRow label={t('email_label')} value={owner.email} />
-        <InfoRow label={t('gstin_label')} value={owner.gstin} />
-        <InfoRow label={t('aadhar_label')} value={owner.aadhar} />
+        <InfoRow label={t('sex')} value={owner.sex} />
+        <InfoRow label={t('language_pref')} value={owner.language_pref} />
+        <InfoRow label={t('email')} value={owner.email} />
+        <InfoRow label={t('gstin')} value={owner.gstin} />
+        <InfoRow label={t('aadhar_number')} value={owner.aadhar} />
         <InfoRow label={t('facebook_id_label')} value={owner.facebook_id} />
         <InfoRow label={t('instagram_id_label')} value={owner.instagram_id} />
       </View>

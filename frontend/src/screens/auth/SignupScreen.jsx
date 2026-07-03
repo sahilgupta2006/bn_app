@@ -20,8 +20,9 @@ import AppText from '../../components/AppText';
 
 
 import { authService } from "../../api/authService";
-import { uploadApi } from "../../api/uploadApi"; // 🆕
+import { uploadApi } from "../../api/uploadApi";
 import { useAuth } from "../../context/AuthContext";
+import { GOOGLE_MAPS_API_KEY } from "../../config";
 
 import Icon from "react-native-vector-icons/MaterialIcons";
 import Geocoder from "react-native-geocoding";
@@ -70,7 +71,7 @@ import { useTranslation } from "react-i18next";
 
 export default function SignupScreen({ route }) {
 
-  Geocoder.init("AIzaSyBbmOijZ8hCRJvZN8AHHlp-UNCOoGKJS8s");
+  Geocoder.init(GOOGLE_MAPS_API_KEY);
 
   const { login } = useAuth();
   const { t } = useTranslation();
@@ -114,12 +115,19 @@ export default function SignupScreen({ route }) {
   const pickPhoto = async () => {
     const result = await launchImageLibrary({
       mediaType: "photo",
-      quality: 0.8,
+      quality: 0.7,
+      maxWidth: 1024,
+      maxHeight: 1024
     });
 
     if (result.didCancel) return;
     if (result.errorCode) {
       Alert.alert("Error", result.errorMessage);
+      return;
+    }
+
+    if (result.assets[0].fileSize > 5 * 1024 * 1024) {
+      Alert.alert("File Too Large", "Even after compression, this image is too large (over 5MB). Please select a smaller photo.");
       return;
     }
 
@@ -248,10 +256,6 @@ export default function SignupScreen({ route }) {
   }
 
   const handleSignup = async () => {
-    if (!photo) {
-      return Alert.alert("Error", "Profile photo is required");
-    }
-
     if (!form.full_name || !form.aadhar || !form.dob || !form.address || !form.location) {
       return Alert.alert("Error", "Please fill all required fields");
     }
@@ -262,11 +266,15 @@ export default function SignupScreen({ route }) {
       // 🆕 1. upload profile photo
 
       if (role === "owner") {
-        const { photo_url } = await uploadApi.uploadProfilePhoto(photo);
+        let photo_url = null;
+        if (photo) {
+          const res = await uploadApi.uploadProfilePhoto(photo);
+          photo_url = res.photo_url;
+        }
 
         // 2. signup
         await authService.signup("owner", {
-          profile_photo: photo_url,
+          profile_photo: photo_url || "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png",
           full_name: form.full_name,
           location: form.location,
           sex: form.sex,
@@ -277,7 +285,11 @@ export default function SignupScreen({ route }) {
         });
 
       } else {
-        const { photo_url } = await uploadApi.uploadProfilePhoto(photo);
+        let photo_url = null;
+        if (photo) {
+          const res = await uploadApi.uploadProfilePhoto(photo);
+          photo_url = res.photo_url;
+        }
 
         const is_vd = roleObj["Veterinary Doctor"];
         const is_vp = roleObj["Veterinary Professional"];
@@ -292,7 +304,7 @@ export default function SignupScreen({ route }) {
 
         // 2. signup
         await authService.signup("doctor", {
-          profile_photo: photo_url,
+          profile_photo: photo_url || "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png",
           full_name: form.full_name,
           location: form.location,
           sex: form.sex,

@@ -1,4 +1,5 @@
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { useTranslation } from "react-i18next";
 import CattleMgmtStack from "./CattleMgmtStack";
 import OwnerHomeScreen from "../screens/owner/OwnerHomeScreen";
 import FeedMilkHomeScreen from "../screens/owner/feed_milk/FeedMilkHomeScreen";
@@ -17,6 +18,7 @@ const Stack = createNativeStackNavigator();
 
 export default function OwnerHomeStack() {
     const { LanguageModal, languageHeaderButton } = useLanguageModal();
+    const { t } = useTranslation();
 
     return (
         <>
@@ -28,7 +30,7 @@ export default function OwnerHomeStack() {
                     headerRight: () => languageHeaderButton,
                 }
             }>
-                <Stack.Screen options={{title: "Home", 
+                <Stack.Screen options={{title: t('nav_home'), 
                     headerTintColor: "white"}} 
                     name={"OwnerHome"} component={OwnerHomeScreen} />
 
@@ -36,12 +38,12 @@ export default function OwnerHomeStack() {
                 <Stack.Screen
                     name="FeedMilk"
                     component={FeedMilkHomeScreen}
-                    options={{ title: "Feed & Milk", headerTintColor:"white"}}
+                    options={{ title: t('nav_feed_milk'), headerTintColor:"white"}}
                     />
                 <Stack.Screen
                     name="DietPlans"
                     component={DietPlansScreen}
-                    options={{ title: "My Diet Plans", headerTintColor:"white"}}
+                    options={{ title: t('nav_my_diet_plans'), headerTintColor:"white"}}
                     />
 
                 <Stack.Screen
@@ -53,31 +55,31 @@ export default function OwnerHomeStack() {
                 <Stack.Screen
                     name="Analytics"
                     component={AnalyticsHomeScreen}
-                    options={{ title: "Analytics", headerTintColor: "white"}}
+                    options={{ title: t('analytics'), headerTintColor: "white"}}
                     />
                 
                 <Stack.Screen
                     name="OwnerNotifications"
                     component={ViewNotificationList}
-                    options={{ title: "Notifications", headerTintColor: "white" }}
+                    options={{ title: t('notifications'), headerTintColor: "white" }}
                 />
 
                 <Stack.Screen
                     name="ViewAppointmentRequest"
                     component={ViewAppointmentRequest}
-                    options={{ title: "Appointment Request", headerTintColor: "white" }}
+                    options={{ title: t('appointment_request'), headerTintColor: "white" }}
                 />
 
                 <Stack.Screen
                     name="OwnerAppointmentsHistory"
                     component={OwnerAppointmentsHistory}
-                    options={{ title: "Family Health", headerTintColor: "white" }}
+                    options={{ title: t('family_health'), headerTintColor: "white" }}
                 />
 
                 <Stack.Screen
                     name="CattleAnalyticsScreen"
                     component={CattleAnalyticsScreen}
-                    options={{ title: "Cattle Details", headerTintColor: "white" }}
+                    options={{ title: t('nav_cattle_details'), headerTintColor: "white" }}
                 />
             </Stack.Navigator>
             <LanguageModal />

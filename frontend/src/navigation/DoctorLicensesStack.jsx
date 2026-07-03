@@ -1,5 +1,6 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { useTranslation } from "react-i18next";
 
 import DoctorLicensesScreen from "../screens/doctor/licenses/DoctorLicensesListScreen";
 import AddDoctorLicenseScreen from "../screens/doctor/licenses/AddDoctorLicenseScreen";
@@ -10,6 +11,7 @@ const Stack = createNativeStackNavigator();
 
 export default function DoctorLicensesStack() {
   const { LanguageModal, languageHeaderButton } = useLanguageModal();
+  const { t } = useTranslation();
 
   return (
     <>
@@ -23,19 +25,19 @@ export default function DoctorLicensesStack() {
         <Stack.Screen
           name="DoctorLicenses"
           component={DoctorLicensesScreen}
-          options={{ title: "My Licenses" }}
+          options={{ title: t('nav_my_licenses') }}
         />
 
         <Stack.Screen
           name="AddDoctorLicense"
           component={AddDoctorLicenseScreen}
-          options={{ title: "Add License" }}
+          options={{ title: t('nav_add_license') }}
         />
 
         <Stack.Screen
           name="EditDoctorLicense"
           component={EditDoctorLicenseScreen}
-          options={{ title: "Edit License" }}
+          options={{ title: t('nav_edit_license') }}
         />
       </Stack.Navigator>
       <LanguageModal />

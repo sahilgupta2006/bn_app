@@ -25,6 +25,7 @@ import { uploadApi } from "../../../api/uploadApi";
 import { useTranslation } from "react-i18next";
 
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { Picker } from "@react-native-picker/picker";
 
 const CATTLE_SEX = {
   MALE: "MALE",
@@ -54,8 +55,10 @@ export default function AddCattleScreen({ navigation }) {
 
   const loadImage = async () => {
     const options = {
-      quality: 1,
-      mediaType: 'photo'
+      mediaType: 'photo',
+      quality: 0.7,
+      maxWidth: 1024,
+      maxHeight: 1024
     };
 
     const response = await launchImageLibrary(options);
@@ -64,6 +67,10 @@ export default function AddCattleScreen({ navigation }) {
       Alert.alert(t('err_pick_image'), response.error);
     } else if (!response.didCancel) {
       const meta = response.assets?.[0];
+      if (meta && meta.fileSize > 5 * 1024 * 1024) {
+        Alert.alert("File Too Large", "Even after compression, this image is too large (over 5MB). Please select a smaller photo.");
+        return;
+      }
       setImageMeta(meta);
     }
   };
@@ -150,7 +157,7 @@ export default function AddCattleScreen({ navigation }) {
 
     const { type, breed, dob, in_milk, cattle_name } = form;
 
-    if (!photo || !dob || !breed || !type) {
+    if (!photo || !dob || !breed || !type || !cattle_name || !cattle_name.trim()) {
       return Alert.alert(
         t('missing_info'),
         t('fill_req_fields')
@@ -320,18 +327,18 @@ export default function AddCattleScreen({ navigation }) {
 
           {/* BREED */}
           <AppText style={styles.label}>{t('lbl_breed')}</AppText>
-          {breeds.map((b) => (
-            <TouchableOpacity
-              key={b}
-              style={[
-                styles.breedItem,
-                form.breed === b && styles.breedActive,
-              ]}
-              onPress={() => setForm({ ...form, breed: b })}
+          <View style={styles.pickerContainer}>
+            <Picker
+              selectedValue={form.breed}
+              onValueChange={(itemValue) => setForm({ ...form, breed: itemValue })}
+              style={styles.picker}
             >
-              <AppText>{b}</AppText>
-            </TouchableOpacity>
-          ))}
+              <Picker.Item label={t('select_breed', 'Select a breed')} value="" color="#94A3B8" />
+              {breeds.map((b) => (
+                <Picker.Item key={b} label={b} value={b} />
+              ))}
+            </Picker>
+          </View>
 
           {/* SUBMIT */}
           <TouchableOpacity
@@ -427,12 +434,23 @@ const styles = StyleSheet.create({
   },
   breedActive: { backgroundColor: "#E2E8F0" },
 
+  pickerContainer: {
+    borderBottomWidth: 1,
+    borderColor: "#E2E8F0",
+    marginTop: 5,
+  },
+  picker: {
+    color: "#1A1C1E",
+    marginLeft: -10, // Align text slightly left to match inputs
+  },
+
   submitBtn: {
     backgroundColor: "#1A1C1E",
     padding: 18,
     borderRadius: 16,
     alignItems: "center",
     marginTop: 40,
+    marginBottom: 400
   },
   submitText: {
     color: "#FFF",

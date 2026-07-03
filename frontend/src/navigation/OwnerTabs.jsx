@@ -2,6 +2,7 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import AppText from '../components/AppText';
 import CattleMgmtStack from './CattleMgmtStack';
@@ -19,6 +20,7 @@ const Tab = createBottomTabNavigator();
 export default function OwnerTabs() {
   const insets = useSafeAreaInsets();
   const { LanguageModal, languageHeaderButton } = useLanguageModal();
+  const { t } = useTranslation();
 
   return (
     <>
@@ -62,6 +64,8 @@ export default function OwnerTabs() {
           component={OwnerHomeStack}
           options={{
             headerShown: false,
+            tabBarLabel: t('nav_home'),
+            title: t('nav_home'),
             tabBarIcon: ({ color }) => (
               <HomeIcon size={26} />
             ),
@@ -73,6 +77,8 @@ export default function OwnerTabs() {
           component={OwnerProfileStack}
           options={{
             headerShown: false,
+            tabBarLabel: t('nav_profile'),
+            title: t('nav_profile'),
             tabBarIcon: ({ color, fontSize = 20 }) => (
               <ProfileIcon size={26} />
             ),

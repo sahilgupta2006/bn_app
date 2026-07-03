@@ -6,9 +6,13 @@ const admin = require("firebase-admin");
 const firebaseAuth = require("../middlewares/firebaseAuth");
 const getPlaceName = require("../middlewares/getPlace");
 
+const jwt = require('jsonwebtoken');
+
 const isValidISODob = require("../utils/isValidDob");
 const { isValidLanguagePref } = require("../utils/checkLanguagePref");
 const DOCTORS_SPECIFICATIONS = require("../mappings/doctorsSpecifications");
+const { deleteFirebaseUserIfUnused } = require("../utils/firebaseAuthUtils");
+
 
 module.exports = function authRouter(app) {
 
@@ -126,7 +130,6 @@ module.exports = function authRouter(app) {
     if (
       !fcm_token ||
       !address ||
-      !profilePhoto ||
       !fullName ||
       !sex ||
       !aadhar ||
@@ -136,6 +139,9 @@ module.exports = function authRouter(app) {
     ) {
       return res.status(400).json({ error: "MISSING_REQUIRED_FIELDS" });
     }
+
+    // Assign a default profile photo if none was provided (prevents Postgres NOT NULL crash)
+    const finalProfilePhoto = (profilePhoto && profilePhoto !== "null") ? profilePhoto : "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png";
 
     if ((selected_specifications && !Array.isArray(selected_specifications)) || (Array.isArray(selected_specifications) && selected_specifications.length > 13)) {
       return res.status(400).json({
@@ -192,7 +198,7 @@ module.exports = function authRouter(app) {
           )
           RETURNING id
           `,
-          [profilePhoto, fullName, location.lng, location.lat, sex, aadhar, address, dob, req.email || null]
+          [finalProfilePhoto, fullName, location.lng, location.lat, sex, aadhar, address, dob, req.email || null]
         );
 
         const ownerUid = ownerCreateQuery.rows[0].id;
@@ -278,7 +284,7 @@ module.exports = function authRouter(app) {
           )
           RETURNING id
           `,
-          [profilePhoto, fullName, location.lng, location.lat, sex, aadhar, dob, address, is_vp, is_vd, is_ait, req.email || null]
+          [finalProfilePhoto, fullName, location.lng, location.lat, sex, aadhar, dob, address, is_vp, is_vd, is_ait, req.email || null]
         );
 
         const doctorUid = doctorCreateQuery.rows[0].id;
@@ -417,93 +423,188 @@ module.exports = function authRouter(app) {
     }
   });
 
-  /**
-   * OWNER PHONE REGISTER / UNREGISTER
-   * (unsafe by design, TODO preserved)
-   */
-  app.post("/api/auth/owner/register-phone", firebaseAuth, async (req, res) => {
-    const { owner_id } = req.body;
-    const firebaseUid = req.firebaseUid;
-    const phoneNumber = req.phoneNumber;
 
-    if (!owner_id) {
-      return res.status(400).json({ error: "OWNER_ID_NOT_SPECIFIED" });
-    }
+  app.post("/api/auth/generate-link-token", firebaseAuth, async (req, res) => {
+    const firebaseUid = req.firebaseUid;
+    const role = req.body.role;
+
+    if (role !== "owner" && role !== "doctor") return res.status(400).json({
+      error: "INVALID_ROLE"
+    });
 
     try {
-      const conflictCheck = await db.query(
-        `
-        SELECT 'owner' AS role, owner_id AS id FROM owners_mobile_numbers WHERE mobile_number = $1
-        UNION ALL
-        SELECT 'doctor' AS role, doctor_id AS id FROM doctors_mobile_numbers WHERE mobile_number = $1
-        `,
-        [phoneNumber]
-      );
+      let user_id = "";
+      if (role === "owner") {
+        const ownerQuery = await db.query("SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1"
+          , [firebaseUid]
+        );
 
-      if (conflictCheck.rows.length > 0) {
-        const row = conflictCheck.rows[0];
-
-        if (row.role === "owner" && row.id === owner_id) {
-          return res.status(409).json({ error: "ALREADY_REGISTERED" });
+        if (ownerQuery.rows.length === 0) {
+          return res.status(404).json({
+            error: "CATTLE_OWNER_DOES_NOT_EXIST"
+          });
         }
 
-        return res.status(409).json({ error: "PHONE_ALREADY_IN_USE" });
+        user_id = ownerQuery.rows[0].owner_id;
+      } else {
+        const doctorQuery = await db.query("SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid = $1"
+          , [firebaseUid]
+        );
+
+        if (doctorQuery.rows.length === 0) {
+          return res.status(404).json({
+            error: "DOCTOR_DOES_NOT_EXIST"
+          });
+        }
+
+        user_id = doctorQuery.rows[0].doctor_id;
       }
 
-      await db.query(
-        `
-        INSERT INTO owners_mobile_numbers (mobile_number, firebase_uuid, owner_id)
-        VALUES ($1, $2, $3)
-        `,
-        [phoneNumber, firebaseUid, owner_id]
-      );
+      const payload = {
+        user_id: user_id, 
+        role: role,
+        purpose: "link_phone"
+      }
 
-      return res.status(201).json({ message: "PHONE_REGISTERED" });
+      const token = jwt.sign(payload, process.env.JWT_SECRET, {expiresIn: "10m"});
 
-    } catch (err) {
-      console.error(err);
-      return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
+      return res.status(200).json({token});
+    } catch (error) {
+      return res.status(500).json({
+        error: "INTERNAL_SERVER_ERROR"
+      });
     }
   });
 
-
-  app.post("/api/auth/owner/unregister-phone", firebaseAuth, async (req, res) => {
+  app.post("/api/auth/register-phone", firebaseAuth, async (req, res) => {
     const firebaseUid = req.firebaseUid;
-    const client = await db.connect();
+    const token = req.body.token;
+
+    if (!token) return res.status(400).json({
+      error: "INVALID_ROLE"
+    });
 
     try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+      const user_id = decoded.user_id;
+      const role = decoded.role;
+      const newPhone = req.phoneNumber;
+
+      if (role === "owner") {
+        await db.query(
+          "INSERT INTO owners_mobile_numbers (mobile_number, firebase_uuid, owner_id, is_primary) VALUES ($1, $2, $3, false);",
+        [newPhone, firebaseUid, user_id]);
+
+      } else {
+        await db.query(
+          "INSERT INTO doctors_mobile_numbers (mobile_number, firebase_uuid, doctor_id, is_primary) VALUES ($1, $2, $3, false);",
+        [newPhone, firebaseUid, user_id]);
+
+      }
+
+      return res.status(200).send();
+
+    } catch (error) {
+      return res.status(500).json({
+        error: "INTERNAL_SERVER_ERROR"
+      });
+    }
+  });
+
+  app.post("/api/auth/unregister-phone", firebaseAuth, async (req, res) => {
+    const sessionFirebaseUid = req.firebaseUid;
+    const { phoneNumber: targetPhoneNumber } = req.body;
+
+    if (!targetPhoneNumber) {
+        return res.status(400).json({ error: "MISSING_PHONE_NUMBER" });
+    }
+
+    try {
+      const roleQuery = await db.query("SELECT 'owner' AS role, owner_id AS id FROM owners_mobile_numbers WHERE firebase_uuid = $1 UNION ALL SELECT 'doctor' AS role, doctor_id AS id FROM doctors_mobile_numbers WHERE firebase_uuid = $1;",
+        [sessionFirebaseUid]
+      );
+
+      if (roleQuery.rows.length === 0) return res.status(404).json({
+        error: "USER_NOT_FOUND"
+      });
+
+      const role = roleQuery.rows[0].role;
+      const userId = roleQuery.rows[0].id;
+      let targetFirebaseUuid;
+
+      if (role === "owner") {
+        const targetQuery = await db.query("SELECT firebase_uuid, is_primary FROM owners_mobile_numbers WHERE owner_id = $1 AND mobile_number = $2", [userId, targetPhoneNumber]);
+        if (targetQuery.rows.length === 0) return res.status(404).json({error: "PHONE_NOT_FOUND"});
+        if (targetQuery.rows[0].is_primary) return res.status(403).json({error: "DELETION_NOT_ALLOWED"});
+        
+        targetFirebaseUuid = targetQuery.rows[0].firebase_uuid;
+
+        await db.query("DELETE FROM owners_mobile_numbers WHERE firebase_uuid = $1", [targetFirebaseUuid]);
+      } else {
+        const targetQuery = await db.query("SELECT firebase_uuid, is_primary FROM doctors_mobile_numbers WHERE doctor_id = $1 AND mobile_number = $2", [userId, targetPhoneNumber]);
+        if (targetQuery.rows.length === 0) return res.status(404).json({error: "PHONE_NOT_FOUND"});
+        if (targetQuery.rows[0].is_primary) return res.status(403).json({error: "DELETION_NOT_ALLOWED"});
+        
+        targetFirebaseUuid = targetQuery.rows[0].firebase_uuid;
+
+        await db.query("DELETE FROM doctors_mobile_numbers WHERE firebase_uuid = $1", [targetFirebaseUuid]);
+      }
+
+      await deleteFirebaseUserIfUnused(targetFirebaseUuid, admin);
+
+      return res.status(200).send();
+
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({
+        error: "INTERNAL_SERVER_ERROR"
+      });
+    }
+  });
+
+  app.post("/api/auth/set-primary-phone", firebaseAuth, async (req, res) => {
+    const firebaseUid = req.firebaseUid;
+    const { phoneNumber } = req.body;
+
+    if (!phoneNumber) return res.status(400).json({ error: "MISSING_PHONE_NUMBER" });
+
+    const client = await db.connect();
+    try {
       await client.query("BEGIN");
-
-      const ownerRes = await client.query(
-        `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1`,
+      
+      const roleQuery = await client.query("SELECT 'owner' AS role, owner_id AS id FROM owners_mobile_numbers WHERE firebase_uuid = $1 UNION ALL SELECT 'doctor' AS role, doctor_id AS id FROM doctors_mobile_numbers WHERE firebase_uuid = $1;",
         [firebaseUid]
       );
 
-      if (ownerRes.rows.length === 0) {
-        return res.status(404).json({ error: "PHONE_NOT_REGISTERED" });
+      if (roleQuery.rows.length === 0) {
+        await client.query("ROLLBACK");
+        return res.status(404).json({ error: "USER_NOT_FOUND" });
       }
 
-      const ownerId = ownerRes.rows[0].owner_id;
+      const role = roleQuery.rows[0].role;
+      const id = roleQuery.rows[0].id;
 
-      const countRes = await client.query(
-        `SELECT COUNT(*) FROM owners_mobile_numbers WHERE owner_id = $1`,
-        [ownerId]
-      );
-
-      if (Number(countRes.rows[0].count) <= 1) {
-        return res.status(400).json({ error: "CANNOT_REMOVE_LAST_PHONE" });
+      if (role === "owner") {
+        const check = await client.query("SELECT 1 FROM owners_mobile_numbers WHERE owner_id = $1 AND mobile_number = $2", [id, phoneNumber]);
+        if (check.rows.length === 0) {
+           await client.query("ROLLBACK");
+           return res.status(403).json({ error: "NOT_YOUR_PHONE" });
+        }
+        await client.query("UPDATE owners_mobile_numbers SET is_primary = false WHERE owner_id = $1", [id]);
+        await client.query("UPDATE owners_mobile_numbers SET is_primary = true WHERE owner_id = $1 AND mobile_number = $2", [id, phoneNumber]);
+      } else {
+        const check = await client.query("SELECT 1 FROM doctors_mobile_numbers WHERE doctor_id = $1 AND mobile_number = $2", [id, phoneNumber]);
+        if (check.rows.length === 0) {
+           await client.query("ROLLBACK");
+           return res.status(403).json({ error: "NOT_YOUR_PHONE" });
+        }
+        await client.query("UPDATE doctors_mobile_numbers SET is_primary = false WHERE doctor_id = $1", [id]);
+        await client.query("UPDATE doctors_mobile_numbers SET is_primary = true WHERE doctor_id = $1 AND mobile_number = $2", [id, phoneNumber]);
       }
 
-      await client.query(
-        `DELETE FROM owners_mobile_numbers WHERE firebase_uuid = $1`,
-        [firebaseUid]
-      );
-
-      await admin.auth().deleteUser(firebaseUid);
       await client.query("COMMIT");
-
-      return res.json({ message: "PHONE_UNREGISTERED" });
-
+      return res.status(200).send();
     } catch (err) {
       await client.query("ROLLBACK");
       console.error(err);
@@ -512,102 +613,5 @@ module.exports = function authRouter(app) {
       client.release();
     }
   });
-
-
-  /**
-   * DOCTOR PHONE REGISTER / UNREGISTER
-   */
-  app.post("/api/auth/doctor/register-phone", firebaseAuth, async (req, res) => {
-    const { doctor_id } = req.body;
-    const firebaseUid = req.firebaseUid;
-    const phoneNumber = req.phoneNumber;
-
-    if (!doctor_id) {
-      return res.status(400).json({ error: "DOCTOR_ID_NOT_SPECIFIED" });
-    }
-
-    try {
-      const conflictCheck = await db.query(
-        `
-        SELECT 'owner' AS role, owner_id AS id FROM owners_mobile_numbers WHERE mobile_number = $1
-        UNION ALL
-        SELECT 'doctor' AS role, doctor_id AS id FROM doctors_mobile_numbers WHERE mobile_number = $1
-        `,
-        [phoneNumber]
-      );
-
-      if (conflictCheck.rows.length > 0) {
-        const row = conflictCheck.rows[0];
-
-        if (row.role === "doctor" && row.id === doctor_id) {
-          return res.status(409).json({ error: "ALREADY_REGISTERED" });
-        }
-
-        return res.status(409).json({ error: "PHONE_ALREADY_IN_USE" });
-      }
-
-      await db.query(
-        `
-        INSERT INTO doctors_mobile_numbers (mobile_number, firebase_uuid, doctor_id)
-        VALUES ($1, $2, $3)
-        `,
-        [phoneNumber, firebaseUid, doctor_id]
-      );
-
-      return res.status(201).json({ message: "PHONE_REGISTERED" });
-
-    } catch (err) {
-      console.error(err);
-      return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
-    }
-  });
-
-
-  app.post("/api/auth/doctor/unregister-phone", firebaseAuth, async (req, res) => {
-    const firebaseUid = req.firebaseUid;
-    const client = await db.connect();
-
-    try {
-      await client.query("BEGIN");
-
-      const doctorRes = await client.query(
-        `SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid = $1`,
-        [firebaseUid]
-      );
-
-      if (doctorRes.rows.length === 0) {
-        return res.status(404).json({ error: "PHONE_NOT_REGISTERED" });
-      }
-
-      const doctorId = doctorRes.rows[0].doctor_id;
-
-      const countRes = await client.query(
-        `SELECT COUNT(*) FROM doctors_mobile_numbers WHERE doctor_id = $1`,
-        [doctorId]
-      );
-
-      if (Number(countRes.rows[0].count) <= 1) {
-        return res.status(400).json({ error: "CANNOT_REMOVE_LAST_PHONE" });
-      }
-
-      await client.query(
-        `DELETE FROM doctors_mobile_numbers WHERE firebase_uuid = $1`,
-        [firebaseUid]
-      );
-
-      await admin.auth().deleteUser(firebaseUid);
-      await client.query("COMMIT");
-
-      return res.json({ message: "PHONE_UNREGISTERED" });
-
-    } catch (err) {
-      await client.query("ROLLBACK");
-      console.error(err);
-      return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
-    } finally {
-      client.release();
-    }
-  });
-
 
 };

@@ -13,6 +13,7 @@ import {
 // 1. Updated Imports
 import { pick, isCancel, types } from "@react-native-documents/picker";
 import AppText from "../../../components/AppText";
+import { openAuthenticatedUrl } from "../../../utils/linking";
 
 import { doctorLicensesApi } from "../../../api/doctorLicensesApi";
 import { useTranslation } from "react-i18next";
@@ -51,15 +52,7 @@ export default function EditDoctorLicenseScreen({ route, navigation }) {
 
   /* ---------------- OPEN PDF ---------------- */
   const openPdf = async (url) => {
-    if (!url) return;
-
-    const supported = await Linking.canOpenURL(url);
-    if (!supported) {
-      Alert.alert("Error", t('cannot_open_doc'));
-      return;
-    }
-
-    Linking.openURL(url);
+    openAuthenticatedUrl(url, t('cannot_open_doc'));
   };
 
   /* ---------------- SAVE ---------------- */

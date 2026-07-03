@@ -10,11 +10,16 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  Platform,
+  Linking,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { ownerApi } from "../../../api/owners";
+import { authService } from "../../../api/authService";
+import auth from '@react-native-firebase/auth';
 
 import AppText from "../../../components/AppText";
+import PhoneInput from '../../../components/PhoneInput';
 
 import { PermissionsAndroid } from "react-native";
 import { useTranslation } from 'react-i18next';
@@ -41,6 +46,13 @@ export default function EditDoctorProfileScreen() {
 
   const [showDatePicker, setShowDatePicker] = useState(false);
 
+  const [mobileNumbers, setMobileNumbers] = useState([]);
+  const [addingPhone, setAddingPhone] = useState(false);
+  const [newPhone, setNewPhone] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [confirmation, setConfirmation] = useState(null);
+  const [phoneLoading, setPhoneLoading] = useState(false);
+
   /* -------- FETCH CURRENT DOCTOR FROM DB -------- */
   const fetchOwner = async () => {
     try {
@@ -57,6 +69,7 @@ export default function EditDoctorProfileScreen() {
         instagram_id: owner.instagram_id || "",
         address: owner.address || ""
       });
+      setMobileNumbers(owner.mobile_numbers || []);
     } catch (err) {
       Alert.alert("Error", err?.error || "Failed to load doctor profile");
     } finally {
@@ -211,6 +224,75 @@ export default function EditDoctorProfileScreen() {
     );
   }
 
+  /* -------- PHONE MANAGEMENT -------- */
+  const handleRemovePhone = async (phoneNumber) => {
+    try {
+      setPhoneLoading(true);
+      await authService.unregisterPhone(phoneNumber);
+      await fetchOwner();
+      Alert.alert("Success", "Phone number removed.");
+    } catch (err) {
+      Alert.alert("Error", "Could not remove phone number.");
+    } finally {
+      setPhoneLoading(false);
+    }
+  };
+
+  const handleMakePrimary = async (phoneNumber) => {
+    try {
+      setPhoneLoading(true);
+      await authService.setPrimaryPhone(phoneNumber);
+      await fetchOwner();
+      Alert.alert("Success", "Primary phone updated.");
+    } catch (err) {
+      Alert.alert("Error", "Could not set primary phone.");
+    } finally {
+      setPhoneLoading(false);
+    }
+  };
+
+  const handleRequestOtp = async () => {
+    if (!newPhone) return Alert.alert("Error", "Enter a phone number");
+    try {
+      setPhoneLoading(true);
+      // Format number to include country code if missing
+      const conf = await auth().signInWithPhoneNumber(newPhone);
+      setConfirmation(conf);
+    } catch (err) {
+      Alert.alert("Error", err.message || "Could not send OTP");
+    } finally {
+      setPhoneLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!otpCode) return Alert.alert("Error", "Enter OTP");
+    try {
+      setPhoneLoading(true);
+      // 1. Get Link Token from backend
+      const linkTokenData = await authService.getLinkToken("owner");
+      
+      // 2. Verify OTP
+      const credential = auth.PhoneAuthProvider.credential(confirmation.verificationId, otpCode);
+      await auth().signInWithCredential(credential);
+      
+      // 3. Send both to backend (Assuming authService.linkPhone is modified to take token and header, but wait, the user's linkPhone takes the link token in body and uses the new firebase token in header. I will just pass the link token).
+      // Wait, apiClient automatically attaches the CURRENT firebase token. If we signed in with a new credential, the current token IS the new token! So apiClient will send the new token.
+      await authService.linkPhone(linkTokenData.token);
+      
+      Alert.alert("Success", "Phone number added successfully!");
+      setAddingPhone(false);
+      setNewPhone("");
+      setOtpCode("");
+      setConfirmation(null);
+      await fetchOwner();
+    } catch (err) {
+      Alert.alert("Error", err.message || "Verification failed");
+    } finally {
+      setPhoneLoading(false);
+    }
+  };
+
   /* -------- UI -------- */
   return (
     <ScrollView style={styles.container}>
@@ -223,7 +305,57 @@ export default function EditDoctorProfileScreen() {
         onChange={(v) => setForm((prev) => ({ ...prev, full_name: v }))}
       />
 
+      {/* PHONE NUMBERS SECTION */}
+      <AppText style={[styles.label, {marginTop: 30, fontSize: 16, color: 'black'}]}>{t('registered_phone_numbers')}</AppText>
+      {mobileNumbers.map((p, idx) => (
+        <View key={idx} style={styles.phoneCard}>
+          <AppText style={styles.phoneText}>
+            {p.number} {p.is_primary && <AppText style={styles.primaryBadge}>({t('primary_label')})</AppText>}
+          </AppText>
+          
+          {!p.is_primary && (
+            <View style={styles.phoneActions}>
+              <TouchableOpacity onPress={() => handleMakePrimary(p.number)}>
+                <AppText style={styles.actionTextMakePrimary}>{t('make_primary')}</AppText>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => handleRemovePhone(p.number)}>
+                <AppText style={styles.actionTextRemove}>{t('remove')}</AppText>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+      ))}
 
+      {!addingPhone ? (
+        <TouchableOpacity style={styles.addPhoneBtn} onPress={() => setAddingPhone(true)}>
+           <AppText style={styles.addPhoneText}>{t('add_phone_number')}</AppText>
+        </TouchableOpacity>
+      ) : (
+        <View style={styles.addPhoneBox}>
+          {!confirmation ? (
+            <>
+              <PhoneInput 
+                value={newPhone} 
+                onChangeFormattedText={setNewPhone} 
+                containerStyle={{ marginBottom: 12 }} 
+              />
+              <TouchableOpacity style={styles.saveBtnSmall} onPress={handleRequestOtp} disabled={phoneLoading}>
+                <AppText style={{color: 'white'}}>{t('send_otp')}</AppText>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <TextInput style={styles.input} placeholder={t('enter_otp')} value={otpCode} onChangeText={setOtpCode} keyboardType="number-pad" />
+              <TouchableOpacity style={styles.saveBtnSmall} onPress={handleVerifyOtp} disabled={phoneLoading}>
+                <AppText style={{color: 'white'}}>{t('verify_add')}</AppText>
+              </TouchableOpacity>
+            </>
+          )}
+          <TouchableOpacity onPress={() => { setAddingPhone(false); setConfirmation(null); }} style={{marginTop: 10, alignSelf: 'center'}}>
+             <AppText style={{color: 'red'}}>{t('cancel')}</AppText>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <AppText style={styles.label}>{t('dob_label')}</AppText>
 
@@ -302,8 +434,10 @@ export default function EditDoctorProfileScreen() {
           <Picker.Item label="English" value="en" />
           <Picker.Item label="हिन्दी (Hindi)" value="hi" />
           <Picker.Item label="मराठी (Marathi)" value="mr" />
+          <Picker.Item label="ગુજરાતી (Gujarati)" value="gu" />
           <Picker.Item label="తెలుగు (Telugu)" value="te" />
-          <Picker.Item label="தமிழ் (Tamil)" value="ta" />
+          <Picker.Item label="ಕನ್ನಡ (Kannada)" value="kn" />
+          <Picker.Item label="हरियाणवी (Haryanvi)" value="hr" />
         </Picker>
       </View>
 
@@ -465,5 +599,66 @@ const styles = StyleSheet.create({
   toggleTextActive: {
     color: "#FFF",
   },
+  
+  phoneCard: {
+    backgroundColor: '#fff',
+    padding: 15,
+    borderRadius: 10,
+    marginVertical: 5,
+    borderWidth: 1,
+    borderColor: '#eee',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center'
+  },
+  phoneText: {
+    fontSize: 16,
+    fontWeight: '600'
+  },
+  primaryBadge: {
+    color: '#4CAF50',
+    fontSize: 12,
+    fontWeight: 'bold'
+  },
+  phoneActions: {
+    flexDirection: 'row',
+    gap: 15
+  },
+  actionTextMakePrimary: {
+    color: '#2196F3',
+    fontWeight: '600'
+  },
+  actionTextRemove: {
+    color: '#F44336',
+    fontWeight: '600'
+  },
+  addPhoneBtn: {
+    marginTop: 10,
+    padding: 15,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#1A1C1E',
+    borderRadius: 10,
+    borderStyle: 'dashed'
+  },
+  addPhoneText: {
+    fontWeight: 'bold'
+  },
+  addPhoneBox: {
+    backgroundColor: '#fff',
+    padding: 15,
+    borderRadius: 10,
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: '#ddd'
+  },
+  saveBtnSmall: {
+    backgroundColor: "#1A1C1E",
+    padding: 12,
+    borderRadius: 10,
+    alignItems: "center",
+    marginTop: 15
+  }
 
 });
+

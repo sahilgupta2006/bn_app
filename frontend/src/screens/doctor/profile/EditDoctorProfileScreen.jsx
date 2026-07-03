@@ -15,11 +15,14 @@ import {
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { doctorApi } from "../../../api/doctors";
+import { authService } from "../../../api/authService";
+import auth from '@react-native-firebase/auth';
 
 import Geolocation from "react-native-geolocation-service";
 import Geocoder from "react-native-geocoding";
 
 import AppText from "../../../components/AppText";
+import PhoneInput from "../../../components/PhoneInput";
 
 import { Picker } from "@react-native-picker/picker";
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -30,6 +33,22 @@ const DOCTOR_ROLE_LABELS = {
   is_vd: "Veterinary Doctor (VD)",
   is_ait: "Artificial Insemination Technician (AIT)",
   is_vp: "Veterinary Practitioner (VP)",
+};
+
+const specTranslationKeys = {
+  "General Veterinary Practice": "spec_gen_vet",
+  "Field & On-Site Veterinary Treatment": "spec_field",
+  "Artificial Insemination (AI)": "spec_ai",
+  "Pregnancy Diagnosis (PD)": "spec_pd",
+  "Estrus / Heat Detection": "spec_estrus",
+  "Surgery": "spec_surgery",
+  "Infertility Treatment": "spec_infert",
+  "Semen Thawing": "spec_semen",
+  "Mastitis Diagnosis & Treatment": "spec_mastitis",
+  "Cattle Feed & Nutrition Planning": "spec_nutrition",
+  "Fracture & Orthopaedic Care": "spec_ortho",
+  "Livestock Health Certification": "spec_cert",
+  "Livestock Insurance Claim Audit": "spec_insur"
 };
 
 const doctorSpecifications = [
@@ -61,6 +80,13 @@ export default function EditDoctorProfileScreen() {
   const [form, setForm] = useState(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [feeEntries, setFeeEntries] = useState([{ service: '', fee: '' }]);
+
+  const [mobileNumbers, setMobileNumbers] = useState([]);
+  const [addingPhone, setAddingPhone] = useState(false);
+  const [newPhone, setNewPhone] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [confirmation, setConfirmation] = useState(null);
+  const [phoneLoading, setPhoneLoading] = useState(false);
 
   /* -------- FETCH CURRENT DOCTOR -------- */
   const fetchDoctor = async () => {
@@ -94,6 +120,8 @@ export default function EditDoctorProfileScreen() {
         fee: String(fee)
       }));
       setFeeEntries(entries.length > 0 ? entries : [{ service: '', fee: '' }]);
+      
+      setMobileNumbers(doctor.mobile_numbers || []);
     } catch (err) {
       Alert.alert("Error", err?.error || t('failed_load_profile'));
     } finally {
@@ -197,7 +225,7 @@ export default function EditDoctorProfileScreen() {
       }}
     >
       <AppText style={[styles.specText, form.specifications?.includes(s) && styles.toggleTextActive]}>
-        {s}
+        {t(specTranslationKeys[s] || s)}
       </AppText>
     </TouchableOpacity>
   );
@@ -264,6 +292,69 @@ export default function EditDoctorProfileScreen() {
     );
   }
 
+  /* -------- PHONE MANAGEMENT -------- */
+  const handleRemovePhone = async (phoneNumber) => {
+    try {
+      setPhoneLoading(true);
+      await authService.unregisterPhone(phoneNumber);
+      await fetchDoctor();
+      Alert.alert("Success", "Phone number removed.");
+    } catch (err) {
+      Alert.alert("Error", "Could not remove phone number.");
+    } finally {
+      setPhoneLoading(false);
+    }
+  };
+
+  const handleMakePrimary = async (phoneNumber) => {
+    try {
+      setPhoneLoading(true);
+      await authService.setPrimaryPhone(phoneNumber);
+      await fetchDoctor();
+      Alert.alert("Success", "Primary phone updated.");
+    } catch (err) {
+      Alert.alert("Error", "Could not set primary phone.");
+    } finally {
+      setPhoneLoading(false);
+    }
+  };
+
+  const handleRequestOtp = async () => {
+    if (!newPhone) return Alert.alert("Error", "Enter a phone number");
+    try {
+      setPhoneLoading(true);
+      const conf = await auth().signInWithPhoneNumber(newPhone);
+      setConfirmation(conf);
+    } catch (err) {
+      Alert.alert("Error", err.message || "Could not send OTP");
+    } finally {
+      setPhoneLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!otpCode) return Alert.alert("Error", "Enter OTP");
+    try {
+      setPhoneLoading(true);
+      const linkTokenData = await authService.getLinkToken("doctor");
+      const credential = auth.PhoneAuthProvider.credential(confirmation.verificationId, otpCode);
+      await auth().signInWithCredential(credential);
+      
+      await authService.linkPhone(linkTokenData.token);
+      
+      Alert.alert("Success", "Phone number added successfully!");
+      setAddingPhone(false);
+      setNewPhone("");
+      setOtpCode("");
+      setConfirmation(null);
+      await fetchDoctor();
+    } catch (err) {
+      Alert.alert("Error", err.message || "Verification failed");
+    } finally {
+      setPhoneLoading(false);
+    }
+  };
+
   /* -------- UI -------- */
   return (
     <ScrollView style={styles.container}>
@@ -271,6 +362,58 @@ export default function EditDoctorProfileScreen() {
 
       <Field label={t('full_name')} value={form.full_name}
         onChange={(v) => setForm((p) => ({ ...p, full_name: v }))} />
+
+      {/* PHONE NUMBERS SECTION */}
+      <AppText style={[styles.label, {marginTop: 30, fontSize: 16, color: 'black'}]}>{t('registered_phone_numbers')}</AppText>
+      {mobileNumbers.map((p, idx) => (
+        <View key={idx} style={styles.phoneCard}>
+          <AppText style={styles.phoneText}>
+            {p.number} {p.is_primary && <AppText style={styles.primaryBadge}>({t('primary_label')})</AppText>}
+          </AppText>
+          
+          {!p.is_primary && (
+            <View style={styles.phoneActions}>
+              <TouchableOpacity onPress={() => handleMakePrimary(p.number)}>
+                <AppText style={styles.actionTextMakePrimary}>{t('make_primary')}</AppText>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => handleRemovePhone(p.number)}>
+                <AppText style={styles.actionTextRemove}>{t('remove')}</AppText>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+      ))}
+
+      {!addingPhone ? (
+        <TouchableOpacity style={styles.addPhoneBtn} onPress={() => setAddingPhone(true)}>
+           <AppText style={styles.addPhoneText}>{t('add_phone_number')}</AppText>
+        </TouchableOpacity>
+      ) : (
+        <View style={styles.addPhoneBox}>
+          {!confirmation ? (
+            <>
+              <PhoneInput 
+                value={newPhone} 
+                onChangeFormattedText={setNewPhone} 
+                containerStyle={{ marginBottom: 12 }} 
+              />
+              <TouchableOpacity style={styles.saveBtnSmall} onPress={handleRequestOtp} disabled={phoneLoading}>
+                <AppText style={{color: 'white'}}>{t('send_otp')}</AppText>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <TextInput style={styles.input} placeholder={t('enter_otp')} value={otpCode} onChangeText={setOtpCode} keyboardType="number-pad" />
+              <TouchableOpacity style={styles.saveBtnSmall} onPress={handleVerifyOtp} disabled={phoneLoading}>
+                <AppText style={{color: 'white'}}>{t('verify_add')}</AppText>
+              </TouchableOpacity>
+            </>
+          )}
+          <TouchableOpacity onPress={() => { setAddingPhone(false); setConfirmation(null); }} style={{marginTop: 10, alignSelf: 'center'}}>
+             <AppText style={{color: 'red'}}>{t('cancel')}</AppText>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <AppText style={styles.label}>{t('your_roles')}</AppText>
       <View style={styles.toggleRow}>
@@ -280,7 +423,7 @@ export default function EditDoctorProfileScreen() {
             onPress={() => setForm((p) => ({ ...p, is_vd: !p.is_vd }))}
           >
             <AppText style={[styles.toggleText, form.is_vd === true && styles.toggleTextActive]}>
-              Veterinary Doctor (VD)
+              {t('role_vd')}
             </AppText>
           </TouchableOpacity>
 
@@ -289,7 +432,7 @@ export default function EditDoctorProfileScreen() {
             onPress={() => setForm((p) => ({ ...p, is_ait: !p.is_ait }))}
           >
             <AppText style={[styles.toggleText, form.is_ait === true && styles.toggleTextActive]}>
-              Artificial Insemination Technician (AIT)
+              {t('role_ait')}
             </AppText>
           </TouchableOpacity>
 
@@ -298,7 +441,7 @@ export default function EditDoctorProfileScreen() {
             onPress={() => setForm((p) => ({ ...p, is_vp: !p.is_vp }))}
           >
             <AppText style={[styles.toggleText, form.is_vp === true && styles.toggleTextActive]}>
-              Veterinary Practitioner (VP)
+              {t('role_vp')}
             </AppText>
           </TouchableOpacity>
         </ScrollView>
@@ -370,8 +513,10 @@ export default function EditDoctorProfileScreen() {
           <Picker.Item label="English" value="en" />
           <Picker.Item label="हिन्दी (Hindi)" value="hi" />
           <Picker.Item label="मराठी (Marathi)" value="mr" />
+          <Picker.Item label="ગુજરાતી (Gujarati)" value="gu" />
           <Picker.Item label="తెలుగు (Telugu)" value="te" />
-          <Picker.Item label="தமிழ் (Tamil)" value="ta" />
+          <Picker.Item label="ಕನ್ನಡ (Kannada)" value="kn" />
+          <Picker.Item label="हरियाणवी (Haryanvi)" value="hr" />
         </Picker>
       </View>
 
@@ -550,4 +695,66 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     fontSize: 13,
   },
+  
+  phoneCard: {
+    backgroundColor: '#fff',
+    padding: 15,
+    borderRadius: 10,
+    marginVertical: 5,
+    borderWidth: 1,
+    borderColor: '#eee',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center'
+  },
+  phoneText: {
+    fontSize: 16,
+    fontWeight: '600'
+  },
+  primaryBadge: {
+    color: '#4CAF50',
+    fontSize: 12,
+    fontWeight: 'bold'
+  },
+  phoneActions: {
+    flexDirection: 'row',
+    gap: 15
+  },
+  actionTextMakePrimary: {
+    color: '#2196F3',
+    fontWeight: '600'
+  },
+  actionTextRemove: {
+    color: '#F44336',
+    fontWeight: '600'
+  },
+  addPhoneBtn: {
+    marginTop: 10,
+    padding: 15,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#1A1C1E',
+    borderRadius: 10,
+    borderStyle: 'dashed'
+  },
+  addPhoneText: {
+    fontWeight: 'bold'
+  },
+  addPhoneBox: {
+    backgroundColor: '#fff',
+    padding: 15,
+    borderRadius: 10,
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: '#ddd'
+  },
+  saveBtnSmall: {
+    backgroundColor: "#1A1C1E",
+    padding: 12,
+    borderRadius: 10,
+    alignItems: "center",
+    marginTop: 15
+  }
+
 });
+

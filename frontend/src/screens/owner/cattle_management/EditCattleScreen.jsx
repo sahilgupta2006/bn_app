@@ -54,13 +54,20 @@ export default function EditCattleScreen({ route, navigation }) {
   const loadImage = async () => {
     const res = await launchImageLibrary({
       mediaType: "photo",
-      quality: 1,
+      quality: 0.7,
+      maxWidth: 1024,
+      maxHeight: 1024
     });
 
     if (res.didCancel) return;
 
     if (res.errorCode) {
       Alert.alert("Error", res.errorMessage);
+      return;
+    }
+
+    if (res.assets[0].fileSize > 5 * 1024 * 1024) {
+      Alert.alert("File Too Large", "Even after compression, this image is too large (over 5MB). Please select a smaller photo.");
       return;
     }
 

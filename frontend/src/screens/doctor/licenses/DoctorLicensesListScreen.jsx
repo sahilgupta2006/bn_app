@@ -14,6 +14,7 @@ import AppText from "../../../components/AppText";
 
 import { useFocusEffect } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
+import { openAuthenticatedUrl } from "../../../utils/linking";
 
 export default function DoctorLicensesListScreen({ navigation }) {
   const { t } = useTranslation();
@@ -62,18 +63,7 @@ export default function DoctorLicensesListScreen({ navigation }) {
   };
 
   const openPdf = async (url) => {
-    if (!url) {
-      Alert.alert("Error", t('no_document'));
-      return;
-    }
-
-    const supported = await Linking.canOpenURL(url);
-    if (!supported) {
-      Alert.alert("Error", t('cannot_open_doc'));
-      return;
-    }
-
-    Linking.openURL(url);
+    openAuthenticatedUrl(url, t('cannot_open_doc'));
   };
 
   if (loading) {

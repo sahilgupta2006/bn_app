@@ -1,5 +1,6 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { useTranslation } from "react-i18next";
 import DoctorHomeScreen from "../screens/doctor/DoctorHomeScreen";
 
 import ViewAppointmentRequest from "../screens/doctor/appointment_handling/ViewAppointmentRequest";
@@ -13,6 +14,7 @@ const Stack = createNativeStackNavigator();
 
 export default function DoctorHomeStack() {
   const { LanguageModal, languageHeaderButton } = useLanguageModal();
+  const { t } = useTranslation();
 
   return (
     <>
@@ -27,38 +29,38 @@ export default function DoctorHomeStack() {
           name="DoctorHome"
           component={DoctorHomeScreen}
           options={{
-            title: "Home"
+            title: t('nav_home')
           }}
         />
 
         <Stack.Screen 
           name="ViewAppointmentRequest"
           component={ViewAppointmentRequest}
-          options={{title:"View Appointment Request"}}
+          options={{title:t('nav_view_appt_req')}}
         />
 
         <Stack.Screen 
           name="CompleteAppointmentScreen"
           component={CompleteAppointmentScreen}
-          options={{title:"Complete Appointment"}}
+          options={{title:t('nav_complete_appt')}}
         />
 
         <Stack.Screen
           name="ViewNotificationList"
           component={ViewNotificationList}
-          options={{ title: "Notifications" }}
+          options={{ title: t('notifications') }}
         />
 
         <Stack.Screen
           name="DoctorAppointmentsHistory"
           component={DoctorAppointmentsHistory}
-          options={{ title: "Previous Medical Visits" }}
+          options={{ title: t('prev_medical_visits') }}
         />
 
         <Stack.Screen
           name="CattleAnalyticsScreen"
           component={CattleAnalyticsScreen}
-          options={{ title: "Cattle Analytics" }}
+          options={{ title: t('nav_cattle_analytics') }}
         />
       </Stack.Navigator>
       <LanguageModal />

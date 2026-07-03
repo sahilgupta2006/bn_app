@@ -14,6 +14,7 @@ import {
 import { pick, isCancel, types } from "@react-native-documents/picker";
 import AppText from "../../../components/AppText";
 import { useTranslation } from "react-i18next";
+import { openAuthenticatedUrl } from "../../../utils/linking";
 
 import { doctorQualificationsApi } from "../../../api/doctorQualificationsApi";
 import { uploadApi } from "../../../api/uploadApi";
@@ -118,7 +119,7 @@ export default function EditDoctorQualificationScreen({ route, navigation }) {
 
       <TouchableOpacity
         style={styles.pdfPreview}
-        onPress={() => Linking.openURL(form.proof_document)}
+        onPress={() => openAuthenticatedUrl(form.proof_document)}
       >
         <AppText style={styles.pdfIcon}>📄</AppText>
         <AppText style={styles.pdfText}>{t('view_uploaded_doc_simple')}</AppText>

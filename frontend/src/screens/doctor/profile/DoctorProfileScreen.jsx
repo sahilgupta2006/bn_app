@@ -28,6 +28,22 @@ import { useTranslation } from "react-i18next";
 /* ---------------- HELPERS ---------------- */
 const formatDob = (dob) => (dob ? dob.split("T")[0] : "—");
 
+const specTranslationKeys = {
+  "General Veterinary Practice": "spec_gen_vet",
+  "Field & On-Site Veterinary Treatment": "spec_field",
+  "Artificial Insemination (AI)": "spec_ai",
+  "Pregnancy Diagnosis (PD)": "spec_pd",
+  "Estrus / Heat Detection": "spec_estrus",
+  "Surgery": "spec_surgery",
+  "Infertility Treatment": "spec_infert",
+  "Semen Thawing": "spec_semen",
+  "Mastitis Diagnosis & Treatment": "spec_mastitis",
+  "Cattle Feed & Nutrition Planning": "spec_nutrition",
+  "Fracture & Orthopaedic Care": "spec_ortho",
+  "Livestock Health Certification": "spec_cert",
+  "Livestock Insurance Claim Audit": "spec_insur"
+};
+
 const getInitials = (name = "") =>
   name
     .trim()
@@ -77,9 +93,9 @@ export default function DoctorProfileScreen() {
   const LIMIT = 10;
 
   const DOCTOR_ROLE_LABELS = {
-    is_vd: "Veterinary Doctor (VD)",
-    is_ait: "Artificial Insemination Technician (AIT)",
-    is_vp: "Veterinary Practitioner (VP)",
+    is_vd: "role_vd",
+    is_ait: "role_ait",
+    is_vp: "role_vp",
   };
 
   const onRefresh = async () => {
@@ -95,7 +111,9 @@ export default function DoctorProfileScreen() {
   const selectImageFromLibrary = async () => {
     const options = {
       mediaType: 'photo',
-      quality: 1
+      quality: 0.7,
+      maxWidth: 1024,
+      maxHeight: 1024
     };
 
     const response = await launchImageLibrary(options);
@@ -104,6 +122,10 @@ export default function DoctorProfileScreen() {
       Alert.alert("Error while picking image", response.error);
     } else if (!response.didCancel) {
       const meta = response.assets?.[0];
+      if (meta && meta.fileSize > 5 * 1024 * 1024) {
+        Alert.alert("File Too Large", "Even after compression, this image is too large (over 5MB). Please select a smaller photo.");
+        return;
+      }
       setModalPhoto(meta);
     }
   };
@@ -227,7 +249,7 @@ export default function DoctorProfileScreen() {
 
   const doctorRoles = Object.entries(DOCTOR_ROLE_LABELS)
     .filter(([key]) => doctor[key])
-    .map(([, label]) => label);
+    .map(([, key]) => t(key));
 
   return (
     <ScrollView style={styles.container}
@@ -325,7 +347,7 @@ export default function DoctorProfileScreen() {
               </View>
             )}
           </View>
-        <AppText style={styles.userSub}>{doctor.mobile_numbers?.join(" | ") || t('no_phone')}</AppText>
+        <AppText style={styles.userSub}>{doctor.mobile_numbers?.map(p => p.number).join(" | ") || t('no_phone')}</AppText>
         <AppText style={styles.userSub}>{doctor.email || t('no_email')}</AppText>
 
         {/* Rating Summary */}
@@ -363,7 +385,7 @@ export default function DoctorProfileScreen() {
       <View style={styles.infoSection}>
         <AppText style={styles.sectionTitle}>{t('your_roles_title')}</AppText>
         {doctorRoles.length === 0 ? (
-          <InfoRow label="Roles" value={t('no_roles')} />
+          <InfoRow label={t('your_roles')} value={t('no_roles')} />
         ) : (
           doctorRoles.map(role => (
             <View key={role} style={styles.roleRow}>
@@ -375,22 +397,24 @@ export default function DoctorProfileScreen() {
 
       <View style={styles.infoSection}>
         <AppText style={styles.sectionTitle}>{t('your_specifications')}</AppText>
-        <AppText style={styles.roleRow}>{doctor.specifications?.join(" | ") || t('no_specifications')}</AppText>
+        <AppText style={styles.roleRow}>
+          {doctor.specifications?.map(s => t(specTranslationKeys[s] || s)).join(" | ") || t('no_specifications')}
+        </AppText>
       </View>
 
       {/* ---------------- DETAILS ---------------- */}
       <View style={styles.infoSection}>
         <AppText style={styles.sectionTitle}>{t('doctor_details')}</AppText>
 
-        <InfoRow label={t('dob')} value={formatDob(doctor.dob)} />
+        <InfoRow label={t('dob_label')} value={formatDob(doctor.dob)} />
         <InfoRow label={t('sex')} value={doctor.sex} />
-        <InfoRow label={t('language')} value={doctor.language_pref} />
+        <InfoRow label={t('language_pref')} value={doctor.language_pref} />
 
-        <InfoRow label={t('address')} value={doctor.address} />
+        <InfoRow label={t('address_label')} value={doctor.address} />
 
-        <InfoRow label={t('aadhar')} value={doctor.aadhar} />
-        <InfoRow label={t('facebook_id')} value={doctor.facebook_id} />
-        <InfoRow label={t('instagram_id')} value={doctor.instagram_id} />
+        <InfoRow label={t('aadhar_number')} value={doctor.aadhar} />
+        <InfoRow label={t('facebook_id_label')} value={doctor.facebook_id} />
+        <InfoRow label={t('instagram_id_label')} value={doctor.instagram_id} />
 
         <InfoRow
           label={t('location_label')}

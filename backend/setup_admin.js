@@ -14,8 +14,13 @@ async function setupAdmin() {
     `);
     console.log('Admins table created.');
 
-    const email = 'admin@example.com';
-    const password = 'admin123';
+    const email = process.env.ADMIN_EMAIL;
+    const password = process.env.ADMIN_PASSWORD;
+
+    if (!email || !password) {
+      console.log('ADMIN_EMAIL and/or ADMIN_PASSWORD env variables not set. Skipping admin creation.');
+      process.exit(0);
+    }
     
     // Check if exists
     const existing = await db.query('SELECT * FROM admins WHERE email = $1', [email]);
@@ -25,7 +30,7 @@ async function setupAdmin() {
       const hash = await bcrypt.hash(password, salt);
       
       await db.query('INSERT INTO admins (email, password_hash) VALUES ($1, $2)', [email, hash]);
-      console.log('Default admin created successfully: admin@example.com / admin123');
+      console.log(`Default admin created successfully: ${email}`);
     } else {
       console.log('Default admin already exists.');
     }

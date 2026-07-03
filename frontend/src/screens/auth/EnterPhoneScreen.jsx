@@ -1,8 +1,9 @@
 import { StyleSheet, Text, View, Alert, KeyboardAvoidingView, TextInput , ScrollView,
-TouchableOpacity } from 'react-native';
+TouchableOpacity, Platform } from 'react-native';
 import { useEffect, useState } from 'react';
 import auth from '@react-native-firebase/auth';
 import { useAuth } from '../../context/AuthContext';
+import PhoneInput from '../../components/PhoneInput';
 
 import AppText from '../../components/AppText';
 import { useTranslation } from 'react-i18next';
@@ -96,7 +97,7 @@ export default function EnterPhoneScreen({navigation}) {
               onPress={() => setSignupMethod('phone')}
             >
               <AppText style={[styles.segmentText, signupMethod === 'phone' && styles.segmentTextActive]}>
-                Phone Number
+                {t('phone_number')}
               </AppText>
             </TouchableOpacity>
             <TouchableOpacity 
@@ -104,7 +105,7 @@ export default function EnterPhoneScreen({navigation}) {
               onPress={() => setSignupMethod('email')}
             >
               <AppText style={[styles.segmentText, signupMethod === 'email' && styles.segmentTextActive]}>
-                Email
+                {t('email')}
               </AppText>
             </TouchableOpacity>
           </View>
@@ -114,8 +115,10 @@ export default function EnterPhoneScreen({navigation}) {
           <>
         {
             !numberEntered ? 
-            <TextInput placeholderTextColor={"gray"} value={phoneNumber} onChangeText={setPhoneNumber} keyboardType="phone-pad" placeholder="+911234567890" style={styles.phoneNumberInput}>
-            </TextInput>
+            <PhoneInput 
+              value={phoneNumber} 
+              onChangeFormattedText={setPhoneNumber} 
+            />
             : <TextInput placeholderTextColor={"gray"} value={otpCode} onChangeText={setOtpCode} keyboardType="number-pad" placeholder={t('enter_otp')} style={styles.phoneNumberInput}>
             </TextInput>
         } 
@@ -136,7 +139,7 @@ export default function EnterPhoneScreen({navigation}) {
         ) : (
           <View style={styles.emailContainer}>
             <TouchableOpacity style={styles.googleBtn} onPress={handleGoogleSignup}>
-              <AppText style={styles.googleBtnText}>Sign up with Google</AppText>
+              <AppText style={styles.googleBtnText}>{t('signup_google')}</AppText>
             </TouchableOpacity>
           </View>
         )}

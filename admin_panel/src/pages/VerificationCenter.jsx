@@ -1,16 +1,21 @@
 import { useState, useEffect } from 'react';
-import { Search, CheckCircle, XCircle, FileText, ExternalLink } from 'lucide-react';
+import { CheckCircle, XCircle, FileText, ExternalLink } from 'lucide-react';
+import Pagination from '../components/Pagination';
 
 const VerificationCenter = () => {
   const [pendingVerifications, setPendingVerifications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
   const fetchVerifications = async () => {
     try {
-      const response = await fetch('/api/admin/pending-verifications');
+      setLoading(true);
+      const response = await fetch(`/api/admin/pending-verifications?page=${page}&limit=10`);
       const data = await response.json();
-      if (response.ok && Array.isArray(data)) {
-        setPendingVerifications(data);
+      if (response.ok && data && Array.isArray(data.data)) {
+        setPendingVerifications(data.data);
+        setTotalPages(Math.ceil((data.total || 0) / (data.limit || 10)));
       } else {
         console.error('Failed to fetch:', data);
         setPendingVerifications([]);
@@ -24,7 +29,7 @@ const VerificationCenter = () => {
 
   useEffect(() => {
     fetchVerifications();
-  }, []);
+  }, [page]);
 
   const handleVerify = async (id, type, status) => {
     try {
@@ -35,7 +40,16 @@ const VerificationCenter = () => {
       });
       if (res.ok) {
         // Remove from list
-        setPendingVerifications(prev => prev.filter(v => v.id !== id));
+        setPendingVerifications(prev => {
+          const updated = prev.filter(v => v.id !== id);
+          if (updated.length === 0 && page > 1) {
+            setPage(prevPage => prevPage - 1);
+          } else if (updated.length === 0) {
+            // Re-fetch if we are on page 1 and list is empty
+            fetchVerifications();
+          }
+          return updated;
+        });
       } else {
         alert('Failed to update verification status');
       }
@@ -114,6 +128,10 @@ const VerificationCenter = () => {
           </table>
         </div>
       </div>
+
+      {totalPages > 1 && (
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+      )}
     </div>
   );
 };
