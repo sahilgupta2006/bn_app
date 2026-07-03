@@ -45,10 +45,9 @@ module.exports = (app) => {
 
       try {
         const publicId = `${type}/${safeFilename}`;
-        const signedUrl = cloudinary.url(publicId, {
+        const signedUrl = cloudinary.utils.private_download_url(publicId, "", {
           resource_type: "raw",
           type: "authenticated",
-          sign_url: true,
           expires_at: Math.floor(Date.now() / 1000) + 600
         });
 
