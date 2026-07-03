@@ -22,6 +22,9 @@ import {
 import AppText from "../../../components/AppText";
 import { useTranslation } from "react-i18next";
 
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { Picker } from "@react-native-picker/picker";
+
 const CATTLE_SEX = {
   MALE: "MALE",
   FEMALE: "FEMALE",
@@ -39,15 +42,35 @@ export default function EditCattleScreen({ route, navigation }) {
   // 🔑 new image picked by user (optional)
   const [imageMeta, setImageMeta] = useState(null);
 
+  const [showDatePicker, setShowDatePicker] = useState(false);
+
   const [form, setForm] = useState({
     cattle_name: cattle.name,
     breed: cattle.breed,
     in_milk: cattle.in_milk,
-    dob: cattle.dob || "",
+    dob: cattle.dob ? cattle.dob.slice(0, 10) : "",
   });
 
   const breeds =
     cattle.type === "BUFFALO" ? BUFFALO_BREEDS : COW_BREEDS;
+
+  const formatDate = (date) => {
+    const yyyy = date.getFullYear();
+    const mm = String(date.getMonth() + 1).padStart(2, "0");
+    const dd = String(date.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  };
+
+  const onDateChange = (_, selectedDate) => {
+    setShowDatePicker(false);
+
+    if (!selectedDate) return;
+
+    setForm({
+      ...form,
+      dob: formatDate(selectedDate),
+    });
+  };
 
   /* ---------------- PICK IMAGE (NO UPLOAD) ---------------- */
 
@@ -191,28 +214,44 @@ export default function EditCattleScreen({ route, navigation }) {
 
       {/* DOB */}
       <AppText style={styles.label}>{t('dob')}</AppText>
-      <TextInput
-        style={styles.input}
-        value={form.dob}
-        onChangeText={(v) => setForm({ ...form, dob: v })}
-        placeholder="YYYY-MM-DD"
-        placeholderTextColor="#94A3B8"
-      />
+      <TouchableOpacity
+        style={styles.dateInput}
+        onPress={() => setShowDatePicker(true)}
+      >
+        <AppText
+          style={[
+            styles.dateText,
+            !form.dob && { color: "#94A3B8" },
+          ]}
+        >
+          {form.dob || t('select_date')}
+        </AppText>
+      </TouchableOpacity>
 
       {/* BREED */}
       <AppText style={styles.label}>{t('breed')}</AppText>
-      {breeds.map((b) => (
-        <TouchableOpacity
-          key={b}
-          style={[
-            styles.breedItem,
-            form.breed === b && styles.breedActive,
-          ]}
-          onPress={() => setForm({ ...form, breed: b })}
+      <View style={styles.pickerContainer}>
+        <Picker
+          selectedValue={form.breed}
+          onValueChange={(itemValue) => setForm({ ...form, breed: itemValue })}
+          style={styles.picker}
         >
-          <AppText>{b}</AppText>
-        </TouchableOpacity>
-      ))}
+          <Picker.Item label={t('select_breed', 'Select a breed')} value="" color="#94A3B8" />
+          {breeds.map((b) => (
+            <Picker.Item key={b} label={b} value={b} />
+          ))}
+        </Picker>
+      </View>
+
+      {showDatePicker && (
+        <DateTimePicker
+          value={form.dob ? new Date(form.dob) : new Date()}
+          mode="date"
+          display="default"
+          maximumDate={new Date()}
+          onChange={onDateChange}
+        />
+      )}
 
       {/* SAVE */}
       <TouchableOpacity
@@ -326,6 +365,24 @@ const styles = StyleSheet.create({
     borderColor: "#E2E8F0",
     fontSize: 16,
     paddingVertical: 6,
+    color: "#1A1C1E",
+  },
+  pickerContainer: {
+    borderBottomWidth: 1,
+    borderColor: "#E2E8F0",
+    marginTop: 5,
+  },
+  picker: {
+    color: "#1A1C1E",
+    marginLeft: -10,
+  },
+  dateInput: {
+    borderBottomWidth: 1,
+    borderColor: "#E2E8F0",
+    paddingVertical: 12,
+  },
+  dateText: {
+    fontSize: 16,
     color: "#1A1C1E",
   },
 });

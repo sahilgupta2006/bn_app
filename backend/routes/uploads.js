@@ -6,6 +6,13 @@ const fs = require("fs");
 const fileType = require("file-type");
 const firebaseAuth = require("../middlewares/firebaseAuth");
 const { generateDocToken, docAuth } = require("../middlewares/docAuth");
+const cloudinary = require("cloudinary").v2;
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
+});
 
 /**
  * @param {import("express").Express} app
@@ -35,26 +42,28 @@ module.exports = (app) => {
       }
       
       const safeFilename = path.basename(filename);
-      const filePath = path.resolve(__dirname, "../uploads", type, safeFilename);
 
-      if (!fs.existsSync(filePath)) {
-        return res.status(404).json({ error: "NOT_FOUND" });
+      try {
+        const publicId = `${type}/${safeFilename}`;
+        const signedUrl = cloudinary.url(publicId, {
+          resource_type: "raw",
+          type: "authenticated",
+          sign_url: true,
+          expires_at: Math.floor(Date.now() / 1000) + 600
+        });
+
+        res.redirect(signedUrl);
+      } catch (err) {
+        console.error("Failed to generate signed document URL:", err);
+        res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
       }
-
-      res.sendFile(filePath);
     });
 
   // Multer storage config
-  const profilePhotoStorage = multer.diskStorage({
-    destination: "uploads/profile-photos",
-    filename: (req, file, cb) => {
-      const ext = path.extname(file.originalname);
-      cb(null, `${uuidv4()}${ext}`);
-    },
-  });
+  const storage = multer.memoryStorage();
 
   const profilePhotoUpload = multer({
-    storage: profilePhotoStorage,
+    storage: storage,
     limits: {
       fileSize: 5 * 1024 * 1024, // 5MB
     },
@@ -63,19 +72,11 @@ module.exports = (app) => {
         return cb(new Error("ONLY_IMAGE_FILES_ALLOWED"));
       }
       cb(null, true);
-    },
-  });
-
-  const cattlePhotoStorage = multer.diskStorage({
-    destination: "uploads/cattle-photos",
-    filename: (req, file, cb) => {
-      const ext = path.extname(file.originalname);
-      cb(null, `${uuidv4()}${ext}`);
     },
   });
 
   const cattlePhotoUpload = multer({
-    storage: cattlePhotoStorage,
+    storage: storage,
     limits: {
       fileSize: 5 * 1024 * 1024, // 5MB
     },
@@ -87,24 +88,8 @@ module.exports = (app) => {
     },
   });
 
-  const licenseDocStorage = multer.diskStorage({
-    destination: "uploads/license-docs",
-    filename: (req, file, cb) => {
-      const ext = path.extname(file.originalname);
-      cb(null, `${uuidv4()}${ext}`);
-    },
-  });
-
-  const qualificationDocStorage = multer.diskStorage({
-    destination: "uploads/qualification-docs",
-    filename: (req, file, cb) => {
-      const ext = path.extname(file.originalname);
-      cb(null, `${uuidv4()}${ext}`);
-    },
-  });
-
   const licenseDocUpload = multer({
-    storage: licenseDocStorage,
+    storage: storage,
     limits: {
       fileSize: 10*1024*1024 // 10MB
     },
@@ -117,7 +102,7 @@ module.exports = (app) => {
   });
 
   const qualificationDocUpload = multer({
-    storage: qualificationDocStorage,
+    storage: storage,
     limits: {
       fileSize: 10*1024*1024 // 10MB
     },
@@ -129,6 +114,32 @@ module.exports = (app) => {
     },
   });
 
+  // Helper stream upload function
+  const uploadToCloudinary = (fileBuffer, folder, isPdf = false) => {
+    return new Promise((resolve, reject) => {
+      const uploadOptions = {
+        folder: folder,
+      };
+      if (isPdf) {
+        uploadOptions.resource_type = "raw";
+        uploadOptions.type = "authenticated"; // Mark PDF files as authenticated (private)
+      }
+
+      const stream = cloudinary.uploader.upload_stream(
+        uploadOptions,
+        (error, result) => {
+          if (result) {
+            resolve(result);
+          } else {
+            reject(error);
+          }
+        }
+      );
+      stream.write(fileBuffer);
+      stream.end();
+    });
+  };
+
   /**
    * POST /api/uploads/profile-photo
    * multipart/form-data
@@ -139,7 +150,6 @@ module.exports = (app) => {
     firebaseAuth,
     profilePhotoUpload.single("photo"),
     (req, res) => {
-
         console.log("someone tryna upload profile photo");
       if (!req.file) {
         return res.status(400).json({
@@ -147,19 +157,22 @@ module.exports = (app) => {
         });
       }
 
-      fileType.fromFile(req.file.path).then((type) => {
+      fileType.fromBuffer(req.file.buffer).then((type) => {
         if (!type || !type.mime.startsWith("image/")) {
-          fs.unlinkSync(req.file.path);
           return res.status(400).json({ error: "INVALID_FILE_TYPE" });
         }
         
-        const photoUrl = `${req.protocol}://${req.get("host")}/uploads/profile-photos/${req.file.filename}`;
-        console.log(photoUrl);
-        return res.status(201).json({
-          photo_url: photoUrl,
+        uploadToCloudinary(req.file.buffer, "profile-photos").then((result) => {
+          console.log("Uploaded profile photo to Cloudinary:", result.secure_url);
+          return res.status(201).json({
+            photo_url: result.secure_url,
+          });
+        }).catch((err) => {
+          console.error("Cloudinary upload failed:", err);
+          return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
         });
       }).catch((err) => {
-        fs.unlinkSync(req.file.path);
+        console.error("File type check failed:", err);
         return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
       });
     }
@@ -177,18 +190,22 @@ module.exports = (app) => {
         });
       }
 
-      fileType.fromFile(req.file.path).then((type) => {
+      fileType.fromBuffer(req.file.buffer).then((type) => {
         if (!type || !type.mime.startsWith("image/")) {
-          fs.unlinkSync(req.file.path);
           return res.status(400).json({ error: "INVALID_FILE_TYPE" });
         }
         
-        const photoUrl = `${req.protocol}://${req.get("host")}/uploads/cattle-photos/${req.file.filename}`;
-        return res.status(201).json({
-          photo_url: photoUrl,
+        uploadToCloudinary(req.file.buffer, "cattle-photos").then((result) => {
+          console.log("Uploaded cattle photo to Cloudinary:", result.secure_url);
+          return res.status(201).json({
+            photo_url: result.secure_url,
+          });
+        }).catch((err) => {
+          console.error("Cloudinary upload failed:", err);
+          return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
         });
       }).catch((err) => {
-        fs.unlinkSync(req.file.path);
+        console.error("File type check failed:", err);
         return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
       });
     }
@@ -206,19 +223,23 @@ module.exports = (app) => {
         });
       }
 
-      fileType.fromFile(req.file.path).then((type) => {
+      fileType.fromBuffer(req.file.buffer).then((type) => {
         if (!type || type.mime !== "application/pdf") {
-          fs.unlinkSync(req.file.path);
           return res.status(400).json({ error: "INVALID_FILE_TYPE" });
         }
         
-        // We now point the client to the authenticated endpoint to view the document
-        const docUrl = `${req.protocol}://${req.get("host")}/api/documents/license-docs/${req.file.filename}`;
-        return res.status(201).json({
-          doc_url: docUrl,
+        uploadToCloudinary(req.file.buffer, "license-docs", true).then((result) => {
+          console.log("Uploaded license document to Cloudinary:", result.secure_url);
+          const docUrl = `${req.protocol}://${req.get("host")}/api/documents/license-docs/${result.public_id.split("/").pop()}`;
+          return res.status(201).json({
+            doc_url: docUrl,
+          });
+        }).catch((err) => {
+          console.error("Cloudinary upload failed:", err);
+          return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
         });
       }).catch((err) => {
-        fs.unlinkSync(req.file.path);
+        console.error("File type check failed:", err);
         return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
       });
     }
@@ -236,19 +257,23 @@ module.exports = (app) => {
         });
       }
 
-      fileType.fromFile(req.file.path).then((type) => {
+      fileType.fromBuffer(req.file.buffer).then((type) => {
         if (!type || type.mime !== "application/pdf") {
-          fs.unlinkSync(req.file.path);
           return res.status(400).json({ error: "INVALID_FILE_TYPE" });
         }
         
-        // We now point the client to the authenticated endpoint to view the document
-        const docUrl = `${req.protocol}://${req.get("host")}/api/documents/qualification-docs/${req.file.filename}`;
-        return res.status(201).json({
-          doc_url: docUrl,
+        uploadToCloudinary(req.file.buffer, "qualification-docs", true).then((result) => {
+          console.log("Uploaded qualification document to Cloudinary:", result.secure_url);
+          const docUrl = `${req.protocol}://${req.get("host")}/api/documents/qualification-docs/${result.public_id.split("/").pop()}`;
+          return res.status(201).json({
+            doc_url: docUrl,
+          });
+        }).catch((err) => {
+          console.error("Cloudinary upload failed:", err);
+          return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
         });
       }).catch((err) => {
-        fs.unlinkSync(req.file.path);
+        console.error("File type check failed:", err);
         return res.status(500).json({ error: "INTERNAL_SERVER_ERROR" });
       });
     }
