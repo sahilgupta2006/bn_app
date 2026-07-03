@@ -1,6 +1,6 @@
-CREATE DATABASE bn_app;
+-- CREATE DATABASE bn_app;
 
-\c bn_app;
+-- \c bn_app;
 
 
 CREATE EXTENSION IF NOT EXISTS postgis;
