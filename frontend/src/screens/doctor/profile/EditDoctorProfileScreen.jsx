@@ -109,7 +109,7 @@ export default function EditDoctorProfileScreen() {
         is_vp: doctor.is_vp || false,
         is_vd: doctor.is_vd || false,
         is_ait: doctor.is_ait || false,
-        specifications: doctor.specifications,
+        specifications: doctor.specifications || [],
         fees_schedule: doctor.fees_schedule || {},
       });
 
@@ -250,7 +250,7 @@ export default function EditDoctorProfileScreen() {
   const saveChanges = async () => {
     setSaving(true);
     try {
-      const ds = form.specifications;
+      const ds = form.specifications || [];
 
       const specObj = {};
       for (const d of doctorSpecifications) {
@@ -266,8 +266,8 @@ export default function EditDoctorProfileScreen() {
       // Build fees_schedule from feeEntries
       const feesSchedule = {};
       for (const entry of feeEntries) {
-        const key = entry.service.trim();
-        const val = parseInt(entry.fee, 10);
+        const key = (entry.service || '').trim();
+        const val = parseInt(entry.fee || '0', 10);
         if (key && !isNaN(val) && val >= 0) {
           feesSchedule[key] = val;
         }

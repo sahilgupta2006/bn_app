@@ -69,7 +69,7 @@ const CattleCard = ({ cattle, onPress, isSelected }) => {
   );
 };
 
-export default function BookAppointmentScreen({ route }) {
+export default function BookAppointmentScreen({ route, navigation }) {
   const { t } = useTranslation();
   const { doctor } = route.params;
 
@@ -239,11 +239,11 @@ export default function BookAppointmentScreen({ route }) {
                 onPress={async () => {
                     try {
                         if (selectedCattles.length === 0) {
-                          return Alert.alert(t('select_one_cattle'));
+                          return Alert.alert(t('select_one_cattle', 'Please select at least one cattle'));
                         }
 
                         if (selectedCategories.length === 0) {
-                          return Alert.alert(t('select_one_appt'));
+                          return Alert.alert(t('select_one_appt', 'Please select at least one appointment type'));
                         }
                         await appointmentApi.requestAppointment(
                           doctor.id,
@@ -252,10 +252,19 @@ export default function BookAppointmentScreen({ route }) {
                           descr
                         );
 
-                        //Alert.alert("Appointment Requested!");
+                        Alert.alert(
+                          t('success', 'Success'),
+                          t('appointment_requested_success', 'Appointment requested successfully!'),
+                          [
+                            {
+                              text: t('ok', 'OK'),
+                              onPress: () => navigation.navigate("OwnerHome")
+                            }
+                          ]
+                        );
                     }
                      catch (error) {
-                        Alert.alert(t('err_req_appt'), error.error || error.message || t('err_server'));
+                        Alert.alert(t('err_req_appt', 'Failed to request appointment'), error.error || error.message || t('err_server', 'Could not reach server'));
                      }
                 }}
             >
