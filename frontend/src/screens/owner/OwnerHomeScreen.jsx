@@ -56,20 +56,20 @@ const QUICK_ACTIONS = [
     type: "family-health",
     route: "OwnerAppointmentsHistory",
   },
-  {
-    id: "trade",
-    title: "trade_cattles",
-    descr: "buy_sell",
-    type: "trade-cattle",
-    route: null,
-  },
-  {
-    id: "knowledge",
-    title: "knowledge",
-    descr: "learn_more",
-    type: "knowledge",
-    route: null,
-  },
+  // {
+  //   id: "trade",
+  //   title: "trade_cattles",
+  //   descr: "buy_sell",
+  //   type: "trade-cattle",
+  //   route: null,
+  // },
+  // {
+  //   id: "knowledge",
+  //   title: "knowledge",
+  //   descr: "learn_more",
+  //   type: "knowledge",
+  //   route: null,
+  // },
   {
     id: "notifications",
     title: "notifications",
@@ -268,7 +268,7 @@ tile: {
   aspectRatio: 1,              // square but not huge
   backgroundColor: "#FFFFFF",  // clean white
   borderRadius: 16,
-  padding: 14,                 // reduced padding
+  padding: 7,                 // reduced padding
   marginBottom: 14,
   marginRight: 10,
 

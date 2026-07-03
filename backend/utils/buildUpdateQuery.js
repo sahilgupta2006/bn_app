@@ -16,15 +16,12 @@ function buildUpdateQuery(table, idColumn, idValue, payload, allowedFields) {
     keys.forEach((key) => {
         // Special handling for location
         if (key === "location") {
-            if (payload.location !== null) {
-                if (
-                    typeof payload.location !== "object" ||
-                    payload.location.lat == null ||
-                    payload.location.lng == null
-                ) {
-                    throw Error("INVALID_LOCATION");
-                }
-
+            if (
+                payload.location !== null &&
+                typeof payload.location === "object" &&
+                payload.location.lat != null &&
+                payload.location.lng != null
+            ) {
                 sets.push(
                     `location = ST_SetSRID(ST_MakePoint($${values.length + 1}, $${values.length + 2}), 4326)::geography`
                 );
@@ -40,6 +37,10 @@ function buildUpdateQuery(table, idColumn, idValue, payload, allowedFields) {
             }
         }
     });
+
+    if (sets.length === 0) {
+        throw Error("NO_VALID_FIELDS");
+    }
 
     values.push(idValue);
 
