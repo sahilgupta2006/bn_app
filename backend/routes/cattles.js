@@ -245,14 +245,16 @@ module.exports = function cattlesRoute(app) {
                     });
                 }
 
+                const sex = (type === "BULL") ? "M" : "F";
+
                 const insertRes = await client.query(
                     `
                     INSERT INTO cattles
-                    (owner_id, photo, tag_id, dob, breed, in_milk, type, name)
-                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                    (owner_id, photo, tag_id, dob, breed, in_milk, type, name, sex)
+                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
                     RETURNING *
                     `,
-                    [owner_id, photo, tag_id, dob, breed, in_milk, type, cattle_name]
+                    [owner_id, photo, tag_id, dob, breed, in_milk, type, cattle_name, sex]
                 );
 
                 cattle = insertRes.rows[0];
