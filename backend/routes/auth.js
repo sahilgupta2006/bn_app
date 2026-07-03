@@ -435,8 +435,11 @@ module.exports = function authRouter(app) {
     try {
       let user_id = "";
       if (role === "owner") {
-        const ownerQuery = await db.query("SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1"
-          , [firebaseUid]
+        const ownerQuery = await db.query(
+          `SELECT owner_id FROM owners_mobile_numbers WHERE firebase_uuid = $1
+           UNION
+           SELECT owner_id FROM owners_email_numbers WHERE firebase_uuid = $1`,
+          [firebaseUid]
         );
 
         if (ownerQuery.rows.length === 0) {
@@ -447,8 +450,11 @@ module.exports = function authRouter(app) {
 
         user_id = ownerQuery.rows[0].owner_id;
       } else {
-        const doctorQuery = await db.query("SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid = $1"
-          , [firebaseUid]
+        const doctorQuery = await db.query(
+          `SELECT doctor_id FROM doctors_mobile_numbers WHERE firebase_uuid = $1
+           UNION
+           SELECT doctor_id FROM doctors_email_numbers WHERE firebase_uuid = $1`,
+          [firebaseUid]
         );
 
         if (doctorQuery.rows.length === 0) {
@@ -492,14 +498,20 @@ module.exports = function authRouter(app) {
       const newPhone = req.phoneNumber;
 
       if (role === "owner") {
+        const checkPrimary = await db.query("SELECT id FROM owners_mobile_numbers WHERE owner_id = $1 AND is_primary = true", [user_id]);
+        const isPrimary = checkPrimary.rows.length === 0;
+
         await db.query(
-          "INSERT INTO owners_mobile_numbers (mobile_number, firebase_uuid, owner_id, is_primary) VALUES ($1, $2, $3, false);",
-        [newPhone, firebaseUid, user_id]);
+          "INSERT INTO owners_mobile_numbers (mobile_number, firebase_uuid, owner_id, is_primary) VALUES ($1, $2, $3, $4);",
+        [newPhone, firebaseUid, user_id, isPrimary]);
 
       } else {
+        const checkPrimary = await db.query("SELECT id FROM doctors_mobile_numbers WHERE doctor_id = $1 AND is_primary = true", [user_id]);
+        const isPrimary = checkPrimary.rows.length === 0;
+
         await db.query(
-          "INSERT INTO doctors_mobile_numbers (mobile_number, firebase_uuid, doctor_id, is_primary) VALUES ($1, $2, $3, false);",
-        [newPhone, firebaseUid, user_id]);
+          "INSERT INTO doctors_mobile_numbers (mobile_number, firebase_uuid, doctor_id, is_primary) VALUES ($1, $2, $3, $4);",
+        [newPhone, firebaseUid, user_id, isPrimary]);
 
       }
 
