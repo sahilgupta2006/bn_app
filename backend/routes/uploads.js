@@ -115,10 +115,14 @@ module.exports = (app) => {
   });
 
   // Helper stream upload function
-  const uploadToCloudinary = (fileBuffer, folder, isPdf = false) => {
+  const uploadToCloudinary = (fileBuffer, folder, isPdf = false, originalName = "") => {
     return new Promise((resolve, reject) => {
+      const ext = originalName ? path.extname(originalName) : ".pdf";
+      const filename = isPdf ? `${uuidv4()}${ext}` : uuidv4();
+
       const uploadOptions = {
         folder: folder,
+        public_id: filename,
       };
       if (isPdf) {
         uploadOptions.resource_type = "raw";
@@ -162,7 +166,7 @@ module.exports = (app) => {
           return res.status(400).json({ error: "INVALID_FILE_TYPE" });
         }
         
-        uploadToCloudinary(req.file.buffer, "profile-photos").then((result) => {
+        uploadToCloudinary(req.file.buffer, "profile-photos", false, req.file.originalname).then((result) => {
           console.log("Uploaded profile photo to Cloudinary:", result.secure_url);
           return res.status(201).json({
             photo_url: result.secure_url,
@@ -195,7 +199,7 @@ module.exports = (app) => {
           return res.status(400).json({ error: "INVALID_FILE_TYPE" });
         }
         
-        uploadToCloudinary(req.file.buffer, "cattle-photos").then((result) => {
+        uploadToCloudinary(req.file.buffer, "cattle-photos", false, req.file.originalname).then((result) => {
           console.log("Uploaded cattle photo to Cloudinary:", result.secure_url);
           return res.status(201).json({
             photo_url: result.secure_url,
@@ -228,7 +232,7 @@ module.exports = (app) => {
           return res.status(400).json({ error: "INVALID_FILE_TYPE" });
         }
         
-        uploadToCloudinary(req.file.buffer, "license-docs", true).then((result) => {
+        uploadToCloudinary(req.file.buffer, "license-docs", true, req.file.originalname).then((result) => {
           console.log("Uploaded license document to Cloudinary:", result.secure_url);
           const docUrl = `${req.protocol}://${req.get("host")}/api/documents/license-docs/${result.public_id.split("/").pop()}`;
           return res.status(201).json({
@@ -262,7 +266,7 @@ module.exports = (app) => {
           return res.status(400).json({ error: "INVALID_FILE_TYPE" });
         }
         
-        uploadToCloudinary(req.file.buffer, "qualification-docs", true).then((result) => {
+        uploadToCloudinary(req.file.buffer, "qualification-docs", true, req.file.originalname).then((result) => {
           console.log("Uploaded qualification document to Cloudinary:", result.secure_url);
           const docUrl = `${req.protocol}://${req.get("host")}/api/documents/qualification-docs/${result.public_id.split("/").pop()}`;
           return res.status(201).json({
