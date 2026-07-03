@@ -32,7 +32,12 @@ function buildUpdateQuery(table, idColumn, idValue, payload, allowedFields) {
             }
         } else {
             sets.push(`${key} = $${values.length + 1}`);
-            values.push(payload[key]); // can be null
+            const val = payload[key];
+            if (val !== null && typeof val === "object") {
+                values.push(JSON.stringify(val));
+            } else {
+                values.push(val);
+            }
         }
     });
 
