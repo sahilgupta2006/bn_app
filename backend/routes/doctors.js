@@ -8,6 +8,7 @@ const isValidISODob = require("../utils/isValidDob");
 const { isValidLanguagePref } = require("../utils/checkLanguagePref");
 const buildUpdateQuery = require("../utils/buildUpdateQuery");
 const DOCTOR_SPECIALIZATIONS = require("../mappings/doctorsSpecifications");
+const { deleteFirebaseUserIfUnused } = require("../utils/firebaseAuthUtils");
 
 const DOCTOR_ALLOWED_FIELDS = new Set([
   "profile_photo",
@@ -18,7 +19,6 @@ const DOCTOR_ALLOWED_FIELDS = new Set([
   "sex",
   "language_pref",
   "location",
-  "aadhar",
   "facebook_id",
   "instagram_id",
   "is_vd",
@@ -81,7 +81,7 @@ module.exports = function doctorsRouter(app) {
 
       await client.query("BEGIN");
 
-      const result = await db.query(query.text, query.values);
+      const result = await client.query(query.text, query.values);
 
       if (payload.specificationsObj) {
         const toInsert = [];
@@ -169,11 +169,15 @@ module.exports = function doctorsRouter(app) {
           d.*,
           ARRAY_AGG(DISTINCT ds.specification)
             FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
-          ARRAY_AGG(DISTINCT dmn.mobile_number) 
-            FILTER (WHERE dmn.mobile_number IS NOT NULL) AS mobile_numbers
+          (
+            SELECT JSON_AGG(
+              JSON_BUILD_OBJECT(
+                  'number', dmn.mobile_number, 
+                  'is_primary', dmn.is_primary
+              )
+            ) FROM doctors_mobile_numbers dmn WHERE dmn.doctor_id = d.id
+          ) AS mobile_numbers
         FROM doctors d
-        LEFT JOIN doctors_mobile_numbers dmn
-          ON dmn.doctor_id = d.id
         LEFT JOIN doctors_specifications_mapping dsm
           ON d.id = dsm.doctor_id
         LEFT JOIN doctors_specifications ds
@@ -185,8 +189,8 @@ module.exports = function doctorsRouter(app) {
       );
 
       const locationQuery = await db.query(
-          `SELECT ST_X(location::geometry) AS latitude, 
-          ST_Y(location::geometry) AS longitude 
+          `SELECT ST_X(location::geometry) AS longitude, 
+          ST_Y(location::geometry) AS latitude 
           FROM doctors
           WHERE id = $1;`,
           [doctorId] 
@@ -251,12 +255,12 @@ module.exports = function doctorsRouter(app) {
 
       await client.query("COMMIT");
 
-      // delete firebase users after DB commit
+      // delete firebase users conditionally after DB commit
       for (const uid of firebaseUids) {
         try {
-          await admin.auth().deleteUser(uid);
+          await deleteFirebaseUserIfUnused(uid, admin);
         } catch (err) {
-          console.error(`Failed to delete Firebase user ${uid}`, err);
+          console.error(`Failed to conditionally delete Firebase user ${uid}`, err);
         }
       }
 
@@ -287,7 +291,7 @@ module.exports = function doctorsRouter(app) {
 
       const owner_id = ownerQuery.rows[0].owner_id;
 
-      const limit = parseInt(req.query.limit, 10) || 20;
+      const limit = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 20));
       const offset = parseInt(req.query.offset, 10) || 0;
 
       const favDocsQuery = await db.query(
@@ -605,7 +609,7 @@ module.exports = function doctorsRouter(app) {
     const lng = Number(req.query.lng);
 
     const distKm = Number(req.params.distKm);
-    const limit = parseInt(req.query.limit, 10) || 20;
+    const limit = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 20));
     const offset = parseInt(req.query.offset, 10) || 0;
 
     if (
@@ -698,7 +702,7 @@ module.exports = function doctorsRouter(app) {
   app.get("/api/doctors/search", firebaseAuth, async (req, res) => {
     const cats = req.query.categories;
     const name = req.query.name;
-    const limit = parseInt(req.query.limit, 10) || 20;
+    const limit = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 20));
     const offset = parseInt(req.query.offset, 10) || 0;
 
     let categories = [];
@@ -719,7 +723,7 @@ module.exports = function doctorsRouter(app) {
 
       if (name === "") {
         if (categories.length > 0) {
-          query = `SELECT d.*, 
+          query = `SELECT d.id, d.full_name, d.profile_photo, d.dob, d.sex, d.language_pref, d.address, d.facebook_id, d.instagram_id, d.is_vd, d.is_vp, d.is_ait, d.fees_schedule, d.rating, d.rating_count, d.reviewed, d.completed_appointments_count, d.created_at, ST_X(d.location::geometry) AS lng, ST_Y(d.location::geometry) AS lat,
           ARRAY_AGG(DISTINCT ds.specification) 
             FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
           NULL AS email,
@@ -745,7 +749,7 @@ module.exports = function doctorsRouter(app) {
         }
       } else {
         if (categories.length > 0) {
-          query = `SELECT d.*, 
+          query = `SELECT d.id, d.full_name, d.profile_photo, d.dob, d.sex, d.language_pref, d.address, d.facebook_id, d.instagram_id, d.is_vd, d.is_vp, d.is_ait, d.fees_schedule, d.rating, d.rating_count, d.reviewed, d.completed_appointments_count, d.created_at, ST_X(d.location::geometry) AS lng, ST_Y(d.location::geometry) AS lat,
           ARRAY_AGG(DISTINCT ds.specification) 
             FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
           NULL AS email,
@@ -766,7 +770,7 @@ module.exports = function doctorsRouter(app) {
 
           values = [name, categories, limit, offset];
         } else {
-          query = `SELECT d.*, 
+          query = `SELECT d.id, d.full_name, d.profile_photo, d.dob, d.sex, d.language_pref, d.address, d.facebook_id, d.instagram_id, d.is_vd, d.is_vp, d.is_ait, d.fees_schedule, d.rating, d.rating_count, d.reviewed, d.completed_appointments_count, d.created_at, ST_X(d.location::geometry) AS lng, ST_Y(d.location::geometry) AS lat,
           ARRAY_AGG(DISTINCT ds.specification) 
             FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
           NULL AS email,
@@ -800,6 +804,45 @@ module.exports = function doctorsRouter(app) {
       });
     } catch (error) {
       console.error("Error: ", error);
+      return res.status(500).json({
+        error: "INTERNAL_SERVER_ERROR"
+      });
+    }
+  });
+
+  app.get("/api/doctors/all", firebaseAuth, async (req, res) => {
+    const limit = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 20));
+    const offset = parseInt(req.query.offset, 10) || 0;
+
+    try {
+      const query = `
+        SELECT d.id, d.full_name, d.profile_photo, d.dob, d.sex, d.language_pref, d.address, d.facebook_id, d.instagram_id, d.is_vd, d.is_vp, d.is_ait, d.fees_schedule, d.rating, d.rating_count, d.reviewed, d.completed_appointments_count, d.created_at, ST_X(d.location::geometry) AS lng, ST_Y(d.location::geometry) AS lat,
+        ARRAY_AGG(DISTINCT ds.specification) 
+          FILTER (WHERE ds.specification IS NOT NULL) AS specifications,
+        NULL AS email,
+        NULL AS mobile_numbers
+        FROM doctors d
+        LEFT JOIN doctors_mobile_numbers dmn
+          ON d.id = dmn.doctor_id
+        LEFT JOIN doctors_specifications_mapping dsm
+          ON d.id = dsm.doctor_id
+        LEFT JOIN doctors_specifications ds
+          ON ds.id = dsm.specification_id
+        GROUP BY d.id
+        ORDER BY d.created_at DESC, d.id ASC
+        LIMIT $1 OFFSET $2;
+      `;
+
+      const values = [limit, offset];
+      const docSearch = await db.query(query, values);
+      const rows = docSearch.rows;
+
+      return res.status(200).send({
+          data: rows,
+          hasMore: rows.length === limit
+      });
+    } catch (error) {
+      console.error("Error fetching all doctors: ", error);
       return res.status(500).json({
         error: "INTERNAL_SERVER_ERROR"
       });

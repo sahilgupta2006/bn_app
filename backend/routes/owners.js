@@ -4,6 +4,7 @@ const isValidISODob = require("../utils/isValidDob");
 const { isValidLanguagePref } = require("../utils/checkLanguagePref");
 const buildUpdateQuery = require("../utils/buildUpdateQuery");
 const admin = require("firebase-admin");
+const { deleteFirebaseUserIfUnused } = require("../utils/firebaseAuthUtils");
 
 const OWNER_ALLOWED_FIELDS = new Set([
   "profile_photo",
@@ -14,10 +15,7 @@ const OWNER_ALLOWED_FIELDS = new Set([
   "sex",
   "language_pref",
   "location",
-  "total_cattles",
-  "in_milk",
   "address",
-  "aadhar",
   "facebook_id",
   "instagram_id"
 ]);
@@ -109,8 +107,12 @@ module.exports = function ownersRouter(app) {
                 `
                 SELECT 
                 o.*,
-                ARRAY_AGG(DISTINCT omn.mobile_number) 
-                    FILTER (WHERE omn.mobile_number IS NOT NULL) AS mobile_numbers
+                JSON_AGG(
+                    JSON_BUILD_OBJECT(
+                        'number', omn.mobile_number, 
+                        'is_primary', omn.is_primary
+                    )
+                ) FILTER (WHERE omn.mobile_number IS NOT NULL) AS mobile_numbers
                 FROM owners o
                 LEFT JOIN owners_mobile_numbers omn
                 ON omn.owner_id = o.id
@@ -121,8 +123,8 @@ module.exports = function ownersRouter(app) {
             );
 
             const locationQuery = await db.query(
-                `SELECT ST_X(location::geometry) AS latitude, 
-                ST_Y(location::geometry) AS longitude 
+                `SELECT ST_X(location::geometry) AS longitude, 
+                ST_Y(location::geometry) AS latitude 
                 FROM owners
                 WHERE id = $1;`,
                 [owner_id] 
@@ -187,9 +189,9 @@ module.exports = function ownersRouter(app) {
 
             for (const uid of firebaseUids) {
                 try {
-                    await admin.auth().deleteUser(uid);
+                    await deleteFirebaseUserIfUnused(uid, admin);
                 } catch (err) {
-                    console.error(`Failed to delete Firebase user ${uid}`, err);
+                    console.error(`Failed to conditionally delete Firebase user ${uid}`, err);
                 }
             }
 

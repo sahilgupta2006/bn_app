@@ -238,7 +238,7 @@ module.exports = function cattlesRoute(app) {
                 // --- CREATE NEW CATTLE ---
                 const { photo, dob, breed, in_milk = false , type, cattle_name} = req.body;
 
-                if (!photo || !dob || !breed) {
+                if (!photo || !dob || !breed || !cattle_name) {
                     await client.query("ROLLBACK");
                     return res.status(400).json({
                         error: "MISSING_REQUIRED_FIELDS_FOR_CATTLE"
@@ -420,7 +420,7 @@ module.exports = function cattlesRoute(app) {
 
     app.get("/api/owners/me/cattles", firebaseAuth, async (req, res) => {
         const firebaseUid = req.firebaseUid;
-        const limit = parseInt(req.query.limit, 10) || 20;
+        const limit = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 20));
         const offset = parseInt(req.query.offset, 10) || 0;
 
         try {

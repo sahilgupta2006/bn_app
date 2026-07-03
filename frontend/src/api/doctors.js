@@ -52,5 +52,12 @@ export const doctorApi = {
       params: { limit, offset }
     });
     return res.data;
+  },
+
+  getAllDoctors: async (limit = 20, offset = 0) => {
+    const res = await apiClient.get("/doctors/all", {
+      params: { limit, offset }
+    });
+    return res.data;
   }
 };

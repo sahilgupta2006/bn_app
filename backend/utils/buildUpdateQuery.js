@@ -28,7 +28,7 @@ function buildUpdateQuery(table, idColumn, idValue, payload, allowedFields) {
                 sets.push(
                     `location = ST_SetSRID(ST_MakePoint($${values.length + 1}, $${values.length + 2}), 4326)::geography`
                 );
-                values.push(payload.location.lat, payload.location.lng);
+                values.push(payload.location.lng, payload.location.lat);
             }
         } else {
             sets.push(`${key} = $${values.length + 1}`);

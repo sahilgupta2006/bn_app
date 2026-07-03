@@ -14,6 +14,7 @@ import { doctorQualificationsApi } from "../../../api/doctorQualificationsApi";
 import { useFocusEffect } from "@react-navigation/native";
 import AppText from "../../../components/AppText";
 import { useTranslation } from "react-i18next";
+import { openAuthenticatedUrl } from "../../../utils/linking";
 
 export default function DoctorQualificationsListScreen({ navigation }) {
   const { t } = useTranslation();
@@ -96,7 +97,7 @@ export default function DoctorQualificationsListScreen({ navigation }) {
             {/* PDF PREVIEW */}
             <TouchableOpacity
               style={styles.pdfPreview}
-              onPress={() => Linking.openURL(item.proof_document)}
+              onPress={() => openAuthenticatedUrl(item.proof_document)}
             >
               <AppText style={styles.pdfIcon}>📄</AppText>
               <AppText style={styles.pdfText}>

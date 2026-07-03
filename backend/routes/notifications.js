@@ -7,7 +7,7 @@ module.exports = function (app) {
         const firebaseUid = req.firebaseUid;
         const user_type = req.query.user_type;
 
-        const limit = parseInt(req.query.limit, 10) || 20;
+        const limit = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 20));
         const offset = parseInt(req.query.offset, 10) || 0;
 
         if (!user_type || !["DOCTOR", "OWNER"].includes(user_type)) 

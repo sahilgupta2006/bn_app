@@ -7,10 +7,10 @@ import {
   Text,
   Alert,
   ActivityIndicator,
-  Linking,
 } from "react-native";
 
 import AppText from "../../../components/AppText";
+import { openAuthenticatedUrl } from "../../../utils/linking";
 
 // 1. Updated Import
 import { pick, isCancel, types } from "@react-native-documents/picker"; 
@@ -103,7 +103,7 @@ export default function AddDoctorQualificationScreen({ navigation }) {
         style={styles.docBox}
         onPress={
           form.proof_document
-            ? () => Linking.openURL(form.proof_document)
+            ? () => openAuthenticatedUrl(form.proof_document)
             : pickAndUploadPdf
         }
         disabled={uploading}

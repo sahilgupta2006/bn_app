@@ -1,5 +1,6 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { useTranslation } from "react-i18next";
 
 import OwnerProfileScreen from "../screens/owner/profile/OwnerProfileScreen";
 import EditOwnerProfileScreen from "../screens/owner/profile/EditOwnerProfileScreen";
@@ -9,6 +10,7 @@ const Stack = createNativeStackNavigator();
 
 export default function OwnerProfileStack() {
   const { LanguageModal, languageHeaderButton } = useLanguageModal();
+  const { t } = useTranslation();
 
   return (
     <>
@@ -22,13 +24,13 @@ export default function OwnerProfileStack() {
         <Stack.Screen
           name="OwnerProfile"
           component={OwnerProfileScreen}
-          options={{ title: "Profile" }}
+          options={{ title: t('nav_profile') }}
         />
         <Stack.Screen
           name="EditOwnerProfile"
           component={EditOwnerProfileScreen}
           options={{
-            title: "Edit Profile",
+            title: t('edit_your_profile'),
           }}
         />
       </Stack.Navigator>

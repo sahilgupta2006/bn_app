@@ -2,7 +2,7 @@ import axios from "axios";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const api = axios.create({
-  baseURL: "https://54916d67f9e2.ngrok-free.app/api",
+  baseURL: "https://bn-app-qrrp.onrender.com/api",
 });
 
 api.interceptors.request.use(async (config) => {

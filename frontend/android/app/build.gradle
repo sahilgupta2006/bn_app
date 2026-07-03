@@ -88,6 +88,12 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
+        
+        Properties properties = new Properties()
+        if (rootProject.file("local.properties").exists()) {
+            properties.load(rootProject.file("local.properties").newDataInputStream())
+        }
+        manifestPlaceholders = [mapsApiKey: properties.getProperty("MAPS_API_KEY", "")]
     }
     signingConfigs {
         debug {
@@ -97,10 +103,17 @@ android {
             keyPassword 'android'
         }
         release {
-            storeFile file('my-upload-key.keystore')
-            storePassword 'bnapp123'
-            keyAlias 'my-key-alias'
-            keyPassword 'bnapp123'
+            if (project.hasProperty('MYAPP_RELEASE_STORE_FILE')) {
+                storeFile file(MYAPP_RELEASE_STORE_FILE)
+                storePassword MYAPP_RELEASE_STORE_PASSWORD
+                keyAlias MYAPP_RELEASE_KEY_ALIAS
+                keyPassword MYAPP_RELEASE_KEY_PASSWORD
+            } else if (System.getenv("MYAPP_RELEASE_STORE_PASSWORD") != null) {
+                storeFile file('my-upload-key.keystore')
+                storePassword System.getenv("MYAPP_RELEASE_STORE_PASSWORD")
+                keyAlias System.getenv("MYAPP_RELEASE_KEY_ALIAS") ?: 'my-key-alias'
+                keyPassword System.getenv("MYAPP_RELEASE_KEY_PASSWORD") ?: System.getenv("MYAPP_RELEASE_STORE_PASSWORD")
+            }
         }
     }
     buildTypes {
