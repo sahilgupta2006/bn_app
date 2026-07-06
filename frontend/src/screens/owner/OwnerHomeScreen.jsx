@@ -262,15 +262,13 @@ const styles = StyleSheet.create({
 
 tile: {
   width: "48%",
-  aspectRatio: 1,
-  // width: "auto",
-  // height: "auto",
-  aspectRatio: 1,              // square but not huge
+  aspectRatio: 1.35,              // rectangular, shrunken height to fit screen
   backgroundColor: "#FFFFFF",  // clean white
   borderRadius: 16,
-  padding: 7,                 // reduced padding
-  marginBottom: 14,
+  padding: 12,                 // optimized padding
+  marginBottom: 12,
   marginRight: 10,
+  justifyContent: "space-between", // separates top icon and bottom labels
 
   // subtle elevation
   shadowColor: "#000",
