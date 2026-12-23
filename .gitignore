@@ -1,0 +1,23 @@
+# Environment & secret files
+.env
+**/.env
+**/.env.*
+!**/.env.example
+
+# Firebase / Google credentials
+**/google-services.json
+**/GoogleService-Info.plist
+**/*firebase-adminsdk*.json
+**/*serviceAccount*.json
+**/*service-account*.json
+
+# Keys & certificates
+*.pem
+*.key
+*.p8
+*.jks
+*.keystore
+!frontend/android/app/debug.keystore
+
+# Local frontend config
+frontend/src/config.js

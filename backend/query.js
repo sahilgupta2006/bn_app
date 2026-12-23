@@ -1,5 +1,6 @@
+require('dotenv').config();
 const { Pool } = require('pg');
-const pool = new Pool({ connectionString: 'postgresql://postgres:REDACTED_DB_PASSWORD@localhost:5432/bn_app' });
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
 async function run() {
   const owners = await pool.query("SELECT * FROM owners WHERE full_name ILIKE '%sahil%'");

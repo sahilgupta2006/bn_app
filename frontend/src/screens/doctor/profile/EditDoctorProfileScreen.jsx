@@ -20,6 +20,7 @@ import auth from '@react-native-firebase/auth';
 
 import Geolocation from "react-native-geolocation-service";
 import Geocoder from "react-native-geocoding";
+import { GOOGLE_MAPS_API_KEY } from "../../../config";
 
 import AppText from "../../../components/AppText";
 import PhoneInput from "../../../components/PhoneInput";
@@ -68,7 +69,7 @@ const doctorSpecifications = [
 ];
 
 export default function EditDoctorProfileScreen() {
-  Geocoder.init("REDACTED_GOOGLE_API_KEY");
+  Geocoder.init(GOOGLE_MAPS_API_KEY);
   const { t } = useTranslation();
 
   const navigation = useNavigation();

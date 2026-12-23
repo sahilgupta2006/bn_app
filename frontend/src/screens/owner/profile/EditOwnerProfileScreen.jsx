@@ -27,13 +27,14 @@ import { useTranslation } from 'react-i18next';
 import Geolocation from "react-native-geolocation-service";
 import Geocoder from "react-native-geocoding";
 import { Picker } from "@react-native-picker/picker";
+import { GOOGLE_MAPS_API_KEY } from "../../../config";
 
 import DateTimePicker from "@react-native-community/datetimepicker";
 // import { Icon } from "react-native-vector-icons/Icon";
 import Icon from "react-native-vector-icons/MaterialIcons";
 
 export default function EditDoctorProfileScreen() {
-  Geocoder.init("REDACTED_GOOGLE_API_KEY");
+  Geocoder.init(GOOGLE_MAPS_API_KEY);
   const { t } = useTranslation();
   
   const navigation = useNavigation();
